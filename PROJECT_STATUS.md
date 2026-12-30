@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.3.0 • Yerel otomatik işlem
+
+Başlangıç `a8ae6a2` (v2.2.0 geliştirme zinciri), dal `v2.3.0-automatic-actions`.
+Öncelik ve bağımlılık kullanan 11 yerel işlem, makbuz doğrulaması, ayrı SQLite geçmişi ve Robot Kontrol Merkezi seçenekleri hazır.
+İlk hedefli 28/28, son otomatik işlem 8/8, tam yerel regresyon 562/562 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok.
+Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+Mevcut Chromium yürütücüsü üç işlemi koruyor. Canlı adaptör, gerçek oyun zamanlaması ve saha doğrulaması açık. [Sürüm notları](RELEASE_NOTES_v230.md)
+
 ## v2.2.0 • Yerel veri gözlemi
 
 Başlangıç `9c71f68` (v2.1.0 birleşmesi), geliştirme dalı `v2.2.0-data-observation`.

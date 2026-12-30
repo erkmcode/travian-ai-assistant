@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.3.0 • Yerel otomatik işlem
+
+11 işlem türü için sentetik durum geçişi, önkoşul ve makbuz doğrulaması eklendi. Yerel Chromium üç inşaat işlemini desteklemeye devam ediyor. Gerçek ortam bağlantısı ve saha doğrulaması açık. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
+
 ## v2.2.0 • Yerel veri gözlemi
 
 Yerel simülatör, sentetik DOM ve sentetik OCR için ortak gözlem modeli, periyodik işçi ve ayrı SQLite geçmişi eklendi. Canlı adaptör, izin belgesi ve saha doğrulaması açık. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)

@@ -129,6 +129,36 @@ class RobotJournal:
             db.execute("INSERT OR REPLACE INTO robot_days VALUES(?,?,?,?)",(robot.id,elapsed//86400,*g.usage))
 
 
+class AutomaticJournal:
+    """Yalnız sentetik otomatik işlem kanıtı; mevcut robot tabloları korunur."""
+
+    def __init__(self, path):
+        self.path = path
+        self.session = uuid4().hex
+
+    def record(self, entry):
+        from dataclasses import asdict
+        from datetime import datetime, timezone
+
+        def encoded(value):
+            if isinstance(value, dict):
+                return {_json(k) if isinstance(k, tuple) else k: encoded(v) for k, v in value.items()}
+            if isinstance(value, (tuple, list)):
+                return [encoded(item) for item in value]
+            return value
+
+        before = encoded(asdict(entry.before)) if entry.before else None
+        receipt = encoded(asdict(entry.receipt)) if entry.receipt else None
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS automatic_actions(
+                session TEXT, action_id TEXT, observed TEXT, status TEXT, plan TEXT, evidence TEXT,
+                PRIMARY KEY(session,action_id))""")
+            db.execute("INSERT INTO automatic_actions VALUES(?,?,?,?,?,?)",
+                       (self.session, entry.candidate.operation.action_id,
+                        datetime.now(timezone.utc).isoformat(), entry.status, _json(entry.candidate),
+                        _json(dict(before=before, receipt=receipt, detail=entry.detail))))
+
+
 def building_example():
     path = Path(__file__).parent / "data" / "building_example.json"
     return json.loads(path.read_text(encoding="utf8"))

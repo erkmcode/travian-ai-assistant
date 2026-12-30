@@ -1,6 +1,14 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.3.0-A tamamlandı
+a8ae6a2 üzerinden v2.3.0-automatic-actions dalı açıldı. Gözlem, strateji, işlem sözleşmesi ve yerel yürütücüler incelendi.
+B–F • Önkoşul, öncelik ve bağımlılık denetimli sentetik döngü ile 11 türün durum/makbuz geçişi eklendi.
+G–H • Robot Kontrol Merkezi'ne otomatik işlem oturumu, onay, geçmiş ve acil durdurma bağlantısı eklendi.
+I • Hedefli 28/28 ve son işlem koşusu 8/8; tam yerel 562/562 ve ek kaynak denetimi 12/12. İki SHA-256 özeti eşleşti.
+J • v2.3.0 kaynak kabulü ve sürüm kayıtları tamamlandı. GitHub işlemleri sonraki kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
 v2.2.0-A tamamlandı • 30 Aralık 2026
 9c71f68 main başlangıcından v2.2.0-data-observation dalı açıldı. Tarayıcı, OCR, SQLite ve robot altyapısı incelendi.
 B–D • Periyodik okuma, ortak model, yerel simülatör/DOM/OCR kaynakları kaynakta hazır.

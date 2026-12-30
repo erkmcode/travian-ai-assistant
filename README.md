@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.2.0
+## Kaynak sürümü v2.3.0
+
+Robot Kontrol Merkezi’nde **Otomatik işlem • Sentetik kabul senaryosu** ile gözlem, kullanıcı onayı veya yetkilendirilmiş yerel otomatik çalışma seçin. Oturum, işlem gerekçesini ve yerel makbuzla doğrulanan sonucu gösterir. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
+
+## v2.2.0 yerel gözlem
 
 Robot Kontrol Merkezi’nde **Yerel gözlem** kaynağını ve saniye cinsinden aralığı seçin. **Başlat / Devam** periyodik okumayı açar. **Şimdi oku** tek gözlem alır. **Duraklat** yeni periyodik okumaları bekletir. Gözlem ayrı bir sentetik örnek kullanır ve son geçerli okuma ile güncellik bilgisini gösterir. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)
 
