@@ -71,7 +71,8 @@ class SessionExperiences:
         outcome = RESULTS[entry.status]
         proof = receipt_proof(entry.receipt) if entry.receipt and outcome is Outcome.SUCCESS else None
         self.store.finish(self.pending[action], outcome, proof=proof, detail=entry.detail,
-                          observed_result=plain(entry.receipt) if entry.receipt else None)
+                          observed_result=dict(before=plain(entry.before), receipt=plain(entry.receipt))
+                          if entry.receipt else None)
         if outcome is not Outcome.UNCERTAIN:
             self.pending.pop(action)
 
@@ -81,6 +82,7 @@ class RobotExperiences:
         self.store = store
         self.pending = {}
         self.closed = set()
+        self.starts = {}
 
     @staticmethod
     def _proof(robot, *, expected):
@@ -115,20 +117,30 @@ class RobotExperiences:
             rationale, options = robot.experience_plan
             alternatives = tuple(plain(from_action(o)) if isinstance(o, Action) else plain(o)
                                  for o in options)
+            expectation = dict(op.expected)
+            expectation["replay"] = plain(game.scenario(robot.policy, robot.profile, robot.plan_id))
             item = Decision(robot.id, action_id, sample, f"{robot.id}/{game.version}",
                             action_id, op.kind, game.e.village.tribe, game.e.village.world,
                             robot.profile, robot.strategy[0] if robot.strategy else str(robot.target or robot.profile),
-                            rationale or reason, alternatives, plain(op), dict(op.expected), datetime.now(timezone.utc))
+                            rationale or reason, alternatives, plain(op), expectation, datetime.now(timezone.utc))
             self.store.record(item)
             self.pending[action_id] = item
         status = robot.action.status
         if status == "Yürütülüyor" and event[2] == "EXECUTE":
             self.store.start(item, self._proof(robot, expected=True))
+            self.starts[action_id] = (game.time, game.state.stock, game.state.rates["net"], game.state.daily)
         elif status in RESULTS:
             outcome = Outcome.CANCELLED if status == "Reddedildi" else RESULTS[status]
             proof = self._proof(robot, expected=False) if outcome is Outcome.SUCCESS else None
+            result = game.evidence()
+            if outcome is Outcome.SUCCESS and action_id in self.starts:
+                start, stock, net, daily = self.starts[action_id]
+                result.update(elapsed=game.time-start, stock_before=stock,
+                              production_gain=difference(game.state.rates["net"], net),
+                              daily_culture_gain=game.state.daily-daily)
             self.store.finish(item, outcome, proof=proof, detail=robot.action.failure or reason,
-                              observed_result=game.evidence())
+                              observed_result=result)
             if outcome is not Outcome.UNCERTAIN:
                 self.pending.pop(action_id)
+                self.starts.pop(action_id, None)
                 self.closed.add(action_id)

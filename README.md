@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.5.0
+## Kaynak sürümü v2.6.0
+
+Robot Kontrol Merkezi’nde **Deneyim geçmişi → Karar analizi** ile filtrelenmiş deneyimlerin yürütme oranını, karar ölçütlerini ve hata nedenlerini açın. **Alternatifleri simüle et** seçili sentetik inşaat kararının kaydedilmiş bağlamını kullanır. [v2.6.0 sürüm notları](RELEASE_NOTES_v260.md)
+
+## v2.5.0 deneyim veritabanı
 
 Robot Kontrol Merkezi’ndeki **Deneyim geçmişi** ile yerel kararları, sonuç sayılarını ve makbuz ayrıntılarını inceleyin. Veri alanı, köy, halk, strateji, işlem türü, sonuç ve UTC tarih aralığına göre süzün. **Kayıtlı makbuzla uzlaştır** bir belirsiz kaydın doğrulanmış yerel makbuzunu arar. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)
 

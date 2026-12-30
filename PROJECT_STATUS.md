@@ -1,5 +1,11 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.6.0 • Karar başarı ve hata analizi
+
+Başlangıç `ec145b7`, dal `v2.6.0-decision-analysis`. Beklenen ve doğrulanmış değerler kaynak, süre, kültür, üretim, asker ve rezerv ölçütleriyle karşılaştırılır. Yürütme başarısı ile karar kalitesi, farklı veri alanları ve örneklem büyüklükleri ayrı raporlanır.
+Robot Kontrol Merkezi filtrelenmiş istatistikleri ve sentetik inşaat tahminlerini arka planda hesaplar. Analiz sözleşmesi sürüm 1. Eski eksik ölçümlerin tamamlanması, diğer işlem türlerinin karşılaştırmalı simülasyonu, canlı bağlantı ve adaptif strateji açık. [Sürüm notları](RELEASE_NOTES_v260.md)
+Son hedefli 7/7, tam yerel 585/585 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. 100.000 sentetik kayıtta analiz ortancası 942,89 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
 ## v2.5.0 • Deneyim veritabanı
 
 Başlangıç `40d7615`, dal `v2.5.0-experience-database`. Yerel robot, otomatik işlem ve çoklu köy akışları ortak deneyim şemasına bağlandı. Gözlem, karar, beklenti ve doğrulanmış makbuz ayrı alanlarda saklanıyor.

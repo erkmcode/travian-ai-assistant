@@ -1,10 +1,13 @@
 """Robot Kontrol Merkezi'nin salt okunur deneyim tarayıcısı."""
 from datetime import date, datetime, time, timezone
 import json
+from threading import Event
 import tkinter as tk
 from tkinter import ttk
 
 from . import ui
+from .decision_analysis import rate, summarize
+from .decision_replay import compare
 from .experience import Domain, ExperienceFilter, Outcome
 from .operations import OperationKind
 from .storage import ExperienceStore
@@ -17,6 +20,7 @@ class ExperienceControls:
         self.panel = panel
         self.store = ExperienceStore(panel.db)
         self.window = self.query_task = self.detail_task = self.reconcile_task = None
+        self.analysis_task = self.analysis_cancel = None
         panel.button(page, "Deneyim geçmişi", self.open, False).pack(anchor="w")
 
     def open(self):
@@ -34,7 +38,8 @@ class ExperienceControls:
                 ("domain", "Veri alanı", tuple(Domain)),
                 ("village", "Köy", None), ("tribe", "Halk", None), ("profile", "Strateji", None),
                 ("kind", "İşlem türü", ("", *OperationKind)), ("outcome", "Sonuç", ("", *Outcome)),
-                ("since", "Başlangıç (UTC)", None), ("until", "Bitiş (UTC, hariç)", None))):
+                ("since", "Başlangıç (UTC)", None), ("until", "Bitiş (UTC, hariç)", None),
+                ("speed", "Sunucu hızı", None))):
             row, col = divmod(i, 4)
             self.panel.label(filters, title).grid(row=row*2, column=col, sticky="w", padx=4)
             entry = (ttk.Combobox(filters, values=choices, state="readonly", width=18)
@@ -48,7 +53,9 @@ class ExperienceControls:
         controls.pack(fill="x")
         for label, callback in (("Ara", self.search), ("Önceki", lambda: self.page(-1)),
                                 ("Sonraki", lambda: self.page(1)),
-                                ("Kayıtlı makbuzla uzlaştır", self.reconcile)):
+                                ("Kayıtlı makbuzla uzlaştır", self.reconcile),
+                                ("Karar analizi", self.analyze),
+                                ("Alternatifleri simüle et", self.replay)):
             self.panel.button(controls, label, callback, label == "Ara").pack(side="left", padx=3)
         self.note = self.panel.label(win, "")
         self.note.configure(wraplength=900, justify="left")
@@ -73,14 +80,15 @@ class ExperienceControls:
 
     def search(self):
         try:
+            speed = self.fields["speed"].get().strip()
             self.filters = ExperienceFilter(
                 Domain(self.fields["domain"].get()), village=self.fields["village"].get().strip() or None,
                 tribe=self.fields["tribe"].get().strip() or None, profile=self.fields["profile"].get().strip() or None,
                 kind=OperationKind(self.fields["kind"].get()) if self.fields["kind"].get() else None,
                 outcome=Outcome(self.fields["outcome"].get()) if self.fields["outcome"].get() else None,
-                since=self._date("since"), until=self._date("until"))
+                since=self._date("since"), until=self._date("until"), speed=int(speed) if speed else None)
         except ValueError:
-            self.note.configure(text="Tarihleri YYYY-AA-GG biçiminde girin ve aralığı denetleyin.")
+            self.note.configure(text="Tarih aralığı YYYY-AA-GG, sunucu hızı pozitif tam sayı olmalı.")
             return
         self.offset = 0
         self.submit()
@@ -94,6 +102,7 @@ class ExperienceControls:
             self.submit()
 
     def submit(self):
+        self.cancel_analysis()
         for task in (self.query_task, self.detail_task):
             if task:
                 task.cancel()
@@ -110,6 +119,7 @@ class ExperienceControls:
         if not self.rows or len(selected) != 1:
             return
         row_id = self.rows[self.table.index(selected[0])]["id"]
+        self.cancel_analysis()
         if self.detail_task:
             self.detail_task.cancel()
         self.detail_task = self.panel.pool.submit(self.store.detail, self.filters.domain, row_id)
@@ -123,6 +133,90 @@ class ExperienceControls:
             self.note.configure(text="Uzlaştırma için belirsiz bir kayıt seçin.")
             return
         self.reconcile_task = self.panel.pool.submit(self.store.reconcile, self.filters.domain, row["id"])
+
+    def cancel_analysis(self):
+        if self.analysis_cancel:
+            self.analysis_cancel.set()
+        if self.analysis_task:
+            self.analysis_task.cancel()
+        self.analysis_cancel = self.analysis_task = None
+
+    def analyze(self):
+        if not hasattr(self, "filters"):
+            return
+        self.cancel_analysis()
+        if self.detail_task:
+            self.detail_task.cancel()
+            self.detail_task = None
+        self.analysis_cancel = Event()
+        self.show_detail("Seçili filtrelerdeki deneyimler analiz ediliyor…")
+        self.analysis_task = self.panel.pool.submit(self._report, self.filters, self.analysis_cancel)
+
+    @staticmethod
+    def _rate(counter):
+        result = rate(counter)
+        if result.ratio is None:
+            return "ölçülemedi (n=0)"
+        low, high = result.interval
+        sample = "" if result.sufficient else " • örneklem yetersiz"
+        return f"%{result.ratio*100:.1f} ({result.successes}/{result.samples}, %95 GA {low*100:.1f}–{high*100:.1f}){sample}"
+
+    def _report(self, filters, cancel):
+        result = summarize(filters.domain, self.store.analysis_rows(filters, cancel))
+        total = result.total
+        lines = [f"Karar analizi • {result.domain.value} • {sum(total.outcomes.values())} deneyim",
+                 f"Yürütme başarısı • {self._rate(total.execution)}",
+                 f"Ölçülebilen karar hedefleri • {self._rate(total.quality)}",
+                 f"Ölçülemeyen karar {total.quality[None]} • Geçersiz kanıt {total.invalid}"]
+        lines.extend(f"{status.value} • {count}" for status, count in total.outcomes.items())
+        lines.extend(f"Gözlem güveni • {level} {count}" for level, count in total.confidence.items())
+        if total.criteria:
+            lines.append("\nKarar verimliliği")
+            lines.extend(f"{kind.value} • {total.met[kind]}/{count} hedefe uygun"
+                         for kind, count in total.criteria.items())
+        if total.causes:
+            lines.append("\nHata dağılımı")
+            lines.extend(f"{cause.value} • {count}" for cause, count in total.causes.most_common())
+        names = dict(village="Köy", tribe="Halk", speed="Sunucu hızı", profile="Strateji", kind="İşlem türü")
+        for category, name in names.items():
+            group = [(key, counts) for (dimension, key), counts in result.groups.items() if dimension == category]
+            if not group:
+                continue
+            lines.append(f"\n{name} karşılaştırması")
+            for key, counts in sorted(group, key=lambda item: -sum(item[1].outcomes.values()))[:25]:
+                label = " / ".join(key) if isinstance(key, tuple) else key or "Bilinmiyor"
+                lines.append(f"{label} • Yürütme {self._rate(counts.execution)} • Karar {self._rate(counts.quality)}")
+            if len(group) > 25:
+                lines.append(f"En çok kayıt içeren 25 grup gösteriliyor. Toplam {len(group)} grup.")
+        if result.suggestions:
+            lines.extend(("\nİyileştirme önerileri", *result.suggestions))
+        return "\n".join(lines)
+
+    def replay(self):
+        selected = self.table.selection()
+        if not self.rows or len(selected) != 1:
+            self.note.configure(text="Simülasyon için bir deneyim seçin.")
+            return
+        row_id = self.rows[self.table.index(selected[0])]["id"]
+        self.cancel_analysis()
+        if self.detail_task:
+            self.detail_task.cancel()
+            self.detail_task = None
+        self.show_detail("Kayıtlı alternatifler hesaplanıyor…")
+        self.analysis_task = self.panel.pool.submit(self._predictions, self.filters.domain, row_id)
+
+    def _predictions(self, domain, row_id):
+        row = self.store.detail(domain, row_id)
+        if not row:
+            return "Deneyim bulunamadı."
+        prediction = compare(row)
+        lines = ["Alternatif simülasyonu • Tahmin", prediction.detail]
+        for p in prediction.predictions:
+            lines.append(f"{p.label} • #{p.position} → {p.level} • {p.seconds} sn • "
+                         f"{p.gold} altın • Maliyet {p.cost} • Net/sa {tuple(map(str, p.net))} • KP/gün +{p.daily_culture}")
+        if prediction.unavailable:
+            lines.append(f"Simüle edilemeyen karar {prediction.unavailable}.")
+        return "\n".join(lines)
 
     def show_detail(self, value):
         self.text.configure(state="normal")
@@ -162,8 +256,15 @@ class ExperienceControls:
                 self.note.configure(text="Deneyim uzlaştırması kaydedilemedi.")
             else:
                 self.submit()
+        if self.analysis_task and self.analysis_task.done():
+            task, self.analysis_task = self.analysis_task, None
+            try:
+                self.show_detail(task.result())
+            except Exception:
+                self.show_detail("Analiz için gereken deneyim kanıtları okunamadı.")
 
     def close(self):
+        self.cancel_analysis()
         if self.window is not None:
             self.window.destroy()
             self.window = None

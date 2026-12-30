@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.6.0 • Karar başarı ve hata analizi
+
+Doğrulanmış karar ölçütleri, ayrı yürütme oranı, hata nedenleri, karşılaştırmalı istatistikler ve sentetik inşaat tahmini eklendi. Analiz sözleşmesi hazır. Adaptif strateji ve canlı saha ölçümleri açık. [v2.6.0 sürüm notları](RELEASE_NOTES_v260.md)
+
 ## v2.5.0 • Deneyim veritabanı
 
 Gözlem, karar, işlem ve sonuç kanıtı için sürümlü kalıcı kayıt, veri alanı ayrımı, filtreli sorgu ve güvenli makbuz uzlaştırması eklendi. Geçmişi analiz eden veya stratejiyi otomatik değiştiren motor açık. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)

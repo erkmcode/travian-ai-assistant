@@ -360,7 +360,7 @@ class ExperienceStore:
         if filters.account is not None:
             terms += ["server=?", "player=?"]
             values.extend(filters.account)
-        for column in ("village", "tribe", "profile", "kind", "outcome"):
+        for column in ("village", "tribe", "profile", "kind", "outcome", "speed"):
             value = getattr(filters, column)
             if value is not None:
                 terms.append(f"{column}=?")
@@ -387,6 +387,25 @@ class ExperienceStore:
             counts = db.execute(f"SELECT outcome,COUNT(*) FROM experiences WHERE {where} GROUP BY outcome",
                                 values).fetchall()
         return tuple(map(dict, rows)), dict(counts)
+
+    def analysis_rows(self, filters, cancel=None):
+        """Tek veri alanındaki kanıtları toplu belleğe almadan okur."""
+        where, values = self._filter(filters)
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return
+            db.row_factory = sqlite3.Row
+            rows = db.execute(f"""SELECT e.id,domain,server,player,village,tribe,speed,profile,kind,outcome,
+                  source,confidence,action_id,guard,goal,detail,operation,expected,
+                  observation,execution_observation,result,
+                  CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
+                       THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
+                  FROM experiences e LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id
+                  WHERE {where}""", values)
+            for row in rows:
+                if cancel is not None and cancel.is_set():
+                    return
+                yield dict(row)
 
     def detail(self, domain, row_id):
         from .experience import Domain

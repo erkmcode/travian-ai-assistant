@@ -104,10 +104,12 @@ class ExperienceFilter:
     outcome: Outcome | None = None
     since: datetime | None = None
     until: datetime | None = None
+    speed: int | None = None
 
     def __post_init__(self):
         if (not isinstance(self.domain, Domain) or (self.account is not None and len(self.account) != 2)
                 or (self.kind is not None and not isinstance(self.kind, OperationKind))
+                or (self.speed is not None and (type(self.speed) is not int or self.speed < 1))
                 or (self.outcome is not None and not isinstance(self.outcome, Outcome))):
             raise ValueError("Deneyim filtreleri geçersiz.")
         if self.since:
