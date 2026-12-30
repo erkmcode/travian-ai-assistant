@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.3.0
+## Kaynak sürümü v2.4.0
+
+Robot Kontrol Merkezi’nde **Sentetik hesap zamanlayıcısı** ile 1, 2, 5 veya 10 köy seçip **Başlat** düğmesine basın. Bir köyü duraklatırken diğer köyler işlemeye devam eder. **Chromium köy doğrulaması** seçilirse hedef köy çevrim dışı tarayıcıda da doğrulanır. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)
+
+## v2.3.0 otomatik işlem
 
 Robot Kontrol Merkezi’nde **Otomatik işlem • Sentetik kabul senaryosu** ile gözlem, kullanıcı onayı veya yetkilendirilmiş yerel otomatik çalışma seçin. Oturum, işlem gerekçesini ve yerel makbuzla doğrulanan sonucu gösterir. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
 

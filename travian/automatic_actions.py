@@ -47,6 +47,8 @@ class Snapshot:
     clock: int
     villages: dict
     queue: tuple = ()
+    clocks: dict | None = None
+    account: dict | None = None
 
     def observation(self):
         row = required(self.villages, self.identity)
@@ -125,13 +127,19 @@ def add_stock(row, resources):
     row["stock"] = stock
 
 
-def project(before, op, policy):
+def project(before, op, policy, *, earliest=0):
     """Tek serili sanal saatte başlama ve bitiş kanıtını üretir."""
     if not isinstance(op.kind, Kind):
         raise ValueError("İşlem türü yerel senaryoda desteklenmiyor.")
     if before.identity != op.identity or before.queue:
         raise ValueError("Hedef köy veya işlem kuyruğu uyuşmuyor.")
-    clock = max(before.clock, op.start)
+    clock = max(before.clock, op.start, earliest)
+    account = deepcopy(before.account)
+    clocks = before.clocks.copy() if before.clocks is not None else None
+    if clocks is not None and op.kind is Kind.TRANSFER:
+        clock = max(clock, required(clocks, op.target[0]))
+    if account is not None and op.kind in (Kind.REWARD, Kind.CELEBRATION, Kind.HERO, Kind.FOUND_VILLAGE):
+        clock = max(clock, account["shared_at"])
     finish = clock + op.finish - op.start
     if finish > policy.runtime:
         raise ValueError("İşlem oturum süresini aşıyor.")
@@ -141,7 +149,14 @@ def project(before, op, policy):
     row = required(villages, op.identity)
     if row.get("security_challenge"):
         raise ValueError("Güvenlik doğrulaması görüldü. Oturum durduruldu.")
-    check_conditions(op, row, clock)
+    scoped = row.copy()
+    if account is not None:
+        scoped["kp"] = account["kp"]
+        if op.kind is Kind.HERO and op.identity != account["hero_owner"]:
+            raise ValueError("Ortak kahraman hedef köyde bulunmuyor.")
+        if op.kind is Kind.REWARD and op.target[0] == "hesap" and op.target in account["claimed"]:
+            raise ValueError("Hesap ödülü daha önce alınmış.")
+    check_conditions(op, scoped, clock)
     stock, caps = (tuple(vector(list(required(row, key)))) for key in ("stock", "caps"))
     if any(x > cap for x, cap in zip(stock, caps, strict=True)):
         raise ValueError("Stok ve kapasite çelişkili.")
@@ -176,7 +191,12 @@ def project(before, op, policy):
     queue = ((op.action_id, op.kind.value, op.target, finish),) if finish > clock else ()
     starting_villages = deepcopy(villages)
     starting_villages[op.identity]["queue"] = queue
-    started = replace(before, version=before.version+1, clock=clock, villages=starting_villages, queue=queue)
+    starting_account = deepcopy(account)
+    if starting_account is not None and award_at_start:
+        starting_account["kp"] += number(expected["KP"])
+        starting_account["shared_at"] = clock
+    started = replace(before, version=before.version+1, clock=clock, villages=starting_villages,
+                      queue=queue, account=starting_account)
     if transfer:
         receiver = required(villages, transfer.receiver)
         receiver["stock"] = multi_village.apply_transfer(
@@ -187,12 +207,25 @@ def project(before, op, policy):
         if finish > policy.runtime:
             raise ValueError("Tüccar dönüşü oturum süresini aşıyor.")
     elif not award_at_start:
-        finish_operation(op, expected, row, villages, policy)
-    finished = replace(before, version=before.version+2, clock=finish, villages=villages)
+        finish_operation(op, expected, row, villages, policy, account=account)
+    if account is not None and op.kind in (Kind.REWARD, Kind.CELEBRATION, Kind.HERO, Kind.FOUND_VILLAGE):
+        if op.kind is Kind.CELEBRATION:
+            account["kp"] += number(expected["KP"])
+        if op.kind is Kind.REWARD and op.target[0] == "hesap":
+            account["claimed"] += (op.target,)
+        account["shared_at"] = finish
+    if clocks is not None:
+        clocks[op.identity] = finish
+        if transfer:
+            clocks[transfer.receiver] = transfer.arrival
+        if op.kind is Kind.FOUND_VILLAGE:
+            clocks[op.target[0]] = finish
+    finished = replace(before, version=before.version+2, clock=finish, villages=villages,
+                       clocks=clocks, account=account)
     return Receipt(op.action_id, op.identity, started, finished)
 
 
-def finish_operation(op, expected, row, villages, policy):
+def finish_operation(op, expected, row, villages, policy, *, account=None):
     kind = op.kind
     if kind in (Kind.FIELD_UPGRADE, Kind.BUILDING_UPGRADE, Kind.BUILDING_CREATE):
         pos, name, current, target = op.target
@@ -238,7 +271,7 @@ def finish_operation(op, expected, row, villages, policy):
             raise ValueError("Araştırma hedefi veya halk uyuşmuyor.")
         research[unit] = target
     elif kind is Kind.HERO:
-        hero = required(row, "hero")
+        hero = required(row if account is None else required(villages, account["hero_owner"]), "hero")
         points = number(expected["production"])
         if required(hero, "state") != "Hayatta" or number(required(hero, "points")) < points:
             raise ValueError("Kahraman etkin değil veya puan yetersiz.")
@@ -249,7 +282,7 @@ def finish_operation(op, expected, row, villages, policy):
                 or number(required(task, "xp")) != number(expected["xp"])):
             raise ValueError("Görev ödülü onaylı değil veya zaten alınmış.")
         add_stock(row, expected["resources"])
-        hero = required(row, "hero")
+        hero = required(row if account is None else required(villages, account["hero_owner"]), "hero")
         hero["xp"] = number(required(hero, "xp")) + number(expected["xp"])
         task["status"] = "alındı"
     elif kind is Kind.CELEBRATION:
@@ -268,7 +301,7 @@ def finish_operation(op, expected, row, villages, policy):
                 or any(other.get("coordinates") == coordinates for other in villages.values())
                 or expected.get("coordinates") != coordinates
                 or number(required(troops, settler)) < count
-                or number(required(row, "kp")) < number(required(found, "kp"))):
+                or number(required(row if account is None else account, "kp")) < number(required(found, "kp"))):
             raise ValueError("Hedef konum, göçmen, kültür puanı veya genişleme hakkı uygun değil.")
         troops[settler] -= count
         row["slot"], found["vacant"] = False, False
@@ -283,7 +316,7 @@ def finish_operation(op, expected, row, villages, policy):
 class LocalOperationAdapter(MockExecutor):
     """Yalnız bellek içi sentetik senaryo ve kontrollü kabul testleri."""
 
-    def __init__(self, villages, quotes, policy=Permissions()):
+    def __init__(self, villages, quotes, policy=Permissions(), *, village_policies=None, account=None):
         super().__init__()
         quotes = tuple(quotes)
         if not villages or any(len(key) != 3 or key[0] != "Sentetik" for key in villages):
@@ -293,6 +326,9 @@ class LocalOperationAdapter(MockExecutor):
         if len(self._quotes) != len(quotes):
             raise ValueError("İşlem tekliflerinde yinelenen kimlik var.")
         self.policy = policy
+        self.village_policies = dict(village_policies or {})
+        self._account = deepcopy(account)
+        self._clocks = {key: 0 for key in villages} if account is not None else None
         self.clock = self.version = 0
         self.receipts = {}
 
@@ -300,32 +336,36 @@ class LocalOperationAdapter(MockExecutor):
         with self._start_lock:
             if identity not in self._villages:
                 raise Rejected("Yerel test köyü bulunamadı.")
-            villages, clock, version = self._villages, self.clock, self.version
+            villages, version, clocks, account = self._villages, self.version, self._clocks, self._account
+            clock = clocks[identity] if clocks is not None else self.clock
         copy = deepcopy(villages)
         return Snapshot(identity, datetime.now(timezone.utc), version, clock, copy,
-                        tuple(required(copy[identity], "queue")))
+                        tuple(required(copy[identity], "queue")), deepcopy(clocks), deepcopy(account))
 
-    def prepare(self, op, before):
+    def prepare(self, op, before, *, earliest=0):
         if self.stopped:
             raise Rejected("Yerel yürütücü durduruldu.")
         if (op.action_id in self.receipts or self._quotes.get(op.action_id) != op
                 or op.observation_version not in (None, before.version)):
             raise Rejected("Yerel teklif, gözlem sürümü veya işlem kimliği uyuşmuyor.")
-        day = max(before.clock, op.start)//86400
-        if sum(r.identity == op.identity and r.started.clock//86400 == day
-               for r in self.receipts.values()) >= self.policy.daily_limit:
-            raise Rejected("Günlük işlem sınırı doldu.")
+        policy = self.village_policies.get(op.identity, self.policy)
         try:
-            return project(before, op, self.policy)
+            result = project(before, op, policy, earliest=earliest)
         except (ValueError, KeyError, TypeError) as exc:
             raise Rejected(str(exc)) from exc
+        day = result.started.clock//86400
+        if sum(r.identity == op.identity and r.started.clock//86400 == day
+               for r in self.receipts.values()) >= policy.daily_limit:
+            raise Rejected("Günlük işlem sınırı doldu.")
+        return result
 
-    def apply(self, operation, *, observed_version=None, valid_until=None):
+    def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0):
         before = self.observe(operation.identity)
         if observed_version is not None and before.version != observed_version:
             raise Rejected("Karar sonrası gözlem sürümü değişti.")
-        receipt = self.prepare(operation, before)
+        receipt = self.prepare(operation, before, earliest=earliest)
         villages = deepcopy(receipt.finished.villages)
+        account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
         saved = deepcopy(receipt)
         try:
             with self._commit_start():
@@ -334,16 +374,19 @@ class LocalOperationAdapter(MockExecutor):
                 if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
                     raise Rejected("İşlem yazılmadan önce gözlem eskidi.")
                 self._villages = villages
-                self.clock, self.version = receipt.finished.clock, receipt.finished.version
+                self._account, self._clocks = account, clocks
+                self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
                 self.receipts[operation.action_id] = saved
         except ValueError as exc:
             raise Rejected(str(exc)) from exc
         return receipt
 
-    def verify_result(self, operation, before, after):
+    def verify_result(self, operation, before, after, *, earliest=0):
         receipt = self.receipts.get(operation.action_id)
-        return (receipt is not None and receipt.at(before.observed) == project(before, operation, self.policy)
+        policy = self.village_policies.get(operation.identity, self.policy)
+        return (receipt is not None and receipt.at(before.observed) == project(before, operation, policy, earliest=earliest)
                 and after.identity == before.identity and not after.queue
+                and (after.clocks, after.account) == (receipt.finished.clocks, receipt.finished.account)
                 and (after.version, after.clock, after.villages) ==
                     (receipt.finished.version, receipt.finished.clock, receipt.finished.villages))
 

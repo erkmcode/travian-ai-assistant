@@ -1,0 +1,206 @@
+"""Sentetik hesapta köy başına adil, seri ve doğrulanabilir işlem zamanlayıcısı."""
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from threading import Lock
+
+from .automatic_actions import History, LocalOperationAdapter
+from .browser_control import BrowserError
+from .engine import number
+from .executor import Rejected
+from .multi_village import Role
+from .simulator import Permissions
+
+
+@dataclass
+class VillageQueue:
+    identity: tuple
+    role: Role
+    policy: Permissions
+    candidates: list = field(default_factory=list)
+    state: str = "Hazır"
+    reason: str = ""
+    latest: object = None
+    pending: object = None
+    paused: bool = False
+    blocked: bool = False
+
+
+class AccountScheduler:
+    def __init__(self, adapter, selector, villages, *, max_age=30):
+        villages = tuple(villages)
+        self.villages = {v.identity: v for v in villages}
+        plans = [c for v in villages for c in v.candidates]
+        ids = {c.operation.action_id for c in plans}
+        if (not isinstance(adapter, LocalOperationAdapter) or adapter.policy.use_gold
+                or not self.villages or len(villages) != len(self.villages) or max_age <= 0
+                or len({v.identity[:2] for v in villages}) != 1 or any(
+                    v.policy.use_gold or adapter.village_policies.get(v.identity, adapter.policy) != v.policy
+                    or any(c.operation.identity != v.identity or c.operation.gold for c in v.candidates)
+                    for v in villages)
+                or len(ids) != len(plans) or any(set(c.dependencies) - ids for c in plans)):
+            raise ValueError("Sentetik hesap, köy politikaları veya işlem bağımlılıkları geçersiz.")
+        self.adapter, self.selector, self.max_age = adapter, selector, max_age
+        self.turns = deque(self.villages)
+        self.finished = {}
+        self.history = []
+        self.state, self.reason = "Hazır", ""
+        self.recovery = None
+        self.lock = Lock()
+        initial = adapter.observe(villages[0].identity)
+        self.account = initial.account
+        if (self.account is None or initial.clocks.keys() != self.villages.keys()
+                or self.account.get("hero_owner") not in self.villages
+                or not isinstance(self.account.get("claimed"), tuple)):
+            raise ValueError("Hesap zamanlayıcısı ortak hesap kaydı gerektirir.")
+        number(self.account.get("kp"))
+        number(self.account.get("shared_at"))
+        for v in villages:
+            if not v.candidates:
+                v.state = "Tamamlandı"
+
+    def pause(self, identity):
+        with self.lock:
+            v = self.villages[identity]
+            if v.candidates:
+                v.paused, v.state = True, "Duraklatıldı"
+
+    def resume_village(self, identity):
+        with self.lock:
+            v = self.villages[identity]
+            v.paused = v.blocked = False
+            v.state, v.reason = "Hazır" if v.candidates else "Tamamlandı", ""
+
+    def stop(self, emergency=False):
+        # Yazım ile aynı sınır. Tarayıcı/scheduler kilidini beklemez.
+        self.adapter.stop(emergency=emergency)
+        self.state = "Acil durduruldu" if self.adapter.emergency else "Durduruldu"
+
+    def _hold(self, v, reason, recovery=None):
+        self.recovery = (v.identity, recovery)
+        v.state, v.reason = "İnceleme bekliyor", reason
+        if not self.adapter.stopped:
+            self.state, self.reason = v.state, reason
+
+    def _observe(self, identity):
+        sample = self.adapter.observe(identity)
+        if sample.identity != identity:
+            raise BrowserError("Gözlem köyü hedefle uyuşmuyor.")
+        if not sample.observation().fresh(datetime.now(timezone.utc), self.max_age):
+            raise Rejected("Köy gözlemi eski veya geleceğe ait.")
+        return sample
+
+    def next_candidate(self, v):
+        clock = v.latest.clock if v.latest else 0
+        return min((c for c in v.candidates if set(c.dependencies) <= self.finished.keys()),
+                   key=lambda c: (max(clock, c.operation.start, self._ready(c)), -c.priority,
+                                  c.operation.action_id), default=None)
+
+    def _ready(self, candidate):
+        return max((self.finished[key] for key in candidate.dependencies), default=0)
+
+    def _complete(self, v, choice, before, receipt, after):
+        self.finished[choice.operation.action_id] = receipt.finished.clock
+        self.account = after.account
+        v.candidates.remove(choice)
+        v.latest, v.pending = after, None
+        v.state, v.reason = ("Hazır" if v.candidates else "Tamamlandı"), ""
+        self.history.append(History(choice, "Tamamlandı", "Yerel köy, durum ve makbuz doğrulandı.",
+                                    before, receipt))
+
+    def step(self):
+        if not self.lock.acquire(blocking=False):
+            return
+        try:
+            if self.adapter.stopped or self.recovery:
+                return
+            for _ in range(len(self.turns)):
+                identity = self.turns[0]
+                self.turns.rotate(-1)
+                v = self.villages[identity]
+                if v.paused or v.blocked or not v.candidates:
+                    continue
+                choice = self.next_candidate(v)
+                if choice:
+                    self._run(v, choice)
+                    return
+                v.state, v.reason = "Bekliyor", "Önceki köy işleminin makbuzu bekleniyor."
+            pending = [v for v in self.villages.values() if v.candidates]
+            if not pending:
+                self.state, self.reason = "Tamamlandı", ""
+            else:
+                self.state, self.reason = "Bekliyor", "Köy onayı, kaynak veya bağımlılık bekleniyor."
+        finally:
+            self.lock.release()
+
+    def _run(self, v, choice):
+        op = choice.operation
+        self.state, v.state, v.pending = "Çalışıyor", "Doğrulanıyor", choice
+        before = expected = receipt = None
+        attempted = False
+        earliest = self._ready(choice)
+        try:
+            self.selector.select(v.identity)
+            before = self._observe(v.identity)
+            v.latest = before
+            expected = self.adapter.prepare(op, before, earliest=earliest)
+            self.selector.verify(v.identity)
+            attempted = True
+            receipt = self.adapter.apply(op, observed_version=before.version, earliest=earliest,
+                                         valid_until=before.observed + timedelta(seconds=self.max_age))
+            self.selector.verify(v.identity)
+            after = self._observe(v.identity)
+            if receipt.at(before.observed) != expected or not self.adapter.verify_result(
+                    op, before, after, earliest=earliest):
+                raise ValueError("Köy, hesap durumu veya işlem makbuzu doğrulanamadı.")
+        except Exception as exc:
+            if self.adapter.stopped:
+                self.stop()
+                if op.action_id not in self.adapter.receipts:
+                    v.state, v.reason = "İptal edildi", "Yazımdan önce durduruldu."
+                    return
+            reason = str(exc)
+            uncertain = attempted and (not isinstance(exc, Rejected) or op.action_id in self.adapter.receipts)
+            if uncertain or isinstance(exc, BrowserError):
+                data = (choice, before, expected, earliest) if uncertain else None
+                self._hold(v, reason, data)
+                if uncertain:
+                    self.history.append(History(choice, "Belirsiz", reason, before, receipt))
+            else:
+                v.blocked, v.state, v.reason = True, "Bekliyor", reason
+                self.history.append(History(choice, "Reddedildi", reason, before))
+        else:
+            self._complete(v, choice, before, receipt, after)
+            if self.adapter.stopped:
+                self.stop()
+
+    def recover(self):
+        """Açık kullanıcı komutu. Belirsiz işlem yalnız makbuzla kapatılır."""
+        with self.lock:
+            if not self.recovery or self.adapter.stopped:
+                return False
+            identity, data = self.recovery
+            v = self.villages[identity]
+            try:
+                self.selector.reconnect()
+                self.selector.select(identity)
+                self.selector.verify(identity)
+                after = self._observe(identity)
+                if data:
+                    choice, before, expected, earliest = data
+                    op = choice.operation
+                    receipt = self.adapter.receipts.get(op.action_id)
+                    if not receipt or receipt.at(before.observed) != expected or not self.adapter.verify_result(
+                            op, before, after, earliest=earliest):
+                        raise ValueError("Belirsiz işlem için doğrulanmış makbuz yok. Yeniden gönderim engellendi.")
+                    self._complete(v, choice, before, receipt, after)
+                else:
+                    v.latest, v.state, v.reason = after, "Hazır", ""
+            except Exception as exc:
+                self._hold(v, str(exc), data)
+                return False
+            if self.adapter.stopped:
+                self.stop()
+                return False
+            self.recovery, self.state, self.reason = None, "Hazır", ""
+            return True

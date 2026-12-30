@@ -1,6 +1,14 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.4.0-A tamamlandı
+f420538 üzerinden v2.4.0-multi-village-automation dalı açıldı. Hesap planı, köy rolleri ve yerel gözlem/işlem sınırları incelendi.
+B–G • Köy saatleri ve politikaları, dönüşümlü görev seçimi, Chromium kimlik kapısı, ortak hesap durumu ve makbuzla devam kaynakta hazır.
+H • Robot Kontrol Merkezi'ne hesap tablosu ve köy duraklatma eklendi.
+I • Son hedefli 8/8, tam yerel 570/570 ve ek kaynak 12/12. 1/2/5/10 köyde 4/8/17/32 işlem.
+J • Yerel kaynak kabulü ve sürüm belgeleri tamamlandı. DB ve Travian200.exe özetleri eşleşti. GitHub gönderimi kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
 v2.3.0-A tamamlandı
 a8ae6a2 üzerinden v2.3.0-automatic-actions dalı açıldı. Gözlem, strateji, işlem sözleşmesi ve yerel yürütücüler incelendi.
 B–F • Önkoşul, öncelik ve bağımlılık denetimli sentetik döngü ile 11 türün durum/makbuz geçişi eklendi.

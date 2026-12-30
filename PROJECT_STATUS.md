@@ -1,5 +1,12 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.4.0 • Çoklu köy otomasyonu
+
+Başlangıç `f420538`, dal `v2.4.0-multi-village-automation`. Mevcut hesap stratejisi, yerel gözlem ve sentetik işlem adaptörü korundu.
+1, 2, 5 ve 10 köy için dönüşümlü sıra, bağımsız köy saatleri, ortak KP, ortak kahraman, tüccar ve transfer kanıtı; Chromium köy kimliği ve kontrollü devam doğrulandı.
+Yerel hesap tablosu köy duraklatma, köy bazlı bekleme nedeni ve genel acil durdurmayı destekler. Canlı bağlantı, saha doğrulaması ve uygulama yeniden açıldıktan sonra uzlaştırma açık. [Sürüm notları](RELEASE_NOTES_v240.md)
+Son hedefli 8/8, tam yerel 570/570 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. Bellek içi 10 köyde 32 işlem, yedi ölçümün ortancasında 126,33 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
 ## v2.3.0 • Yerel otomatik işlem
 
 Başlangıç `a8ae6a2` (v2.2.0 geliştirme zinciri), dal `v2.3.0-automatic-actions`.

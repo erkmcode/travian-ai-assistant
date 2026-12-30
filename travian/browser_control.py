@@ -25,13 +25,14 @@ SECURITY = ('iframe, input[type=password], [id*="captcha" i], [class*="captcha" 
 
 
 class LocalBrowser:
-    def __init__(self, driver, headless, handler):
+    def __init__(self, driver, headless, handler, *, village_count=0):
         self.browser, self.page = open_local(driver, headless, simulator=handler)
         self.page.set_default_timeout(3000)
         self.expected = None
         self.url = self.page.url
         self.receipt = None
         self.intervened = False
+        self.village_urls = tuple(ORIGIN + f"koy.html?village={i}" for i in range(village_count))
         self.page.on("framenavigated", self._navigated)
         self.page.on("dialog", self._dialog)
         self.page.context.on("page", self._extra_page)
@@ -78,6 +79,8 @@ class LocalBrowser:
             raise UserIntervention("Yerel sekme görünürlüğü değişti. Oturumu kullanıcı incelemeli.")
         screen = Screen.RECEIPT if self.url == self.receipt else next(
             (screen for screen in (Screen.VILLAGE, Screen.FIELDS) if self.url == ORIGIN + screen), None)
+        if self.url in self.village_urls:
+            screen = Screen.VILLAGE
         if not screen or self.page.locator("html").get_attribute("data-screen") != screen.value:
             raise BrowserError("Yerel ekran tanımlanamadı.")
         return screen
@@ -90,10 +93,19 @@ class LocalBrowser:
             raise BrowserError("Yerel ekrandaki köy kimliği hedefle uyuşmuyor.")
 
     def navigate(self, screen):
-        self.screen()
         if screen not in (Screen.VILLAGE, Screen.FIELDS):
             raise BrowserError("Yerel hedef ekran geçersiz.")
-        self.expected = ORIGIN + screen
+        self._navigate(ORIGIN + screen, screen)
+
+    def switch_village(self, index, identity):
+        if type(index) is not int or not 0 <= index < len(self.village_urls):
+            raise BrowserError("Yerel köy geçişi hedefi geçersiz.")
+        self._navigate(self.village_urls[index], Screen.VILLAGE)
+        self.identity(identity)
+
+    def _navigate(self, url, screen):
+        self.screen()
+        self.expected = url
         try:
             self.page.goto(self.expected)
             if self.screen() != screen or self.expected is not None:

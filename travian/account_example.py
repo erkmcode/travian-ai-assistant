@@ -1,0 +1,90 @@
+"""Sentetik çoklu köy kabul planı. Adayları mevcut hesap stratejisi puanlar."""
+from dataclasses import replace
+
+from . import account_plan, dynamic, multi_village
+from .account_automation import AccountScheduler, VillageQueue
+from .account_browser import BrowserSelector, MemorySelector
+from .army import Force, Order
+from .automatic_actions import Candidate, LocalOperationAdapter
+from .operations import OperationKind, PlanStep, from_action, from_order, from_steps, from_transfer
+from .simulator import Permissions, sample_economy
+
+
+SIZES = (1, 2, 5, 10)
+ROLES = ("Ekonomi köyü", "Savunma köyü", "Saldırı köyü", "Kültür puanı köyü")
+
+
+def strategy_plan(model, policy):
+    e = model.economy
+    state = account_plan.validate_village(model)
+    selected = sorted(account_plan.options(model, e, state, model.queues, model.role.priority, policy,
+                                          policy.runtime, expand=model.role.goal == dynamic.EXPAND),
+                      key=lambda choice: choice.order)
+    candidates, occupied = [], set()
+    for option in selected:
+        action = option.action
+        if action.position in occupied:
+            continue
+        action_id = f"{model.key[2]}/{action.position}/{len(candidates)+1}"
+        if "unit" in action.expected:
+            code = action.expected["unit"]
+            order = Order(action_id, model.key, option.lane, action.position, action.current, code, 1,
+                          action.cost, option.wait, option.wait+option.duration, option.wait+option.duration)
+            op = from_order(order, reserve=policy.reserve,
+                            requires={"research": (code, 1)})
+        else:
+            op = from_action(replace(action, action_id=action_id, start=option.wait,
+                                      finish=option.wait+option.duration, expected={"level": action.target}))
+            op = replace(op, observation_version=None)
+        candidates.append(Candidate(op, option.reason, option.score))
+        occupied.add(action.position)
+        if len(candidates) == 3:
+            break
+    return candidates
+
+
+def example_scheduler(count, *, chromium=False):
+    if count not in SIZES:
+        raise ValueError("Sentetik köy sayısı 1, 2, 5 veya 10 olmalı.")
+    villages, queues, policies = {}, [], {}
+    root = sample_economy(training=True)
+    for index in range(count):
+        village = replace(root.village, village=f"Köy {index+1}")
+        identity = village.identity
+        policy = Permissions(training=True, reserve=(100+10*index,)*4)
+        economy = replace(root, village=village, goal=replace(root.goal, identity=identity,
+                          reserve=policy.reserve, budget=0), gold=0)
+        force = Force("gauls-1", 0, 0, 0, True, 0, "Sentetik", "SYNTHETIC")
+        role = multi_village.Role(ROLES[index % len(ROLES)])
+        model = account_plan.Village(economy, role, forces=(force,))
+        state = account_plan.validate_village(model)
+        villages[identity] = dict(stock=village.stock, caps=village.caps, queue=(), capital=village.capital,
+                                  sites={s.position: (s.kind, s.level) for s in village.sites},
+                                  kp=int(economy.cp), tribe=village.tribe, free_crop=int(state.rates["free"]),
+                                  troops={"gauls-1": 0}, research={"gauls-1": 1},
+                                  merchants=2, merchants_busy=0, merchant_capacity=100,
+                                  tasks={("hesap", "sentetik-ilk-görev"):
+                                         {"status": "tamamlandı", "resources": (15,)*4, "xp": 5}})
+        policies[identity] = policy
+        queues.append(VillageQueue(identity, role, policy, strategy_plan(model, policy)))
+    first = queues[0]
+    villages[first.identity]["hero"] = dict(state="Hayatta", points=4, xp=0, production=0)
+    reward, = from_steps((PlanStep(OperationKind.REWARD, (0,)*4, 0, 0, ("hesap", "sentetik-ilk-görev"),
+                                   (), (("resources", (15,)*4), ("xp", 5))),),
+                          identity=first.identity, plan_id="hesap-destek", reserve=first.policy.reserve)
+    first.candidates.append(Candidate(reward, "Önce hesap görevi ve ortak kahraman deneyimi", 1000))
+    if count >= 2:
+        source, receiver = first.identity, queues[1].identity
+        send, target = villages[source], villages[receiver]
+        need = tuple(min(cap, qty+25) for qty, cap in zip(target["stock"], target["caps"], strict=True))
+        shipment = multi_village.suggest(source, receiver, send["stock"], target["stock"], target["caps"],
+                                        need, first.policy.reserve, send["merchant_capacity"],
+                                        send["merchants"], 8, 8, busy=send["merchants_busy"])
+        transfer = from_transfer(shipment, action_id="hesap/transfer")
+        first.candidates.append(Candidate(transfer, shipment.reason, 500, (reward.action_id,)))
+    account = dict(kp=sum(v["kp"] for v in villages.values()), hero_owner=first.identity,
+                   shared_at=0, claimed=())
+    adapter = LocalOperationAdapter(villages, (c.operation for v in queues for c in v.candidates),
+                                    village_policies=policies, account=account)
+    selector = (BrowserSelector if chromium else MemorySelector)(villages)
+    return AccountScheduler(adapter, selector, queues)

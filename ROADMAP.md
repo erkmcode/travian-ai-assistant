@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.4.0 • Yerel çoklu köy zamanlayıcısı
+
+Sentetik hesapta köy bazlı saat ve kaynaklar, dönüşümlü işlem dağıtımı, Chromium kimlik kapısı ve doğrulanmış makbuzla kontrollü devam eklendi. Canlı bağlantı ve saha doğrulaması açık. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)
+
 ## v2.3.0 • Yerel otomatik işlem
 
 11 işlem türü için sentetik durum geçişi, önkoşul ve makbuz doğrulaması eklendi. Yerel Chromium üç inşaat işlemini desteklemeye devam ediyor. Gerçek ortam bağlantısı ve saha doğrulaması açık. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
