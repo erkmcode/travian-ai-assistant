@@ -130,21 +130,61 @@ class BrowserControlTests(TestCase):
         self.assertEqual((self.game.evidence(), self.game.version), (before, version))
         self.assertFalse(self.game.receipts)
 
+    def test_emergency_stop_during_simulator_final_check(self):
+        robot = self.waiting()
+        action = robot.action
+        before = self.game.evidence()
+        version, usage = self.game.version, self.game.usage
+        start, check = self.game.start, self.game.check
+        stoppers = []
+        stop_during_check = []
+
+        def finish_check(*args):
+            check(*args)
+            stopper = Thread(target=robot.request_stop, kwargs={"emergency": True})
+            stoppers.append(stopper)
+            stopper.start()
+            stopper.join(3)
+            stop_during_check.append(robot.stop_signal.is_set() and not stopper.is_alive())
+
+        def start_with_stop(*args, **kwargs):
+            with patch.object(self.game, "check", side_effect=finish_check):
+                return start(*args, **kwargs)
+
+        robot.approve(action.action_id)
+        with patch.object(self.game, "start", side_effect=start_with_stop):
+            robot.tick()
+        for stopper in stoppers:
+            stopper.join(3)
+        self.assertEqual(stop_during_check, [True])
+        self.assertEqual(robot.state, State.EMERGENCY_STOP)
+        self.assertEqual(robot.action.status, "İptal edildi")
+        self.assertIsNone(robot.approved)
+        self.assertIsNone(self.game.active)
+        self.assertFalse(robot.completed)
+        self.assertFalse(self.game.receipts)
+        self.assertEqual((self.game.evidence(), self.game.version, self.game.usage),
+                         (before, version, usage))
+        self.assertEqual(robot.operation_states[action.action_id], {"before": before, "after": before})
+
     def test_browser_post_is_consumed_once_at_route_boundary(self):
         robot = self.waiting()
         before = self.game.evidence()
         action = robot.action
         serve = self.web.serve
-        start = self.game.start
+        evidence = self.game.evidence
         replays = []
+        written = []
 
-        def write(*args):
-            # Durdurma, yazım bitene kadar aynı kilidi alamamalı.
-            acquired = self.web._start_lock.acquire(blocking=False)
-            if acquired:
-                self.web._start_lock.release()
-            self.assertFalse(acquired)
-            return start(*args)
+        def observe_write():
+            if self.game.active and action.action_id not in self.game.receipts:
+                # Stok ve kuyruk yazıldı, makbuz henüz yazılmadı.
+                acquired = self.web._start_lock.acquire(blocking=False)
+                if acquired:
+                    self.web._start_lock.release()
+                self.assertFalse(acquired)
+                written.append(action.action_id)
+            return evidence()
 
         def intercept(route):
             serve(route)
@@ -159,10 +199,12 @@ class BrowserControlTests(TestCase):
 
         robot.approve(action.action_id)
         with patch.object(self.web, "serve", side_effect=intercept), \
-             patch.object(self.game, "start", side_effect=write) as commit:
+             patch.object(self.game, "evidence", side_effect=observe_write), \
+             patch.object(self.game, "start", wraps=self.game.start) as commit:
             robot.tick()
             commit.assert_called_once()
         self.assertEqual(replays, [ORIGIN + "build/" + action.action_id])
+        self.assertEqual(written, [action.action_id])
         self.assertEqual(robot.state, State.WAITING_FOR_CONSTRUCTION, robot.reason)
         receipt = self.game.receipts[action.action_id]
         self.assertEqual(self.game.receipts, {action.action_id: receipt})

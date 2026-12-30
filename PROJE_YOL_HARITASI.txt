@@ -1,6 +1,12 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.1.0 • PR #1 ikinci inceleme
+a6aafbf üzerindeki acil durdurma zamanlaması için sinyal ve son simülatör yazımı aynı kilide taşındı.
+Hedefli 111/111 ve tam yerel 545/545 test geçti. Kullanıcı DB ve Travian200.exe özetleri eşleşti.
+Mevcut aşama ikinci incelemenin yerel kapanışı. Sıradaki görev kullanıcı tarafından manuel gönderim.
+
+ÖNCEKİ İNCELEME
 v2.1.0 • PR #1 inceleme düzeltmeleri
 a66890f üzerindeki dört bulgu düzeltildi ve doğrulandı. Hedefli 112/112, tam yerel 544/544. GitHub'da atlanan 19 özel OCR testi yerelde geçti.
 Mevcut aşama v2.1.0 inceleme kapanışı. Sıradaki görev mevcut PR dalındaki commit'in GitHub'da doğrulanması.

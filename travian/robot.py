@@ -2,7 +2,7 @@
 from dataclasses import replace
 from datetime import datetime, timezone
 from enum import StrEnum
-from threading import Event, Lock
+from threading import Lock
 from uuid import uuid4
 from .economic_search import search, Budget
 from .economy import initial, difference
@@ -98,8 +98,7 @@ class Controller:
         self.events,self.completed = [],[]
         self.operation_states = {}
         self.wait_until = 0
-        self.stop_signal = Event()
-        self.emergency = False
+        self.stop_signal = self.executor.stop_signal
         self.lock = Lock()
         self.reason = "Başlatılmadı"
         self.valid = False
@@ -119,6 +118,10 @@ class Controller:
     def operation(self):
         return from_action(self.action) if self.action else None
 
+    @property
+    def emergency(self):
+        return self.executor.emergency
+
     def transition(self,phase,state=State.RUNNING,reason=""):
         self.phase,self.state,self.reason = phase,state,reason or phase.value
         event = (datetime.now(timezone.utc).isoformat(),self.game.time,phase.name,state.name,self.reason,
@@ -131,7 +134,6 @@ class Controller:
                 if self.action and self.action.action_id in self.game.receipts:
                     self.last_fail = replace(self.action,status="Belirsiz",failure="Kayıt tamamlanamadı.")
                 self.state,self.phase,self.reason = State.ERROR,Phase.STOP,"Günlük kaydedilemedi. İşlem durdu."
-                self.stop_signal.set()
                 self.executor.stop()
                 raise
 
@@ -149,14 +151,16 @@ class Controller:
             self.replan()
 
     def request_stop(self,emergency=False):
-        self.emergency |= emergency
-        self.stop_signal.set()
-        self.executor.stop()
+        self.executor.stop(emergency=emergency)
 
     def stop(self,emergency=False):
         self.request_stop(emergency)
-        self.transition(Phase.STOP,State.EMERGENCY_STOP if self.emergency else State.STOPPED,
-                        "Acil durdurma" if self.emergency else "Kullanıcı durdurdu")
+        self.approved = None
+        if self.action and self.action.status == "Yürütülüyor" and self.action.action_id not in self.game.receipts:
+            self.action = replace(self.action,status="İptal edildi",verification="İşlem başlamadı")
+        emergency = self.emergency
+        self.transition(Phase.STOP,State.EMERGENCY_STOP if emergency else State.STOPPED,
+                        "Acil durdurma" if emergency else "Kullanıcı durdurdu")
 
     def replan(self):
         if not self.events or self.state in (State.ERROR,State.EMERGENCY_STOP,State.STOPPED) or self.stop_signal.is_set():
@@ -365,6 +369,8 @@ class Controller:
         if receipt!=expected or g.evidence()!=expected:
             return self.fail("Kuyruk, maliyet veya sonuç kanıtı eksik.",True)
         self.action = replace(a,status="Başladı",verification="Kuyruk ve ödeme doğrulandı")
+        if self.stop_signal.is_set():
+            return self.stop()
         self.wait_until = a.finish
         self.transition(Phase.WAIT_FOR_QUEUE,State.WAITING_FOR_TRAINING if unit else State.WAITING_FOR_CONSTRUCTION)
 

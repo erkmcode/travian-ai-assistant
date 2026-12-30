@@ -1,5 +1,6 @@
 """Sentetik köy. Yerel yürütücü aynı anda tek işlemi doğrular."""
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from math import floor
@@ -236,21 +237,26 @@ class Simulator:
                 a.expected.get("level")!=a.target or a.ongoing):
             raise ValueError("Beklenen sonuç veya süre tutarsız.")
 
-    def start(self,a,policy,plan,revision):
-        self.check(a,policy,plan,revision)
+    def start(self,a,policy,plan,revision,*,commit_guard=nullcontext):
         s = self.state
+        self.check(a,policy,plan,revision)
         i = next(i for i,x in enumerate(s.sites) if x.position==a.position)
         unit = a.expected.get("unit")
-        self.state = replace(s,stock=difference(s.stock,a.cost),spent=tuple(x+y for x,y in zip(s.spent,a.cost)),
+        next_state = replace(s,stock=difference(s.stock,a.cost),spent=tuple(x+y for x,y in zip(s.spent,a.cost)),
                              pending=None if unit else (a.finish,i),training=a.finish if unit else 0,gold=s.gold+a.gold)
-        self.active = a
-        count,gold = self.usage
-        self.daily[self.time//86400] = count+1,gold+a.gold
-        self.version += 1
-        self.message = f"Eğitim başladı • {unit}" if unit else f"İnşaat başladı • {a.kind} #{a.position} → {a.target}"
-        result = self.evidence()
-        self.receipts[a.action_id] = result
-        return result
+        # Katalog denetimi ve stok hesabı sırasında durdurma kilidi tutulmaz.
+        with commit_guard():
+            if self.state is not s or self.version != a.observation_version or a.action_id in self.receipts:
+                raise ValueError("İşlem yazımından önce köy durumu değişti.")
+            self.state = next_state
+            self.active = a
+            count,gold = self.usage
+            self.daily[self.time//86400] = count+1,gold+a.gold
+            self.version += 1
+            self.message = f"Eğitim başladı • {unit}" if unit else f"İnşaat başladı • {a.kind} #{a.position} → {a.target}"
+            result = self.evidence()
+            self.receipts[a.action_id] = result
+            return result
 
     def evidence(self):
         s = self.state

@@ -1,5 +1,11 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.1.0 • PR #1 ikinci inceleme
+
+Acil durdurma sinyali, yazım öncesi son sürüm denetimi ve simülatör yazımı aynı kilitle sıralanıyor. Katalog doğrulaması ve yeni stok hesabı kilit dışında hazırlanıyor. İşlemin son doğrulaması sırasında durdurma öne geçerse stok, kuyruk, makbuz ve günlük kullanım korunuyor. İşlem durumu `İptal edildi` olarak kaydediliyor.
+
+Son kaynakta hedefli 111/111 ve tam yerel 545/545 test geçti. Başarısız veya atlanan test yok. İlk hedefli koşudaki erken çıkış regresyonu giderildi. Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+
 ## v2.1.0 • PR #1 inceleme düzeltmeleri
 
 - P1. Durdurma ve simülatör yazımı aynı kilidi kullanıyor. Son doğrulamadan sonra verilen acil durdurma kaynak, kuyruk ve makbuzu koruyor.
