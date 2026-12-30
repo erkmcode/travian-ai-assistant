@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.2.0 • Yerel veri gözlemi
+
+Başlangıç `9c71f68` (v2.1.0 birleşmesi), geliştirme dalı `v2.2.0-data-observation`.
+Bağımsız işçi, 3 yerel kaynak, ortak zaman ve güven modeli, çelişki ve tekrar denetimi, ayrı SQLite geçmişi ve Robot Kontrol Merkezi seçenekleri hazır.
+İlk hedefli koşu 38/38, son gözlem koşusu 9/9, tam yerel regresyon 554/554 ve ek kaynak denetimi 12/12. Başarısız veya atlanan yok. v2.1.0'ın dört inceleme regresyonu geçti.
+Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+Canlı sunucu adaptörü, saha doğrulaması ve kapsamlı birlik/kahraman/görev OCR okumaları açık. [Sürüm notları](RELEASE_NOTES_v220.md)
+
 ## v2.1.0 • PR #1 ikinci inceleme
 
 Acil durdurma sinyali, yazım öncesi son sürüm denetimi ve simülatör yazımı aynı kilitle sıralanıyor. Katalog doğrulaması ve yeni stok hesabı kilit dışında hazırlanıyor. İşlemin son doğrulaması sırasında durdurma öne geçerse stok, kuyruk, makbuz ve günlük kullanım korunuyor. İşlem durumu `İptal edildi` olarak kaydediliyor.

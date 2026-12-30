@@ -1,6 +1,15 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.2.0-A tamamlandı • 30 Aralık 2026
+9c71f68 main başlangıcından v2.2.0-data-observation dalı açıldı. Tarayıcı, OCR, SQLite ve robot altyapısı incelendi.
+B–D • Periyodik okuma, ortak model, yerel simülatör/DOM/OCR kaynakları kaynakta hazır.
+E–F • Köy, zaman ve çelişki denetimi; son geçerli gözlem ve ayrı SQLite geçmişi kaynakta hazır.
+G–H • Robot Kontrol Merkezi'nde bağımsız işçi, kaynak/aralık, elle okuma ve acil durdurma bağlantısı hazır.
+I • İlk hedefli koşu 38/38, son gözlem koşusu 9/9, tam yerel 554/554 ve ek kaynak denetimi 12/12. v2.1.0 inceleme regresyonları geçti.
+J • v2.2.0 yerel kaynak kabulü ve sürüm belgeleri tamamlandı. Kullanıcı DB ve Travian200.exe özetleri eşleşti. Sırada kullanıcı tarafından manuel Git gönderimi.
+
+ÖNCEKİ SÜRÜM
 v2.1.0 • PR #1 ikinci inceleme
 a6aafbf üzerindeki acil durdurma zamanlaması için sinyal ve son simülatör yazımı aynı kilide taşındı.
 Hedefli 111/111 ve tam yerel 545/545 test geçti. Kullanıcı DB ve Travian200.exe özetleri eşleşti.

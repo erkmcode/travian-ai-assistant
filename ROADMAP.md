@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.2.0 • Yerel veri gözlemi
+
+Yerel simülatör, sentetik DOM ve sentetik OCR için ortak gözlem modeli, periyodik işçi ve ayrı SQLite geçmişi eklendi. Canlı adaptör, izin belgesi ve saha doğrulaması açık. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)
+
 ## v2.1.0 • Yerel tarayıcı denetimi
 
 Kontrollü Chromium bağlamında dört çalışma modu, ortak işlem sözleşmesi, Robot Kontrol Merkezi durumu ve işlem kanıtı eklendi. Çalıştırılabilir tarayıcı işlemleri alan, bina ve türü belirlenmiş boş bina konumuyla sınırlı. Canlı bağlantı, gerçek oturum ve otomatik veri erişimi için işletmeci izni ve ayrı teknik değerlendirme açık. [v2.1.0 sürüm notları](RELEASE_NOTES_v210.md)

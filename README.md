@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.1.0
+## Kaynak sürümü v2.2.0
+
+Robot Kontrol Merkezi’nde **Yerel gözlem** kaynağını ve saniye cinsinden aralığı seçin. **Başlat / Devam** periyodik okumayı açar. **Şimdi oku** tek gözlem alır. **Duraklat** yeni periyodik okumaları bekletir. Gözlem ayrı bir sentetik örnek kullanır ve son geçerli okuma ile güncellik bilgisini gösterir. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)
+
+## v2.1.0 tarayıcı denetimi
 
 `BASLAT.bat` ile açın. Robot Kontrol Merkezi’nde **Yerel Chromium (Playwright)** seçeneği, uygulamanın oluşturduğu çevrim dışı test sekmesini kullanır. **Manuel** ve **Danışman** gözlem modudur. **Onay gerekli** seçeneğinde bekleyen işlem ekrandan onaylanır. **Otonom yerel simülasyon** seçeneğiyle işlemler, seçilen yerel yürütücüde ve oturum sınırları içinde uygulanır.
 

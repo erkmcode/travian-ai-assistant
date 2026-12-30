@@ -30,6 +30,67 @@ def simulation_example():
     return json.loads(path.read_text(encoding="utf8"))
 
 
+class ObservationJournal:
+    """Onaylı planlama tablolarından bağımsız yerel gözlem geçmişi."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def _schema(self, db):
+        db.execute("""CREATE TABLE IF NOT EXISTS data_observations(
+            id INTEGER PRIMARY KEY, domain TEXT NOT NULL, village TEXT NOT NULL,
+            source TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL,
+            confidence TEXT NOT NULL, missing TEXT NOT NULL, fields TEXT NOT NULL)""")
+        db.execute("""CREATE INDEX IF NOT EXISTS data_observations_village
+                      ON data_observations(domain,village,last_seen,source)""")
+
+    def latest(self, identity, source):
+        from datetime import datetime
+        from .observation import Observation
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='data_observations'").fetchone():
+                return None
+            row = db.execute("""SELECT last_seen, fields FROM data_observations
+                WHERE domain=? AND village=? AND source=? ORDER BY last_seen DESC LIMIT 1""",
+                (source.domain, _json(identity), source.value)).fetchone()
+        if row:
+            return Observation(identity, source, datetime.fromisoformat(row[0]), json.loads(row[1]))
+        return None
+
+    def record(self, sample, cancel=None):
+        from .observation import conflicts
+        source = sample.origin
+        scope = source.domain, _json(sample.identity)
+        stamp = sample.observed.isoformat(timespec="microseconds")
+        fields = _json(sample.fields)
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if cancel is not None and cancel.is_set():
+                return
+            self._schema(db)
+            latest = db.execute("""SELECT MAX(last_seen) FROM data_observations
+                WHERE domain=? AND village=?""", scope).fetchone()[0]
+            if latest is not None and stamp < latest:
+                raise ValueError("Gözlem son geçerli kayıttan eski.")
+            prior = db.execute("""SELECT id, last_seen, fields FROM data_observations
+                WHERE domain=? AND village=? AND source=? ORDER BY last_seen DESC LIMIT 1""",
+                (*scope, source.value)).fetchone()
+            if prior and stamp == prior[1] and fields != prior[2]:
+                raise ValueError("Gözlem aynı anda çelişkili.")
+            for other, in db.execute("""SELECT fields FROM data_observations
+                WHERE domain=? AND village=? AND source<>? AND last_seen=?""",
+                (*scope, source.value, stamp)):
+                if conflicts(sample.fields, json.loads(other)):
+                    raise ValueError("Yerel kaynaklar aynı gözlem anında çelişiyor.")
+            if prior and fields == prior[2]:
+                db.execute("UPDATE data_observations SET last_seen=? WHERE id=?", (stamp, prior[0]))
+            else:
+                db.execute("""INSERT INTO data_observations
+                    (domain,village,source,first_seen,last_seen,confidence,missing,fields)
+                    VALUES (?,?,?,?,?,?,?,?)""",
+                    (*scope, source.value, stamp, stamp, source.confidence, _json(sample.missing), fields))
+
+
 class RobotJournal:
     def __init__(self,path):
         self.path = path

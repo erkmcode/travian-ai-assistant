@@ -56,22 +56,48 @@ def decode(village, name, rows):
     return v
 
 
-def read_pages(page):
+def read_pages(page, *, expected=None):
+    from .browser_control import SECURITY
+
     def visit(file):
         url = ORIGIN + file
         page.goto(url, timeout=5000)
-        if page.url != url or page.locator(
-                'iframe, input[type=password], [id*="captcha" i], [class*="challenge" i]').count():
+        if page.url != url or page.locator(SECURITY).count():
             raise ValueError("Doğrulama veya beklenmeyen sayfa. Okuma durdu.")
     visit("koy.html")
     village = page.locator("b[id]").evaluate_all(
         "els => els.map(e => [e.id, e.innerText.trim()])")
+    header = dict(village)
+    identity = tuple(header.get(key) for key in ("server", "player", "name"))
+    if expected is not None and identity != expected:
+        raise ValueError("Köy kimliği beklenenle uyuşmuyor.")
+    tasks = None
+    if expected is not None:
+        task_list = page.locator("#test-tasks")
+        if task_list.count() > 1:
+            raise ValueError("Sentetik görev gözlemi çelişkili.")
+        if task_list.count():
+            tasks = task_list.locator("li").evaluate_all(
+                "els => els.map(e => [e.dataset.scope, e.dataset.id, e.dataset.status])")
     visit("alan.html")
+    if expected is not None:
+        field_identity = tuple(page.locator("#"+key).inner_text(timeout=1000)
+                               for key in ("server", "player", "name"))
+        if field_identity != identity:
+            raise ValueError("Alan ekranında köy kimliği değişti.")
     rows = page.locator("tr[id]").evaluate_all(
         "els => els.map(e => [e.id, Array.from(e.cells, c => c.innerText.trim())])")
     if len(dict(village)) != len(village) or len(dict(rows)) != len(rows):
         raise ValueError("Çift kayıt bulundu.")
-    return decode(dict(village), page.locator("#name").inner_text(timeout=1000), dict(rows))
+    data = decode(header, page.locator("#name").inner_text(timeout=1000), dict(rows))
+    if tasks is not None:
+        if (len({(scope, name) for scope, name, _ in tasks}) != len(tasks)
+                or any(scope not in ("hesap", "köy") or not name
+                       or status not in ("bekliyor", "tamamlandı", "alındı")
+                       for scope, name, status in tasks)):
+            raise ValueError("Sentetik görev gözlemi çelişkili.")
+        data["tasks"] = [dict(scope=scope, id=name, status=status) for scope, name, status in tasks]
+    return data
 
 
 def open_local(playwright, headless, *, simulator=None):

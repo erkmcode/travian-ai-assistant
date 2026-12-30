@@ -9,6 +9,7 @@ from .robot import Controller,Mode,State,IDLE
 from .simulator import Permissions,Simulator,sample_economy,WEIGHTS
 from .storage import RobotJournal
 from .local_executor import LocalExecutor
+from .observation_tab import ObservationControls
 from .catalog import KNOW
 from .dashboard import clock
 from .army_tab import TITLES
@@ -138,6 +139,7 @@ class RobotTab:
         self.note = panel.label(page,"Durdu • Yeni oturumu Başlat ile açın.")
         self.note.configure(wraplength=680,justify="left")
         self.note.pack(anchor="w")
+        self.observation = ObservationControls(panel,page)
         self.progress = ttk.Progressbar(page)
         self.progress.pack(fill="x", pady=4)
         self.totals = panel.label(page, "İşlem geçmişi • Oturum bekleniyor", 10, ui.GREEN, True)
@@ -187,6 +189,8 @@ class RobotTab:
         self.text.configure(state="disabled")
 
     def command(self,name):
+        if name in ("Durdur","Acil durdur"):
+            self.observation.command("stop")
         if self.panel.account.session_command(name):
             return
         if name=="Başlat" and self.panel.account.task:
@@ -303,6 +307,7 @@ class RobotTab:
                     self.messages.put((summary(r),None,None))
 
     def poll(self):
+        self.observation.poll()
         while not self.messages.empty():
             text,self.approval,stats = self.messages.get_nowait()
             if stats:
@@ -319,6 +324,7 @@ class RobotTab:
         self.timer = self.page.after(100,self.poll)
 
     def close(self):
+        self.observation.command("stop")
         self.quit.set()
         self.cancel_poll()
         if self.robot:
