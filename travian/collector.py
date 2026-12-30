@@ -76,9 +76,6 @@ def read_pages(page):
 
 def open_local(playwright, headless, *, simulator=None):
     browser = playwright.chromium.launch(headless=headless, timeout=15000)
-    context = browser.new_context(java_script_enabled=False, service_workers="block",
-                                  accept_downloads=False, offline=True)
-
     def serve(route):
         if simulator is not None:
             return simulator.serve(route)
@@ -87,9 +84,15 @@ def open_local(playwright, headless, *, simulator=None):
                 route.fulfill(content_type="text/html; charset=utf-8", body=test_document(file))
                 return
         route.abort()
-    context.route("**/*", serve)
-    page = context.new_page()
-    page.goto(ORIGIN + "koy.html", timeout=5000)
+    try:
+        context = browser.new_context(java_script_enabled=False, service_workers="block",
+                                      accept_downloads=False, offline=True)
+        context.route("**/*", serve)
+        page = context.new_page()
+        page.goto(ORIGIN + "koy.html", timeout=5000)
+    except Exception:
+        browser.close()
+        raise
     return browser, page
 
 

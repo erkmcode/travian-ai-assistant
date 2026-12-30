@@ -1,5 +1,14 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.1.0 • 30 Aralık 2026
+
+Başlangıç `d84a38c` (v2.0.0). Kaynak sürümü v2.1.0, geliştirme dalı `v2.1.0-browser-control`.
+Çevrim dışı Chromium denetimi, 11 türün işlem sözleşmesi, 3 yerel tarayıcı işlemi ve Robot Kontrol Merkezi durumları hazır.
+Tam regresyon 541/541 geçti, 0 atlandı. Yedi yeni kabul testi dahildir. Ek 12/12 kaynak kontrolü ve son bağlantı göstergesi değişikliğinin 51/51 hedefli tekrarı geçti.
+İlk ek koşuda tema ortam değişkeni eksikti. Ayarlı tekrar geçti. Kısıtlı ilk Chromium denemesi sonlandırıldı, izinli tekrar geçti.
+Kullanıcı veritabanının ve Travian200.exe dosyasının başlangıç ve kapanış SHA-256 özetleri eşleşti. SQLite bütünlüğü ok, yabancı anahtar ihlali 0.
+Canlı adaptör, gerçek sunucu saha doğrulaması ve diğer sekiz türün tarayıcı uygulaması açık. [Sürüm notları](RELEASE_NOTES_v210.md)
+
 ## v2.0.0-I tamamlandı • 30 Aralık 2026
 Kaynak ve nihai çevrimdışı Windows dağıtımı v2.0.0. A–I tamamlandı.
 534 standart ve 12 ek kaynak kontrolü. 546 başarılı, 0 başarısız, 0 atlanan. Dört yeni test.

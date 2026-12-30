@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## v2.1.0 • 30 Aralık 2026
+
+- Yalıtılmış yerel Playwright oturumu için ekran, köy ve işlem sonucu denetimleri ortak tarayıcı katmanına bağlandı.
+- 11 işlem türü için ortak sözleşme, beş strateji akışı için öneri aktarımı ve üç yerel tarayıcı işlemi eklendi.
+- Robot Kontrol Merkezi’ne çalışma modu ve bağlantı durumu eklendi. Robot günlüğüne işlem öncesi, sonrası ve tamamlanma kayıtları bağlandı.
+- Windows x64 dağıtımı v2.0.0 olarak korundu.
+
 ## v2.0.0 • 30 Aralık 2026
 
 - Doğrulanmış görev TP’si ve kahraman seviye ilerlemesi ortak olay çizelgesine bağlandı.

@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.1.0 • Yerel tarayıcı denetimi
+
+Kontrollü Chromium bağlamında dört çalışma modu, ortak işlem sözleşmesi, Robot Kontrol Merkezi durumu ve işlem kanıtı eklendi. Çalıştırılabilir tarayıcı işlemleri alan, bina ve türü belirlenmiş boş bina konumuyla sınırlı. Canlı bağlantı, gerçek oturum ve otomatik veri erişimi için işletmeci izni ve ayrı teknik değerlendirme açık. [v2.1.0 sürüm notları](RELEASE_NOTES_v210.md)
+
 ## v0.9.0 sonrası
 
 Daha fazla sentetik köy dizilimiyle aday seçim duyarlılığını incele. Başarısızlık ve belirsizlik kayıtlarının salt okunur oturumlar arası görünümünü genişlet. İzinli gerçek ekran örnekleriyle OCR değerlendirmesini ayrı tut. Canlı işlem izni belgelenmedi. [Teknik değerlendirme](LIVE_INTEGRATION_REVIEW.md).

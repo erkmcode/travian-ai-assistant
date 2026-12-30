@@ -11,6 +11,7 @@ from .goals import Kind
 from .schema import FIELDS
 from .catalog import upgrade
 from .executor import MockExecutor, Rejected
+from .operations import WorkMode, from_action
 from .simulator import Permissions, WEIGHTS, crop_needed
 
 
@@ -95,6 +96,7 @@ class Controller:
         self.plan_id,self.revision = "",0
         self.action = self.approved = self.last_ok = self.last_fail = None
         self.events,self.completed = [],[]
+        self.operation_states = {}
         self.wait_until = 0
         self.stop_signal = Event()
         self.emergency = False
@@ -102,6 +104,20 @@ class Controller:
         self.reason = "Başlatılmadı"
         self.valid = False
         self.observation = None
+
+    @property
+    def work_mode(self):
+        if self.mode in (Mode.MANUAL, Mode.ADVISOR):
+            return WorkMode.OBSERVE
+        if self.mode == Mode.APPROVAL_REQUIRED:
+            return WorkMode.APPROVAL
+        if hasattr(self.executor, "observe"):
+            return WorkMode.AUTHORIZED
+        return WorkMode.OFFLINE
+
+    @property
+    def operation(self):
+        return from_action(self.action) if self.action else None
 
     def transition(self,phase,state=State.RUNNING,reason=""):
         self.phase,self.state,self.reason = phase,state,reason or phase.value
@@ -221,6 +237,7 @@ class Controller:
                 if not self.executor.completed(expected,g):
                     return self.fail("Son köy ekranı doğrulanamadı.",True)
                 self.action = replace(expected,status="Tamamlandı",verification="Eğitim doğrulandı" if unit else "Seviye doğrulandı")
+                self.operation_states.setdefault(expected.action_id, {})["completed"] = g.evidence()
                 self.completed.append(self.action)
                 self.last_ok = self.action
                 self.transition(Phase.UPDATE_STATE,reason=g.message+" • tamamlandı")
@@ -234,6 +251,8 @@ class Controller:
             return self.execute()
         self.transition(Phase.OBSERVE)
         self.valid = False
+        if hasattr(self.executor, "observe"):
+            self.executor.observe(g.e.village.identity)
         self.observation = g.observe()
         self.transition(Phase.VALIDATE)
         self.validate()
@@ -328,11 +347,15 @@ class Controller:
         expected = dict(action=a.action_id,identity=a.identity,queue=queue,
                         stock=difference(g.state.stock,a.cost),gold=g.state.gold+a.gold,status="Başladı")
         self.action = replace(a,status="Yürütülüyor")
+        self.operation_states[a.action_id] = {"before": g.evidence()}
         self.transition(Phase.EXECUTE,State.EXECUTING)
         if self.stop_signal.is_set():
             return self.stop()
         try:
-            receipt = self.executor.execute(a,g,self.policy,self.plan_id,self.revision)
+            try:
+                receipt = self.executor.execute(a,g,self.policy,self.plan_id,self.revision)
+            finally:
+                self.operation_states[a.action_id]["after"] = g.evidence()
         except Rejected:
             if self.stop_signal.is_set():
                 return self.stop()

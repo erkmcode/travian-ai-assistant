@@ -9,6 +9,7 @@ from .knowledge import troops, profile, training_cost
 from .schema import FIELDS
 from .settlement_fields import prepare_fields, improvement, locate
 from .dashboard import FOCUS, clock, budget_notice
+from .operations import OperationKind, PlanStep
 
 GOAL = RULES["settlement"]
 ZERO = [0]*4
@@ -137,6 +138,7 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
     gold = now = 0
     eligible = 0
     pending, steps, last = [], [], {}
+    operation_steps = []
     culture_log = [(0,cp,daily)]
     trained_at = 0 if settlers is not None and settlers>=GOAL["settlers"] else None
     resource_wait = 0
@@ -169,11 +171,37 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
     def lane(k):
         return "alan" if sites.get(k,k) in FIELDS and d["paralel"] else "bina"
 
-    def enqueue(line, seconds, action, title, reason):
+    def record_operation(line, action, cost, start, end, price=0):
+        if isinstance(action, dict):
+            kind, current = action["building"], action["from"]
+            operation = (OperationKind.FIELD_UPGRADE if kind in FIELDS else
+                         OperationKind.BUILDING_UPGRADE if current else OperationKind.BUILDING_CREATE)
+            target = (action.get("site"), kind, current, current+1)
+            requires, expected = tuple(action["requires"].items()), (("level", current+1),)
+        elif isinstance(action, str):
+            is_settler = action == settler
+            building = route if is_settler else BY_ID[KNOW["units"][action]["gid"]]
+            operation = OperationKind.SETTLER_TRAIN if is_settler else OperationKind.TRAIN
+            target = (building,)
+            requires, expected = ((building, levels[building]),), (("unit", action), ("count", 1))
+        elif line == "kutlama":
+            operation, target = OperationKind.CELEBRATION, (party["tür"],) if "tür" in party else ()
+            requires = (("belediye", party["seviye"]),)
+            expected = (("KP", party["KP"]), ("zaman", party["zaman"]))
+        else:
+            operation, target = OperationKind.FOUND_VILLAGE, ()
+            requires = ((route, threshold), ("KP", goal), ("göçmen", GOAL["settlers"]), ("hak", True))
+            expected = (("varış", end),)
+        operation_steps.append(PlanStep(operation, tuple(cost), start, end, target,
+                                        requires, expected, price))
+
+    def enqueue(line, seconds, action, title, reason, *, cost=None, price=0):
         start = max(now,last.get(line,0))
         end = start+number(seconds)
         pending.append((end,line,action))
         log(line,title,end,reason,start)
+        if cost is not None:
+            record_operation(line, action, cost, start, end, price)
 
     def build(k,n,current=levels):
         key = k
@@ -333,7 +361,8 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
             party = celebration(party,levels["belediye"],local,daily)
         if strategy:
             if now == strategy.end:
-                return strategy.report(stock,rates,cp,daily,gold,steps,earned,levels,settlers)
+                report = strategy.report(stock,rates,cp,daily,gold,steps,earned,levels,settlers)
+                return dict(report, operation_steps=tuple(operation_steps))
             choice = strategy.choose(now,levels,stock,caps,rates,inventory,pending,orders,
                                      settlers,cp,daily,budget-gold,earned,tasks,build,lane,party)
             if choice and not choice.wait:
@@ -345,7 +374,8 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
                     orders.remove(choice.action)
                 gold += choice.gold
                 length = party["süre"] if choice.lane=="kutlama" else choice.duration
-                enqueue(choice.lane,length,choice.action,choice.title,choice.reason)
+                enqueue(choice.lane,length,choice.action,choice.title,choice.reason,
+                        cost=choice.cost, price=choice.gold)
                 continue
             if choice:
                 waits.append(choice.wait)
@@ -360,7 +390,9 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
             if delay==0 and pay(GOAL["cargo"]):
                 end = now+number(d["yol"])
                 log("yol","Göçmen yolculuğu",end,"KP, göçmen ve yük hazır")
+                record_operation("yol", None, GOAL["cargo"], now, end)
                 return dict(seconds=end,gold=gold,steps=sorted(steps,key=lambda row:row[1]),
+                            operation_steps=tuple(operation_steps),
                             departure=now,trained_at=trained_at,culture_log=culture_log,
                             resource_wait=resource_wait, gap=abs(ready-trained_at),
                             culture=ready,daily=daily,local=local,cp=cp,earned=earned,
@@ -370,7 +402,8 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
             if pay(vector(party["maliyet"])):
                 if party["zaman"]=="başlangıç":
                     cp += number(party["KP"])
-                enqueue("kutlama",party["süre"],None,"Kutlama",f"{party['KP']} KP • {party['zaman']} • {party['maliyet']}")
+                enqueue("kutlama",party["süre"],None,"Kutlama",f"{party['KP']} KP • {party['zaman']} • {party['maliyet']}",
+                        cost=party["maliyet"])
                 continue
         candidates = []
         if orders:
@@ -390,7 +423,8 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
                     orders.pop(0)
                     must_finish.add(u["gid"])
                 enqueue(u["gid"],data["seconds"],key,u["tr"],
-                        ("Yerleşim" if key==settler else "Seçilen eğitim")+f" • {data['cost']} • {data['upkeep']} tahıl/sa")
+                        ("Yerleşim" if key==settler else "Seçilen eğitim")+f" • {data['cost']} • {data['upkeep']} tahıl/sa",
+                        cost=data["cost"])
                 break
         else:
             tried = set()
@@ -424,7 +458,8 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
                 if k in sites:
                     why += f" • Net/sa {job['hourly_add']} • Nüfus +{job['population_add']}"
                 enqueue(lane(k),duration(job,levels),job,f"{k} → {levels[k]+1}",
-                        f"{why} • {job['cost']} • +{job['cp_daily_add']} KP/gün • {job['gold']} altın")
+                        f"{why} • {job['cost']} • +{job['cp_daily_add']} KP/gün • {job['gold']} altın",
+                        cost=job["cost"], price=job["gold"])
                 break
             else:
                 if not waits:

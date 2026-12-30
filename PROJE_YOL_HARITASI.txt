@@ -1,6 +1,16 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.1.0 kaynak kabulü • 30 Aralık 2026
+v2.0.0 başlangıcı d84a38c ile doğrulandı. Ana dal ve origin/main aynı başlangıcı gösteriyor.
+Temiz çalışma ağacından v2.1.0-browser-control dalı açıldı.
+B–C • Yerel Chromium denetimi, 11 işlem türü ve 3 tarayıcı uygulaması.
+D–E • Dört mod, tek kullanımlık yerel gönderim, ekran ve işlem kanıtı.
+F • Karar aktarımı ve Robot Kontrol Merkezi durum satırları.
+G • 541/541 tam regresyon ve 12/12 ek kaynak kontrolü. Yedi yeni test. SQLite ok, iki SHA-256 eşleşti.
+H–J • v2.1.0 sürüm belgeleri hazır. Sıradaki görev Git yayınının doğrulanması ve kapanış raporu.
+
+ÖNCEKİ SÜRÜM
 v2.0.0-I tamamlandı • 30 Aralık 2026
 Kaynak ve nihai çevrimdışı Windows dağıtımı v2.0.0. A–I tamamlandı.
 534 standart ve 12 ek kaynak kontrolü. 546 başarılı, 0 başarısız, 0 atlanan. Dört yeni test.
