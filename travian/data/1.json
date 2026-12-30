@@ -1,0 +1,384 @@
+{
+  "version": "Travian Legends, standard, build ID unpublished",
+  "retrieved": "2026-12-18",
+  "source": "https://knowledgebase.legends.travian.com/en-US/buildings/1",
+  "asset": "https://knowledgebase.legends.travian.com/main.js",
+  "gid": 1,
+  "levels": {
+    "1": {
+      "cost": [
+        40,
+        100,
+        50,
+        60
+      ],
+      "seconds_x1": 260.0,
+      "cp_daily": 1,
+      "population": 2,
+      "supply": 2,
+      "effects": {
+        "production1": 7.0
+      }
+    },
+    "2": {
+      "cost": [
+        65,
+        165,
+        85,
+        100
+      ],
+      "seconds_x1": 616.0,
+      "cp_daily": 1,
+      "population": 3,
+      "supply": 3,
+      "effects": {
+        "production1": 13.0
+      }
+    },
+    "3": {
+      "cost": [
+        110,
+        280,
+        140,
+        165
+      ],
+      "seconds_x1": 1185.6,
+      "cp_daily": 2,
+      "population": 4,
+      "supply": 4,
+      "effects": {
+        "production1": 21.0
+      }
+    },
+    "4": {
+      "cost": [
+        185,
+        465,
+        235,
+        280
+      ],
+      "seconds_x1": 2096.96,
+      "cp_daily": 2,
+      "population": 5,
+      "supply": 5,
+      "effects": {
+        "production1": 31.0
+      }
+    },
+    "5": {
+      "cost": [
+        310,
+        780,
+        390,
+        465
+      ],
+      "seconds_x1": 3555.1360000000004,
+      "cp_daily": 2,
+      "population": 6,
+      "supply": 6,
+      "effects": {
+        "production1": 46.0
+      }
+    },
+    "6": {
+      "cost": [
+        520,
+        1300,
+        650,
+        780
+      ],
+      "seconds_x1": 5888.217600000001,
+      "cp_daily": 3,
+      "population": 8,
+      "supply": 8,
+      "effects": {
+        "production1": 70.0
+      }
+    },
+    "7": {
+      "cost": [
+        870,
+        2170,
+        1085,
+        1300
+      ],
+      "seconds_x1": 9621.148160000002,
+      "cp_daily": 4,
+      "population": 10,
+      "supply": 10,
+      "effects": {
+        "production1": 98.0
+      }
+    },
+    "8": {
+      "cost": [
+        1450,
+        3625,
+        1810,
+        2175
+      ],
+      "seconds_x1": 15593.837056000004,
+      "cp_daily": 4,
+      "population": 12,
+      "supply": 12,
+      "effects": {
+        "production1": 140.0
+      }
+    },
+    "9": {
+      "cost": [
+        2420,
+        6050,
+        3025,
+        3630
+      ],
+      "seconds_x1": 25150.139289600007,
+      "cp_daily": 5,
+      "population": 14,
+      "supply": 14,
+      "effects": {
+        "production1": 203.0
+      }
+    },
+    "10": {
+      "cost": [
+        4040,
+        10105,
+        5050,
+        6060
+      ],
+      "seconds_x1": 40440.22286336002,
+      "cp_daily": 6,
+      "population": 16,
+      "supply": 16,
+      "effects": {
+        "production1": 280.0
+      }
+    },
+    "11": {
+      "cost": [
+        6750,
+        16870,
+        8435,
+        10125
+      ],
+      "seconds_x1": 64904.35658137603,
+      "cp_daily": 7,
+      "population": 18,
+      "supply": 18,
+      "effects": {
+        "production1": 392.0
+      }
+    },
+    "12": {
+      "cost": [
+        11270,
+        28175,
+        14090,
+        16905
+      ],
+      "seconds_x1": 104046.97053020165,
+      "cp_daily": 9,
+      "population": 20,
+      "supply": 20,
+      "effects": {
+        "production1": 525.0
+      }
+    },
+    "13": {
+      "cost": [
+        18820,
+        47055,
+        23525,
+        28230
+      ],
+      "seconds_x1": 166675.15284832264,
+      "cp_daily": 11,
+      "population": 22,
+      "supply": 22,
+      "effects": {
+        "production1": 693.0
+      }
+    },
+    "14": {
+      "cost": [
+        31430,
+        78580,
+        39290,
+        47150
+      ],
+      "seconds_x1": 266880.24455731624,
+      "cp_daily": 13,
+      "population": 24,
+      "supply": 24,
+      "effects": {
+        "production1": 889.0
+      }
+    },
+    "15": {
+      "cost": [
+        52490,
+        131230,
+        65615,
+        78740
+      ],
+      "seconds_x1": 427208.391291706,
+      "cp_daily": 15,
+      "population": 26,
+      "supply": 26,
+      "effects": {
+        "production1": 1120.0
+      }
+    },
+    "16": {
+      "cost": [
+        87660,
+        219155,
+        109575,
+        131490
+      ],
+      "seconds_x1": 683733.4260667297,
+      "cp_daily": 18,
+      "population": 29,
+      "supply": 29,
+      "effects": {
+        "production1": 1400.0
+      }
+    },
+    "17": {
+      "cost": [
+        146395,
+        365985,
+        182995,
+        219590
+      ],
+      "seconds_x1": 1094173.4817067676,
+      "cp_daily": 22,
+      "population": 32,
+      "supply": 32,
+      "effects": {
+        "production1": 1820.0
+      }
+    },
+    "18": {
+      "cost": [
+        244480,
+        611195,
+        305600,
+        366715
+      ],
+      "seconds_x1": 1750877.5707308282,
+      "cp_daily": 27,
+      "population": 35,
+      "supply": 35,
+      "effects": {
+        "production1": 2240.0
+      }
+    },
+    "19": {
+      "cost": [
+        408280,
+        1020695,
+        510350,
+        612420
+      ],
+      "seconds_x1": 2801604.1131693255,
+      "cp_daily": 32,
+      "population": 38,
+      "supply": 38,
+      "effects": {
+        "production1": 2800.0
+      }
+    },
+    "20": {
+      "cost": [
+        681825,
+        1704565,
+        852280,
+        1022740
+      ],
+      "seconds_x1": 4482766.581070921,
+      "cp_daily": 38,
+      "population": 41,
+      "supply": 41,
+      "effects": {
+        "production1": 3430.0
+      }
+    },
+    "21": {
+      "cost": [
+        1138650,
+        2846620,
+        1423310,
+        1707970
+      ],
+      "seconds_x1": 7172626.529713474,
+      "cp_daily": 46,
+      "population": 44,
+      "supply": 44,
+      "effects": {
+        "production1": 4270.0
+      }
+    },
+    "22": {
+      "cost": [
+        1901540,
+        4753855,
+        2376925,
+        2852315
+      ],
+      "seconds_x1": 11476402.44754156,
+      "cp_daily": 55,
+      "population": 47,
+      "supply": 47,
+      "effects": {
+        "production1": 5250.0
+      }
+    },
+    "23": {
+      "cost": [
+        3175575,
+        7938935,
+        3969470,
+        4763360
+      ],
+      "seconds_x1": 18362443.916066494,
+      "cp_daily": 66,
+      "population": 50,
+      "supply": 50,
+      "effects": {
+        "production1": 6440.0
+      }
+    },
+    "24": {
+      "cost": [
+        5303210,
+        13258025,
+        6629015,
+        7954815
+      ],
+      "seconds_x1": 29380110.26570639,
+      "cp_daily": 79,
+      "population": 53,
+      "supply": 53,
+      "effects": {
+        "production1": 7910.0
+      }
+    },
+    "25": {
+      "cost": [
+        8856360,
+        22140900,
+        11070450,
+        13284540
+      ],
+      "seconds_x1": 47008376.425130226,
+      "cp_daily": 95,
+      "population": 56,
+      "supply": 56,
+      "effects": {
+        "production1": 9730.0
+      }
+    }
+  }
+}

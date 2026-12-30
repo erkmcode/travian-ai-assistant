@@ -1,0 +1,657 @@
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from uuid import uuid4
+
+
+class MemoryDatabase:
+    """Panel açıkken iş parçacıklarının ortak veritabanını yaşatır."""
+    def __init__(self):
+        self.uri = f"file:panel_{uuid4().hex}?mode=memory&cache=shared"
+        self.owner = sqlite3.connect(self.uri,uri=True)
+
+    def close(self):
+        if self.owner is not None:
+            self.owner.close()
+            self.owner = None
+
+
+def _connect(path, **options):
+    if isinstance(path,MemoryDatabase):
+        if path.owner is None:
+            raise sqlite3.ProgrammingError("Bellek veritabanı kapatıldı.")
+        return sqlite3.connect(path.uri,uri=True,**options)
+    return sqlite3.connect(path,**options)
+
+
+def simulation_example():
+    path = Path(__file__).parent / "data" / "economy_example.json"
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+class RobotJournal:
+    def __init__(self,path):
+        self.path = path
+
+    def record(self,robot,event):
+        stamp,elapsed,phase,state,reason,action_id = event
+        with closing(_connect(self.path,timeout=2)) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS robot_sessions(
+              id TEXT PRIMARY KEY,created TEXT,village TEXT,mode TEXT,profile TEXT,settings TEXT,state TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS robot_events(
+              id INTEGER PRIMARY KEY, session TEXT,stamp TEXT,elapsed INTEGER,phase TEXT,state TEXT,
+              reason TEXT,action_id TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS robot_actions(
+              action_id TEXT PRIMARY KEY,session TEXT,plan TEXT,revision INTEGER,details TEXT,
+              status TEXT,verification TEXT,failure TEXT,evidence TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS robot_days(
+              session TEXT,day INTEGER,count INTEGER,gold INTEGER,PRIMARY KEY(session,day))""")
+            g = robot.game
+            db.execute("""INSERT INTO robot_sessions VALUES(?,?,?,?,?,?,?)
+                       ON CONFLICT(id) DO UPDATE SET state=excluded.state""",
+                       (robot.id,stamp,_json(g.e.village.identity),robot.mode.name,robot.profile,_json(dict(policy=robot.policy,target=robot.target,gold=g.e.gold)),state))
+            db.execute("INSERT INTO robot_events(session,stamp,elapsed,phase,state,reason,action_id) VALUES(?,?,?,?,?,?,?)",
+                       (robot.id,*event))
+            if action_id:
+                a = robot.action
+                db.execute("""INSERT INTO robot_actions VALUES(?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(action_id) DO UPDATE SET details=excluded.details,status=excluded.status,
+                    verification=excluded.verification,failure=excluded.failure,evidence=excluded.evidence""",
+                    (action_id,robot.id,a.plan_id,a.plan_version,_json(a),a.status,a.verification,a.failure,
+                     _json(g.receipts.get(action_id))))
+            db.execute("INSERT OR REPLACE INTO robot_days VALUES(?,?,?,?)",(robot.id,elapsed//86400,*g.usage))
+
+
+def building_example():
+    path = Path(__file__).parent / "data" / "building_example.json"
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def load(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or not isinstance(data.get("plans"), dict):
+        raise ValueError("Plan sözlüğü gerekli")
+    return data
+
+
+def save(path, data, report):
+    with closing(_connect(path)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS runs(
+            id INTEGER PRIMARY KEY, created_utc TEXT DEFAULT CURRENT_TIMESTAMP,
+            snapshot TEXT NOT NULL, report TEXT NOT NULL)""")
+        db.execute("INSERT INTO runs(snapshot, report) VALUES (?, ?)",
+                   (json.dumps(data, ensure_ascii=False), report))
+
+
+def villages(path, name=None, snapshot=None):
+    """Adı verilen köyü kaydeder ve yerel köy listesini döndürür."""
+    with closing(_connect(path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS villages(name TEXT PRIMARY KEY, data TEXT NOT NULL)")
+        if snapshot is not None:
+            _invalidate(db, (snapshot.get("server") or "Sentetik", snapshot.get("player") or "Örnek",
+                             snapshot.get("name", name)))
+            if "mode" in snapshot:
+                db.execute("""CREATE TABLE IF NOT EXISTS village_history(
+                    id INTEGER PRIMARY KEY, created_utc TEXT DEFAULT CURRENT_TIMESTAMP,
+                    name TEXT NOT NULL, mode TEXT NOT NULL, data TEXT NOT NULL)""")
+                db.execute("INSERT INTO village_history(name, mode, data) VALUES (?, ?, ?)",
+                           (name, snapshot["mode"], json.dumps(snapshot, ensure_ascii=False)))
+            db.execute("INSERT OR REPLACE INTO villages VALUES (?, ?)",
+                       (name, json.dumps(snapshot, ensure_ascii=False)))
+        return {k: json.loads(v) for k, v in db.execute(
+            "SELECT name, data FROM villages ORDER BY rowid DESC")}
+
+
+def test_document(file):
+    if file not in ("koy.html", "alan.html"):
+        raise ValueError("Bilinmeyen yerel belge.")
+    return (Path(__file__).parent / "data" / file).read_text(encoding="utf8")
+
+
+def save_reading(path, values):
+    with closing(_connect(path)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS local_readings(
+            id INTEGER PRIMARY KEY, created_utc TEXT DEFAULT CURRENT_TIMESTAMP,
+            data TEXT NOT NULL)""")
+        db.execute("INSERT INTO local_readings(data) VALUES (?)",
+                   (json.dumps(values, ensure_ascii=False),))
+
+
+def _screen_schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS screen_values(
+        server TEXT, player TEXT, village TEXT, field TEXT, value TEXT NOT NULL,
+        stamp TEXT NOT NULL, PRIMARY KEY(server,player,village,field))""")
+
+
+def screen_records(path, identity, changes=None, *, frame=None, keep_text=False, overrides=(),
+                   source_confirmed=False, identity_confirmed=False, training_confirmation=None):
+    """Yalnız onaylanmış alanları saklar. Görüntü ve ham OCR kaydedilmez."""
+    from .frames import UNVERIFIED_FILE
+    from dataclasses import replace
+    if frame and frame.original_source in (UNVERIFIED_FILE, "Dosya"):
+        if source_confirmed is not True:
+            raise ValueError("Dosyanın gerçek bir oyun görüntüsü olduğunu ayrıca doğrulayın.")
+        frame = replace(frame, source=frame.source.replace(UNVERIFIED_FILE, "Dosya"))
+    from datetime import datetime, timezone
+    with closing(_connect(path)) as db, db:
+        _screen_schema(db)
+        if changes or frame:
+            db.execute("BEGIN IMMEDIATE")
+            changes = _observe(db,identity,changes or {},frame,keep_text,overrides,
+                               identity_confirmed=identity_confirmed, training_confirmation=training_confirmation)
+        for key, (value, stamp) in (changes or {}).items():
+            db.execute("""INSERT INTO screen_values VALUES(?,?,?,?,?,?)
+                ON CONFLICT(server,player,village,field) DO UPDATE SET
+                value=excluded.value,stamp=excluded.stamp WHERE excluded.stamp>=screen_values.stamp""",
+                (*identity, key, value, stamp.astimezone(timezone.utc).isoformat()))
+        from .approved import records
+        return records(_state(db,identity))
+
+
+def screen_profiles(path):
+    with closing(_connect(path)) as db, db:
+        return _profiles(db)
+
+
+def _profiles(db):
+    _screen_schema(db)
+    profiles = set(db.execute("SELECT DISTINCT server,player,village FROM screen_values"))
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='vision_states'").fetchone():
+        profiles.update(tuple(json.loads(k)) for k, in db.execute("SELECT DISTINCT village FROM vision_states"))
+    return sorted(profiles)
+
+
+def migrate_plans(db):
+    db.execute("CREATE TABLE IF NOT EXISTS planner_schema(version INTEGER PRIMARY KEY)")
+    if db.execute("SELECT 1 FROM planner_schema WHERE version=1").fetchone():
+        return
+    db.execute("""CREATE TABLE IF NOT EXISTS goals(
+        goal_id TEXT PRIMARY KEY, village TEXT NOT NULL, definition TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS building_plans(
+        id INTEGER PRIMARY KEY, goal_id TEXT NOT NULL REFERENCES goals(goal_id),
+        revision INTEGER NOT NULL, label TEXT NOT NULL, created TEXT NOT NULL,
+        observed TEXT NOT NULL, state TEXT NOT NULL, result TEXT NOT NULL,
+        valid INTEGER NOT NULL, UNIQUE(goal_id,revision,label))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS plan_actions(
+        plan_id INTEGER NOT NULL REFERENCES building_plans(id), ordinal INTEGER NOT NULL,
+        action TEXT NOT NULL, PRIMARY KEY(plan_id,ordinal))""")
+    db.execute("INSERT INTO planner_schema VALUES(1)")
+
+
+def _json(value):
+    from dataclasses import is_dataclass, asdict
+    return json.dumps(value, ensure_ascii=False, default=lambda x:asdict(x) if is_dataclass(x) else x.isoformat() if hasattr(x,"isoformat") else str(x), sort_keys=True)
+
+
+def _invalidate(db, identity, state=None):
+    _expire_army(db,identity)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_history'").fetchone():
+        db.execute("UPDATE economic_history SET valid=0 WHERE village=?",(_json(identity),))
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='building_plans'").fetchone():
+        db.execute("""UPDATE building_plans SET valid=0 WHERE state<>? AND goal_id IN
+                   (SELECT goal_id FROM goals WHERE village=?)""", (state or "", _json(identity)))
+
+
+def save_plans(path, village, goal, report, *, basis=None):
+    from dataclasses import asdict
+    state = _json(asdict(village))
+    definition = _json(dict(asdict(goal), condition=goal.condition))
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        migrate_plans(db)
+        _invalidate(db, village.identity, state)
+        db.execute("INSERT OR IGNORE INTO goals VALUES(?,?,?)",
+                   (goal.id, _json(village.identity), definition))
+        if db.execute("SELECT definition FROM goals WHERE goal_id=?", (goal.id,)).fetchone()[0] != definition:
+            raise ValueError("Hedef kimliği başka bir tanımda kullanılıyor.")
+        rev = db.execute("SELECT coalesce(max(revision),0)+1 FROM building_plans WHERE goal_id=?",
+                         (goal.id,)).fetchone()[0]
+        db.execute("UPDATE building_plans SET valid=0 WHERE goal_id=?", (goal.id,))
+        for label, plan in report.plans.items():
+            result = asdict(plan)
+            result.update(total_cost=plan.total_cost, limited=report.limited, planner_version="0.6.0", knowledge_version=goal.version)
+            actions = result.pop("actions")
+            cur = db.execute("""INSERT INTO building_plans
+                (goal_id,revision,label,created,observed,state,result,valid) VALUES(?,?,?,?,?,?,?,1)""",
+                (goal.id, rev, label, goal.start.isoformat(), village.observed.isoformat(),
+                 state, _json(result)))
+            _advice(db,basis,'Bina',cur.lastrowid)
+            db.executemany("INSERT INTO plan_actions VALUES(?,?,?)",
+                           ((cur.lastrowid, i, _json(a)) for i,a in enumerate(actions)))
+        return rev
+
+
+def valid_plans(path, identity, now):
+    """Kayıtlı önerileri okurken süre aşımını da uygula."""
+    from datetime import datetime
+    with closing(_connect(path)) as db, db:
+        migrate_plans(db)
+        _vision_schema(db)
+        db.execute("""UPDATE vision_advice SET valid=0 WHERE village=? AND julianday(expires)<=julianday(?)""",
+                   (_json(identity),now.isoformat()))
+        db.execute("""UPDATE building_plans SET valid=0 WHERE id IN
+                   (SELECT reference FROM vision_advice WHERE village=? AND engine='Bina' AND valid=0)""",
+                   (_json(identity),))
+        valid = []
+        rows = db.execute("""SELECT p.id, p.label, p.observed, p.result, p.state
+                 FROM building_plans p JOIN goals g ON g.goal_id=p.goal_id
+                 WHERE g.village=? AND p.valid=1""", (_json(identity),)).fetchall()
+        for pid, label, observed, result, state in rows:
+            age = (now-datetime.fromisoformat(observed)).total_seconds()
+            sites = json.loads(state)["sites"]
+            from .catalog import KNOW
+            if json.loads(result).get("knowledge_version") != KNOW["version"]:
+                db.execute("UPDATE building_plans SET valid=0 WHERE id=?", (pid,))
+                continue
+            if 0 <= age < 900 and all(not s["remaining"] or
+                    (now-datetime.fromisoformat(s["observed"] or observed)).total_seconds() < s["remaining"]
+                    for s in sites):
+                valid.append((pid, label, json.loads(result)))
+            else:
+                db.execute("UPDATE building_plans SET valid=0 WHERE id=?", (pid,))
+        return valid
+
+
+def record_economy(path,report, *, basis=None):
+    from dataclasses import asdict
+    with closing(_connect(path)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS economic_history(
+            id INTEGER PRIMARY KEY,village TEXT,snapshot TEXT,results TEXT,valid INTEGER,
+            created TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        name=_json(report.source.village.identity)
+        db.execute("UPDATE economic_history SET valid=0 WHERE village=?",(name,))
+        db.execute("INSERT INTO economic_history(village,snapshot,results,valid) VALUES(?,?,?,1)",
+                   (name,_json(asdict(report.source)),_json(asdict(report))))
+        _advice(db,basis,"Ekonomi",db.execute("SELECT last_insert_rowid()").fetchone()[0])
+
+
+def invalidate_economy(path,identity):
+    with closing(_connect(path)) as db, db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_history'").fetchone():
+            db.execute("UPDATE economic_history SET valid=0 WHERE village=?",(_json(identity),))
+
+
+def _expire_army(db,identity):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='army_history'").fetchone():
+        db.execute("UPDATE army_history SET valid=0 WHERE village=?",(_json(identity),))
+
+
+def invalidate_army(path,identity):
+    with closing(_connect(path)) as db, db:
+        _expire_army(db,identity)
+
+
+def record_army(path,report, *, basis=None):
+    from dataclasses import asdict
+    identity=report["army"].economy.village.identity
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("""CREATE TABLE IF NOT EXISTS army_history(
+            id INTEGER PRIMARY KEY,village TEXT,version TEXT,goal TEXT,state TEXT,
+            profile TEXT,plans TEXT,preparation TEXT,valid INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        _expire_army(db,identity)
+        db.execute("""INSERT INTO army_history(village,version,goal,state,profile,plans,preparation,valid)
+                    VALUES(?,?,?,?,?,?,?,?)""",(_json(identity),"0.8.0",_json(asdict(report["request"])),
+                    _json(asdict(report["army"])),report["request"].profile,_json(report["rows"]),
+                    _json(dict(actions=report["preparation"],needs=report["needs"],reason=report["reason"],
+                               errors=report["errors"],metrics=report["metrics"])),int(bool(report["rows"]) and report["reason"]!="İptal")))
+        _advice(db,basis,"Ordu",db.execute("SELECT last_insert_rowid()").fetchone()[0])
+
+def local_image(path):
+    from datetime import datetime, timezone
+    path = Path(path)
+    if path.drive.startswith("\\\\"):
+        raise ValueError("Yalnız yerel dosyalar desteklenir.")
+    path = path.resolve()
+    if path.drive.startswith("\\\\") or path.suffix.lower() not in (".png",".jpg",".jpeg"):
+        raise ValueError("Yerel PNG veya JPEG seçin.")
+    with path.open("rb") as f:
+        if not f.read(8).startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
+            raise ValueError("PNG veya JPEG başlığı okunamadı.")
+    return path, datetime.fromtimestamp(path.stat().st_mtime,timezone.utc)
+
+
+def _vision_schema(db):
+    for table, columns in (
+        ("vision_frames","id TEXT PRIMARY KEY, village TEXT, metadata TEXT, ocr TEXT"),
+        ("vision_states","village TEXT, version INTEGER, snapshot TEXT, PRIMARY KEY(village,version)"),
+        ("vision_facts","village TEXT, version INTEGER, category TEXT, field TEXT, observation TEXT"),
+        ("vision_changes","village TEXT, version INTEGER, change TEXT"),
+        ("vision_errors","village TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, message TEXT"),
+        ("vision_profiles","village TEXT PRIMARY KEY, symbols TEXT"),
+        ("vision_advice","village TEXT, version INTEGER, frames TEXT, engine TEXT, reference TEXT, valid INTEGER, expires TEXT")):
+        db.execute(f"CREATE TABLE IF NOT EXISTS {table}({columns})")
+
+
+def _state(db, identity, *, schema_ready=False):
+    from datetime import datetime
+    from .village_state import VillageState, Fact
+    if not schema_ready:
+        _vision_schema(db)
+    state = VillageState(identity)
+    row = db.execute("SELECT version,snapshot FROM vision_states WHERE village=? ORDER BY version DESC LIMIT 1",
+                     (_json(identity),)).fetchone()
+    if row:
+        state.version, raw = row
+        data = json.loads(raw)
+        for key in ("fields","conflicts"):
+            for k,f in data[key].items():
+                f["observed"] = datetime.fromisoformat(f["observed"])
+                if f["source"]=="Manuel" and f.get("frame") and not f.get("origin"):
+                    meta = db.execute("SELECT metadata FROM vision_frames WHERE id=? AND village=?",
+                                      (f["frame"],_json(identity))).fetchone()
+                    f["origin"] = json.loads(meta[0]).get("source","Belirsiz") if meta else "Belirsiz"
+                getattr(state,key)[k] = Fact(**f)
+        state.limits = data["limits"]
+    elif db.execute("SELECT 1 FROM sqlite_master WHERE name='screen_values'").fetchone():
+        for k,x,t in db.execute("SELECT field,value,stamp FROM screen_values WHERE server=? AND player=? AND village=?",identity):
+            state.fields[k] = Fact(x,datetime.fromisoformat(t),"Önceki kayıt")
+    return state
+
+
+def village_state(path, identity):
+    with closing(_connect(path)) as db, db:
+        return _state(db,identity)
+
+
+def account_groups(path, account=None, *, with_roles=False):
+    from .village_state import source_class
+    groups = {}
+    with closing(_connect(path)) as db, db:
+        _vision_schema(db)
+        db.execute("BEGIN")
+        for identity in _profiles(db):
+            if account and identity[:2]!=account[:2]:
+                continue
+            state = _state(db,identity,schema_ready=True)
+            kind = source_class(state)
+            if kind!="Belirsiz":
+                groups.setdefault((*identity[:2],kind),[]).append(state)
+        if with_roles:
+            roles = {}
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='village_roles'").fetchone():
+                roles = {tuple(json.loads(k)):(name,json.loads(weights))
+                         for k,name,weights in db.execute("SELECT identity,name,weights FROM village_roles")}
+            return groups,roles
+    return groups
+
+
+def account_villages(path, account):
+    groups = account_groups(path,account)
+    if len(account)==3:
+        return groups.get(account,[])
+    return next((groups[(*account,k)] for k in ("Gerçek","Manuel","Sentetik")
+                 if (*account,k) in groups),[])
+
+
+def village_roles(path, identity, role=None):
+    with closing(_connect(path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS village_roles (identity TEXT PRIMARY KEY, name TEXT, weights TEXT)")
+        if role is not None:
+            name, weights = role
+            db.execute("INSERT OR REPLACE INTO village_roles VALUES (?,?,?)",
+                       (_json(identity),name,_json(weights)))
+        row = db.execute("SELECT name,weights FROM village_roles WHERE identity=?",(_json(identity),)).fetchone()
+        return (row[0],json.loads(row[1])) if row else None
+
+
+def set_limits(path,identity,limits):
+    from .village_state import TTL
+    if set(limits)!=set(TTL) or any(type(v)!=int or not 0<v<=31536000 for v in limits.values()):
+        raise ValueError("Her süre 1 ile 31536000 saniye arasında olmalı.")
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        state = _state(db,identity)
+        state.limits = limits
+        state.version += 1
+        _invalidate(db,identity)
+        db.execute("UPDATE vision_advice SET valid=0 WHERE village=?",(_json(identity),))
+        db.execute("INSERT INTO vision_states VALUES(?,?,?)",(_json(identity),state.version,_json(state)))
+
+
+# Köy kimliklerinden ayrı, yerel ve sürümlü ortak simge kütüphanesi.
+BUILDING_LIBRARY = "building-symbols-v1"
+
+
+def _building_symbols(db):
+    from .symbols import restore_profile
+    row=db.execute("SELECT symbols FROM vision_profiles WHERE village=?",(BUILDING_LIBRARY,)).fetchone()
+    return restore_profile(json.loads(row[0])) if row else {}
+
+
+def building_symbols(path):
+    with closing(_connect(path)) as db, db:
+        _vision_schema(db)
+        return _building_symbols(db)
+
+
+def _teach(db,frame,state):
+    library=_building_symbols(db)
+    indexed={symbol.key[2]:symbol for symbol in library.values()}
+    for p,symbol in frame.ocr["teach"].items():
+        site=state.fields.get(f"site.{p}")
+        if site and site.frame==frame.id and site.value["kind"]==symbol.key[1]:
+            indexed[symbol.key[2]]=symbol
+    db.execute("INSERT OR REPLACE INTO vision_profiles VALUES(?,?)",
+               (BUILDING_LIBRARY,_json(list(indexed.values()))))
+
+
+def confirm_profile(path, identity, capital, *, tribe="Galya"):
+    from datetime import datetime, timezone
+    if type(capital)!=bool or tribe not in ("Roma","Galya") or len(identity)!=3 or not all(identity):
+        raise ValueError("Köy ve başkent durumunu doğrulayın.")
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        stamp = datetime.now(timezone.utc)
+        changes = {k:(v,stamp) for k,v in (("speed","3"),("tribe",tribe),("capital",capital))}
+        _observe(db,identity,changes,None,False,(),profile=True)
+
+
+def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=False, identity_confirmed=False, training_confirmation=None):
+    from datetime import datetime, timezone
+    from .village_state import Fact, group
+    from .frames import Page, permitted, identify, check_observation
+    from dataclasses import replace, asdict
+    if frame and identify(frame.ocr["lines"],frame.ocr.get("regions"))!=frame.page:
+        raise ValueError("Ekran başlığı doğrulanamadı.")
+    if frame and any(stamp!=frame.observed for value,stamp in changes.values()):
+        raise ValueError("Görüntü ve alan zamanı uyuşmuyor.")
+    if frame and (identity != frame.identity or frame.page in (Page.UNKNOWN,Page.VILLAGE_LIST)
+                  or any(not permitted(frame.page,k) for k in changes)):
+        raise ValueError("Ekran türü veya kimliği uygun değil.")
+    from .approved import PROFILE
+    state = _state(db,identity)
+    from .village_state import source_class, source_kind
+    context = source_class(state)
+    existing_tribe = state.fields.get("tribe")
+    if profile and ("tribe" in state.conflicts or existing_tribe and changes["tribe"][0]!=existing_tribe.value):
+        raise ValueError("Kayıtlı halk uyuşmuyor. Köy profilini doğrulayın.")
+    if profile and "queues" in state.fields:
+        from .army import unit
+        if any(unit(row["unit"])["tribe"]!=changes["tribe"][0] for row in state.fields["queues"].value):
+            raise ValueError("Kayıtlı eğitim kuyruğu seçilen halkla uyuşmuyor.")
+    if frame and frame.page == Page.TROOP_OVERVIEW and existing_tribe and existing_tribe.value=="Roma":
+        if "tribe" in state.conflicts:
+            raise ValueError("Köy halkı çelişkili.")
+        changes = changes.copy()
+        if "Koçbaşı" in changes:
+            ram = changes.pop("Koçbaşı")
+            if changes.get("romans-7",ram)!=ram:
+                raise ValueError("Roma koçbaşı sayısı çelişkili.")
+            changes["romans-7"] = ram
+            if "Koçbaşı" in overrides:
+                overrides = (*overrides,"romans-7")
+    if frame:
+        kind = source_kind(frame.source)
+        if kind not in ("Gerçek", "Sentetik"):
+            raise ValueError("Görüntü kaynağı doğrulanamadı.")
+        if kind == "Sentetik" and context != "Sentetik" and (state.fields or state.conflicts):
+            raise ValueError("Sentetik görüntü için ayrı, boş bir test profili seçin.")
+        for f in (*state.fields.values(),*state.conflicts.values()):
+            previous = source_kind(f.origin or f.source)
+            if previous in ("Gerçek","Sentetik") and previous!=kind:
+                raise ValueError("Sentetik ekranları gerçek köyle birleştirmeyin. Ayrı test profili seçin.")
+        from .center import identity_evidence
+        evidence = identity_evidence(frame.ocr, identity)
+        evidence.check(kind == "Sentetik" or identity_confirmed is True)
+        check_observation(frame.observed)
+    old = state.version
+    facts = {k:Fact(x,t,PROFILE if profile else frame.source if frame and k not in overrides else "Manuel",
+                    frame.id if frame else None,
+                    origin=frame.source if frame and k in overrides else
+                           context if not frame and not profile and context in ("Gerçek","Sentetik") else None)
+             for k,(x,t) in changes.items()}
+    issue = None
+    if frame and frame.page == Page.RESOURCE_FIELDS and frame.ocr.get("regions"):
+        from .regional import analyze, is_resources
+        if is_resources(frame.ocr["regions"]):
+            reading = analyze(frame.ocr)
+            issue = reading.issues.get("construction_rows")
+            extra = reading.approved(identity,changes,overrides)
+            for k,value in extra.items():
+                facts[k] = Fact(json.loads(_json(value)),frame.observed,frame.source,frame.id)
+    if frame and frame.page == Page.VILLAGE_CENTER:
+        from .spatial import building_sites
+        from .center import center_lines
+        if (frame.ocr.get("regions") or {}).get("center"):
+            from .regional import analyze
+            reading = analyze(frame.ocr)
+            issue = reading.issues.get("construction_rows")
+            for k,value in reading.extras.items():
+                facts[k] = Fact(json.loads(_json(value)),frame.observed,frame.source,frame.id)
+            if any(k not in overrides and reading.values.get(k)!=v for k,(v,_) in changes.items()):
+                raise ValueError("Merkez ekranı değerlerini doğrulayın.")
+        sites = building_sites(center_lines(frame.ocr))
+        if (frame.ocr.get("regions") or {}).get("center"):
+            from .center import badges
+            unknown = {str(p):n for p,(_,n,_) in badges(frame.ocr).items() if p not in sites}
+            facts["unclassified"] = Fact(unknown,frame.observed,frame.source,frame.id)
+        for p,site in sites.items():
+            facts[f"site.{p}"] = Fact(site,frame.observed,frame.source,frame.id)
+    if frame:
+        from .frames import queue_details
+        details = queue_details(frame)
+        if "train" in facts:
+            from .vision import clean
+            if facts["train"].value!="0" or not any(clean(line)=="göçmen eğitimi yok" for line in frame.ocr["lines"]):
+                raise ValueError("Göçmen eğitim sayacını ayrıca doğrulayın. Tek sayaç yeterli değil.")
+        if "training_end" in details:
+            from .queue_observations import LANE
+            lane = LANE[frame.page.value]
+            details["training_end"]["lane"] = lane
+            prior = state.fields.get("queues")
+            if prior and any(q["lane"]!=lane for q in prior.value):
+                raise ValueError("Başka bir eğitim binasının kuyruğu üzerine yazılamaz.")
+        if training_confirmation:
+            from .queue_observations import confirm_training
+            if "training_end" not in details or "queues" in details:
+                raise ValueError("Eğitim bitiş saati gerekli.")
+            rows, details["training_end"] = confirm_training(
+                frame,details["training_end"],training_confirmation,
+                state.require(("tribe",),datetime.now(timezone.utc))["tribe"] if existing_tribe else "Galya")
+            facts["queues"] = Fact(rows,frame.observed,"Manuel",frame.id,origin=frame.source)
+        for k,x in details.items():
+            facts[k] = Fact(x,frame.observed,frame.source,frame.id)
+        from .queue_observations import prepare_construction
+        prepare_construction(state,facts,frame,issue)
+    if "villages" in facts and "villages" in state.fields:
+        def coordinates(rows):
+            return {tuple(point) for name,point in rows if name==identity[2]}
+        old_xy = coordinates(state.fields["villages"].value)
+        new_xy = coordinates(facts["villages"].value)
+        if old_xy and new_xy and old_xy!=new_xy:
+            raise ValueError("Seçili köyün koordinatları önceki gözlemle uyuşmuyor.")
+    events = state.merge(identity,facts)
+    if old == state.version:
+        return {}
+    key = _json(identity)
+    if frame:
+        if frame.page==Page.VILLAGE_CENTER and frame.ocr.get("teach") and not state.conflicts:
+            _teach(db,frame,state)
+        meta = asdict(replace(frame,ocr={},analysis=None,status="Onaylı"))
+        meta["page"] = frame.page.name
+        db.execute("INSERT INTO vision_frames VALUES(?,?,?,?)",
+                   (frame.id,key,_json(meta),_json(frame.ocr["lines"]) if keep_text else None))
+    _invalidate(db,identity)
+    db.execute("UPDATE vision_advice SET valid=0 WHERE village=?",(key,))
+    db.execute("INSERT INTO vision_states VALUES(?,?,?)",(key,state.version,_json(state)))
+    for k,f in facts.items():
+        category = "site" if k.startswith("site.") else group(k)
+        db.execute("INSERT INTO vision_facts VALUES(?,?,?,?,?)",(key,state.version,category,k,_json(f)))
+    for event in events:
+        db.execute("INSERT INTO vision_changes VALUES(?,?,?)",(key,state.version,_json(event)))
+    return {k:v for k,v in changes.items() if k in facts and k not in state.conflicts and state.fields[k]==facts[k]}
+
+
+def _advice(db, state, engine, reference):
+    from datetime import datetime, timezone, timedelta
+    from .village_state import lifetime
+    if state is None:
+        return
+    current = _state(db,state.identity)
+    if current.version != state.version:
+        raise ValueError("Köy durumu değişti. Yeniden hesaplayın.")
+    now = datetime.now(timezone.utc)
+    state.require(state.fields,now)
+    expires = min(f.observed+timedelta(seconds=lifetime(k,f.value,state.limits))
+                  for k,f in state.fields.items()) if state.fields else now+timedelta(seconds=900)
+    frames = sorted({f.frame for f in state.fields.values() if f.frame})
+    db.execute("INSERT INTO vision_advice VALUES(?,?,?,?,?,1,?)",
+               (_json(state.identity),state.version,_json(frames),engine,str(reference),
+                expires.astimezone(timezone.utc).isoformat()))
+
+
+def vision_log(path,identity, *, error=None, symbols=None, recommendation=None):
+    with closing(_connect(path)) as db, db:
+        _vision_schema(db)
+        key = _json(identity)
+        if error:
+            db.execute("INSERT INTO vision_errors(village,message) VALUES(?,?)",(key,error))
+        if recommendation:
+            _advice(db,*recommendation)
+        if symbols is not None:
+            db.execute("INSERT OR REPLACE INTO vision_profiles VALUES(?,?)",(key,_json(symbols)))
+        row = db.execute("SELECT symbols FROM vision_profiles WHERE village=?",(key,)).fetchone()
+        changes = db.execute("SELECT change FROM vision_changes WHERE village=? ORDER BY rowid DESC LIMIT 20",(key,))
+        return json.loads(row[0]) if row else [], [json.loads(c) for c, in changes]
+
+def current_advice(path, state, now):
+    """Yalnız aynı sürümde hâlâ geçerli planların ilk eylemlerini getir."""
+    from datetime import datetime
+    result = {}
+    with closing(_connect(path)) as db:
+        _vision_schema(db)
+        refs = db.execute("""SELECT engine,reference FROM vision_advice
+            WHERE village=? AND version=? AND valid=1 AND julianday(expires)>julianday(?)
+            ORDER BY rowid DESC""",(_json(state.identity),state.version,now.isoformat()))
+        for engine,ref in refs:
+            if engine in result:
+                continue
+            if engine=="Bina":
+                plan = db.execute("""SELECT p.state,p.label FROM building_plans p
+                    WHERE p.id=? AND p.valid=1 AND p.label='En hızlı'""",(ref,)).fetchone()
+                if not plan:
+                    continue
+                actions = db.execute("SELECT action FROM plan_actions WHERE plan_id=? ORDER BY ordinal",(ref,))
+                items = (json.loads(a) for a, in actions)
+                origin = json.loads(plan[0])
+            elif engine=="Ekonomi":
+                row = db.execute("SELECT snapshot,results FROM economic_history WHERE id=? AND valid=1",(ref,)).fetchone()
+                if not row:
+                    continue
+                origin = json.loads(row[0])["village"]
+                items = json.loads(row[1])["plans"]["Öneri"]["actions"]
+            elif engine=="Ordu":
+                row = db.execute("SELECT state,plans FROM army_history WHERE id=? AND valid=1",(ref,)).fetchone()
+                if not row:
+                    continue
+                origin = json.loads(row[0])["economy"]["village"]
+                items = json.loads(row[1])[0]["orders"]
+            else:
+                continue
+            if not 0 <= (now-datetime.fromisoformat(origin["observed"])).total_seconds()<900:
+                continue
+            result[engine] = next((a for a in items if not a.get("ongoing")),None)
+    return result

@@ -1,0 +1,180 @@
+{
+  "version": "Travian Legends standard x3, Galya, özel dünyalar hariç, yapı numarası belirtilmemiş",
+  "retrieved": "2026-12-18",
+  "speed": {
+    "production": 3,
+    "construction_divisor": 3,
+    "training_divisor": 3,
+    "movement": 2,
+    "initial_cp": 167,
+    "sources": [
+      "https://support.travian.com/en/articles/20-game-versions-and-speed"
+    ]
+  },
+  "settlement": {
+    "cp": 500,
+    "settlers": 3,
+    "cargo": [
+      750,
+      750,
+      750,
+      750
+    ],
+    "slots": {
+      "köşk": [
+        10,
+        20
+      ],
+      "saray": [
+        10,
+        15,
+        20
+      ]
+    },
+    "sources": [
+      "https://support.travian.com/en/articles/51-culture-points-cp",
+      "https://support.travian.com/en/articles/56-settling-villages",
+      "https://support.travian.com/en/articles/216-guide-the-palace-residence-and-command-center"
+    ]
+  },
+  "gold": {
+    "finish": 2,
+    "excluded": [
+      "köşk",
+      "saray",
+      "komuta merkezi",
+      "göçmen"
+    ],
+    "duration_bonus_hours": 72,
+    "sources": [
+      "https://support.travian.com/en/articles/36-finish-constructions-and-research-orders",
+      "https://support.travian.com/en/articles/20-game-versions-and-speed",
+      "https://support.travian.com/en/articles/38-npc-merchant",
+      "https://support.travian.com/en/articles/129-gold-feature-production-bonuses"
+    ],
+    "npc": 3,
+    "production_price": 5,
+    "production_percent": 25
+  },
+  "hero": {
+    "initial_points": 4,
+    "each_x1": 9,
+    "focused_x1": 30,
+    "sources": [
+      "https://support.travian.com/en/articles/45-hero-overview",
+      "https://support.travian.com/en/articles/141-hero-in-the-early-game"
+    ],
+    "points_per_level": 4
+  },
+  "tasks": {
+    "reward": "Her türden eşit kaynak ve deneyim. Miktar görev türüne, aşamaya ve kahraman seviyesine bağlı.",
+    "amount": null,
+    "sources": [
+      "https://support.travian.com/en/articles/17-task-system"
+    ],
+    "first_village": {
+      "merkez": [
+        1,
+        3,
+        7,
+        12,
+        20
+      ],
+      "köşk": [
+        1,
+        3,
+        7,
+        10,
+        20
+      ],
+      "saray": [
+        1,
+        3,
+        7,
+        12,
+        20
+      ],
+      "depo": [
+        1,
+        3,
+        7,
+        12,
+        20
+      ],
+      "ambar": [
+        1,
+        3,
+        7,
+        12,
+        20
+      ],
+      "kışla": [
+        1,
+        3,
+        7,
+        12,
+        20
+      ],
+      "elçilik": [
+        1
+      ],
+      "tek alan": [
+        2,
+        4,
+        7,
+        10
+      ]
+    }
+  },
+  "settler": {
+    "cost": [
+      4400,
+      5600,
+      4200,
+      3900
+    ],
+    "base_seconds_x1": 22700,
+    "upkeep": 1,
+    "scope": "Standart Legends Galya, TravCrew ve Kirilloid T4 maliyetleri çapraz kontrol edildi. Siegewise toplamı ve süreyi destekler.",
+    "sources": [
+      "https://travcrew.com/units.php?tribe=gauls",
+      "https://siegewise.com/en/travian/units/gauls",
+      "http://travian.kirilloid.ru/js/units.js?d"
+    ]
+  },
+  "knowledge_version": "KB-0.5.0",
+  "profiles": "knowledge.json",
+  "standard_layouts": [
+    [
+      4,
+      4,
+      4,
+      6
+    ],
+    [
+      3,
+      3,
+      3,
+      9
+    ],
+    [
+      1,
+      1,
+      1,
+      15
+    ]
+  ],
+  "celebration": {
+    "speed": 3,
+    "divisor": 2,
+    "award": "başlangıç",
+    "small_limit": 250,
+    "large_limit": 1000,
+    "cost": null,
+    "sources": [
+      "https://support.travian.com/en/articles/20-game-versions-and-speed",
+      "https://support.travian.com/en/articles/82-celebrations-and-town-hall",
+      "https://knowledgebase.legends.travian.com/main.js"
+    ]
+  }
+}

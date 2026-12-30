@@ -1,0 +1,29 @@
+{
+  "status": "SYNTHETIC",
+  "source": "building_example.json",
+  "extra_site": {
+    "kind": "değirmen",
+    "position": 25,
+    "level": 0
+  },
+  "population": 100,
+  "soldiers": 0,
+  "hero": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "premium": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "expiry": 0,
+  "cp": 475,
+  "daily": 95,
+  "gold": 0,
+  "hours": 24,
+  "target": 3000
+}

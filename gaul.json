@@ -1,0 +1,19 @@
+{
+  "source": "Örnek hesap durumudur. Standart 3x tablolarıyla tahmin.",
+  "budget": 2,
+  "plans": {},
+  "state": {
+    "stock": [6000, 5900, 5700, 5600],
+    "capacity": [6300, 6300, 6300, 6300],
+    "net_hourly": [620, 550, 680, 460],
+    "levels": {"merkez": 5, "köşk": 9, "saray": 0, "orman": 6, "tuğla": 6, "tarla": 5, "depo": 7, "ambar": 7},
+    "cp": 475,
+    "cp_daily": 95,
+    "settlers": 0,
+    "active": []
+  },
+  "route": "köşk",
+  "slot_unused": true,
+  "travel_seconds": 1800,
+  "optional": ["orman", "tuğla", "tarla"]
+}

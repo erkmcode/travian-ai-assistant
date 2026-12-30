@@ -1,0 +1,323 @@
+"""Tk iş parçacığı yalnız komut gönderir ve salt metin özetlerini gösterir."""
+import tkinter as tk
+from . import ui
+from tkinter import ttk
+from queue import Queue,Empty
+from threading import Thread,Event
+from dataclasses import replace
+from .robot import Controller,Mode,State,IDLE
+from .simulator import Permissions,Simulator,sample_economy,WEIGHTS
+from .storage import RobotJournal
+from .local_executor import LocalExecutor
+from .catalog import KNOW
+from .dashboard import clock
+from .army_tab import TITLES
+
+
+def describe(a):
+    if not a:
+        return "—"
+    if "unit" in a.expected:
+        return f"{KNOW['units'][a.expected['unit']]['tr']} eğitimi • {a.cost} • {clock(a.finish-a.start)} • 0 altın"
+    return f"{a.kind} #{a.position} • {a.current} → {a.target} • {a.cost} • {clock(a.finish-a.start)} • {a.gold} altın"
+
+
+def summary(r):
+    g = r.game
+    a = r.action
+    v = g.village()
+    queue = g.evidence()["queue"]
+    queue_text = "Boş"
+    if queue:
+        pos,kind,target,end = queue
+        name = KNOW["units"][kind]["tr"] if kind in KNOW["units"] else kind
+        queue_text = f"{name} #{pos} → {target} • Bitiş {clock(end)}"
+    wait = max(0,r.wait_until-g.time) if r.state==State.WAITING_FOR_RESOURCES else 0
+    lines = [f"{r.mode.value} • {r.state.value} • {r.phase.value} • {r.reason}",
+             f"{' / '.join(v.identity)} • {TITLES[list(WEIGHTS).index(r.profile)]} • Veri {'geçerli' if r.valid else 'doğrulanmadı'} • Sürüm {g.version}",
+             f"Çalışma {clock(g.time)} / {clock(r.policy.runtime)} • Gün {g.time//86400+1} • Bugün {g.usage[0]} işlem • {g.usage[1]} altın • Toplam {g.state.gold} altın",
+             f"Stok {v.stock} • Saatlik {v.rates} • Kapasite {v.caps} • Rezerv {r.policy.reserve}",
+             "Önerilen işlem • "+describe(a),
+             "Mevcut işlem • "+describe(g.active),
+             f"Kuyruk • {queue_text} • Kaynak bekleme {clock(wait)}",
+             "Son başarılı • "+describe(r.last_ok),
+             "Son başarısız • "+describe(r.last_fail)+(f" • {r.last_fail.failure}" if r.last_fail else ""),
+             f"İşlem geçmişi • {len(r.completed)} tamamlandı"]
+    if r.strategy:
+        from .dynamic import explain
+        idle = g.time-sum(a.finish-a.start for a in r.completed)
+        units = ", ".join(f"{KNOW['units'][k]['tr']} × {n}" for k,n in g.trained.items())
+        lines.extend([f"Dinamik hedef • {r.strategy[0]} • İzinli yerel işlemler",
+                      f"Başlangıç stoku {g.e.village.stock} → {v.stock}",
+                      f"KP {g.e.cp} → {int(g.state.cp)} • Asker üretimi {units or '0'} • Boş süre {clock(idle)}"])
+        for i,opt in enumerate(r.options[:4]):
+            lines.append(("Son karar • " if i==0 else "Alternatif • ")+explain(opt, r.decision_time))
+    lines.extend(f"{clock(x.finish)} • {describe(x)}" for x in reversed(r.completed[-50:]))
+    lines.append("Köy konumları")
+    lines.extend(f"#{s.position} • {s.kind} • seviye {s.level}" for s in sorted(v.sites,key=lambda a:a.position))
+    return "\n".join(lines)
+
+
+class RobotTab:
+    def __init__(self,panel,page):
+        self.panel,self.page = panel,page
+        self.thread = self.robot = self.approval = None
+        self.messages = Queue()
+        self.quit = Event()
+        panel.label(page,"Yerel simülasyon • Canlı oyun bağlantısı ve oyun işlemleri kapalı",11,ui.WARNING).pack(anchor="w")
+        top = panel.frame(page)
+        top.pack(fill="x")
+        self.mode = ttk.Combobox(top,values=[m.value for m in Mode],state="readonly",width=24)
+        self.mode.current(0)
+        self.mode.pack(side="left")
+        self.profile = ttk.Combobox(top,values=TITLES,state="readonly",width=24)
+        self.profile.current(0)
+        self.profile.pack(side="left")
+        self.web = tk.BooleanVar(page)
+        ttk.Checkbutton(top,text="Yerel Chromium (Playwright)",variable=self.web).pack(side="left")
+        top = panel.frame(page)
+        top.pack(fill="x")
+        for label,attr,value in (("Hedef no:seviye","target",""),("Altın bakiyesi","balance","0")):
+            panel.label(top,label).pack(side="left",padx=3)
+            box = ttk.Entry(top,width=7)
+            box.insert(0,value)
+            box.pack(side="left")
+            setattr(self,attr,box)
+        tribe_row=panel.frame(page)
+        tribe_row.pack(fill="x")
+        panel.label(tribe_row,"Sentetik halk").pack(side="left")
+        self.tribe=ttk.Combobox(tribe_row,values=("Galya","Roma"),state="readonly",width=7)
+        self.tribe.set("Galya")
+        self.tribe.pack(side="left",padx=6)
+        self.extended=tk.BooleanVar(page,True)
+        ttk.Checkbutton(tribe_row,text="Genişletilmiş sentetik birlikler",variable=self.extended).pack(side="left")
+        self.use_screen = tk.BooleanVar(page)
+        self.dynamic = tk.BooleanVar(page)
+        self.economic = tk.BooleanVar(page)
+        ttk.Checkbutton(page,text="Ekonomik Strateji hedefini kullan",
+                        variable=self.economic).pack(anchor="w")
+        ttk.Checkbutton(page,text="Dinamik Strateji hedefi ve ağırlıkları • Robotun süre ve altın sınırları",
+                        variable=self.dynamic).pack(anchor="w")
+        ttk.Checkbutton(page,text="Onaylı ekranın yerel kopyası • Ekonomik Strateji girdilerini ve gözlenen bakiyeyi kullan",
+                        variable=self.use_screen).pack(anchor="w")
+        self.flags = {}
+        row = panel.frame(page)
+        row.pack(fill="x")
+        for k,title in (("buildings","Bina"),("fields","Alan"),("main","Merkez"),("storage","Depo"),
+                        ("bonuses","Bonus"),("use_gold","Altın kullan"),("training","Sentetik birlik eğitimi")):
+            if k=="bonuses":
+                row = panel.frame(page)
+                row.pack(fill="x")
+            self.flags[k] = tk.BooleanVar(page,getattr(Permissions(),k))
+            ttk.Checkbutton(row,text=title,variable=self.flags[k]).pack(side="left",padx=3)
+        options = panel.frame(page)
+        options.pack(fill="x")
+        self.entries = {}
+        for i,(k,title,value) in enumerate((("max_level","En yüksek seviye","20"),
+                ("daily_limit","İşlem / gün","100"),("daily_gold","Altın / gün","0"),
+                ("reserve","Rezerv (4 sayı)","0 0 0 0"),("excluded","Yasak tür / konum",""),
+                ("runtime","Süre (saat)","6"))):
+            panel.label(options,title).grid(row=i//2,column=i%2*2,sticky="w",padx=4)
+            entry = ttk.Combobox(options, values=(6,24,72,168),width=15) if k=="runtime" else ttk.Entry(options,width=15)
+            entry.insert(0,value)
+            entry.grid(row=i//2,column=i%2*2+1,sticky="ew")
+            options.columnconfigure(i%2*2+1,weight=1)
+            self.entries[k] = entry
+        panel.label(page,"Ayarlar yeni oturumda uygulanır. Yasakları virgülle ayırın. Boş hedef ekonomi aramasını açar.").pack(anchor="w")
+        for group in (("Başlat","Duraklat","Devam et","Durdur","Acil durdur"),
+                      ("Planı yeniden hesapla","İşlemi onayla","İşlemi reddet")):
+            row = panel.frame(page)
+            row.pack(fill="x")
+            for name in group:
+                b = panel.button(row,name,lambda n=name:self.command(n),name=="Başlat")
+                if name=="Acil durdur":
+                    b.configure(bg=ui.ERROR, fg=ui.BG)
+                b.pack(side="left",padx=2,pady=1)
+        self.note = panel.label(page,"Durdu • Yeni oturumu Başlat ile açın.")
+        self.note.configure(wraplength=680,justify="left")
+        self.note.pack(anchor="w")
+        self.progress = ttk.Progressbar(page)
+        self.progress.pack(fill="x", pady=4)
+        self.totals = panel.label(page, "İşlem geçmişi • Oturum bekleniyor", 10, ui.GREEN, True)
+        self.totals.configure(wraplength=790, justify="left")
+        self.totals.pack(fill="x")
+        self.history = ui.result_table(page, ("Başlangıç", "Bitiş", "Tamamlanan işlem", "Altın"), 4)
+        self.text = tk.Text(page,width=54,height=9,bg=ui.BG,fg=ui.FG,wrap="word",state="disabled")
+        scroll = ttk.Scrollbar(page,command=self.text.yview)
+        self.text.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y")
+        self.text.pack(fill="both",expand=True)
+        self.timer = page.after(100,self.poll)
+        page.bind("<Destroy>", lambda event: self.cancel_poll(), add="+")
+
+    def cancel_poll(self):
+        if self.timer:
+            self.page.after_cancel(self.timer)
+            self.timer = None
+
+    def permissions(self):
+        values = {k:x.get() for k,x in self.entries.items()}
+        values["reserve"] = tuple(map(int,values["reserve"].split()))
+        values["excluded"] = tuple(x.strip() for x in values["excluded"].split(",") if x.strip())
+        for k in ("daily_limit","daily_gold","runtime","max_level"):
+            values[k] = int(values[k])
+        values["runtime"] *= 3600
+        return Permissions(**values,**{k:x.get() for k,x in self.flags.items()})
+
+    def show_account_status(self,line,history,elapsed,end):
+        self.note.configure(text=line)
+        self.progress.configure(maximum=max(end,1),value=elapsed)
+        if not history:
+            return
+        last=history[-1]
+        signature=tuple((r.horizon,r.village,r.start,r.end,r.title) for r in history)
+        if signature==getattr(self,"account_signature",None):
+            return
+        self.account_signature=signature
+        ui.fill_table(self.history,[(clock(r.start),clock(r.end),f"{r.horizon//3600} sa • {r.village[2]} • {r.title}",r.gold)
+                                    for r in history[-30:]])
+        self.totals.configure(text=f"{last.title} • {last.cost} • {last.benefit}")
+        self.text.configure(state="normal")
+        self.text.delete("1.0","end")
+        self.text.insert("1.0","\n".join((last.reason,*last.risks,
+            *(f"Alternatif • {title} • {cost} • Bekleme {clock(wait)} • Süre {clock(length)} • {why}"
+              for title,cost,wait,length,why in last.alternatives))))
+        self.text.configure(state="disabled")
+
+    def command(self,name):
+        if self.panel.account.session_command(name):
+            return
+        if name=="Başlat" and self.panel.account.task:
+            self.note.configure(text="Önce mevcut hesap oturumunu durdurun.")
+            return
+        if name=="Başlat":
+            if self.thread and self.thread.is_alive():
+                self.note.configure(text="Önce mevcut oturumu durdurun.")
+                return
+            ui.fill_table(self.history, [])
+            self.progress.configure(value=0)
+            self.totals.configure(text="")
+            self.text.configure(state="normal")
+            self.text.delete("1.0","end")
+            self.text.configure(state="disabled")
+            try:
+                p = self.permissions()
+                if p.training and (self.web.get() or self.use_screen.get() or not self.dynamic.get()):
+                    self.note.configure(text="Eğitim yalnız bellekte, sentetik köyde ve Dinamik Strateji ile kullanılabilir.")
+                    return
+                target = None
+                if self.target.get().strip():
+                    position,level = map(int,self.target.get().split(":"))
+                    if not 1<=position<=40 or level<1:
+                        raise ValueError
+                    target = position,level
+                if self.use_screen.get():
+                    from .approved import robot_copy
+                    self.panel.building.observations()
+                    game = robot_copy(self.panel.economic.scenario())
+                else:
+                    from .simulator import supported_training
+                    tribe=self.tribe.get()
+                    expanded=p.training and (self.extended.get() or tribe=="Roma")
+                    game = Simulator(replace(sample_economy(p.training,tribe=tribe,expanded=expanded),
+                                             gold=int(self.balance.get())),
+                                     training_enabled=p.training,
+                                     training_roster=supported_training(tribe) if expanded else None)
+                strategy = None
+                if self.dynamic.get():
+                    tab = self.panel.dynamic
+                    strategy = (*tab.settings(),tab.custom_target())
+                economic = None
+                if self.economic.get():
+                    if strategy or target:
+                        raise ValueError("Robot için tek bir gelişim hedefi seçin.")
+                    from .economy_tab import LABELS
+                    from .economy import OBJECTIVES
+                    inputs=self.panel.economic.inputs
+                    objective=OBJECTIVES[LABELS.index(inputs["Hedef"].get())]
+                    weights=tuple(map(int,inputs["Ağırlık"].get().split()))
+                    demand=tuple(map(int,inputs["Gelecek ihtiyaç"].get().split()))
+                    economic=objective,weights,demand
+                doctrine=self.panel.army.doctrine.get() if p.training else None
+                self.robot = Controller(game,Mode(self.mode.get()),p,list(WEIGHTS)[self.profile.current()],
+                                        LocalExecutor(game,False) if self.web.get() else None,
+                                        RobotJournal(self.panel.db),target,strategy,economic,doctrine)
+                self.messages = Queue()
+                self.commands = Queue()
+                self.approval = None
+                self.thread = Thread(target=self.worker,daemon=True)
+                self.thread.start()
+            except (ValueError,KeyError) as exc:
+                self.note.configure(text=str(exc) if str(exc) and (self.use_screen.get() or self.dynamic.get() or self.economic.get()) else "Sınırları, hedefi, yasak bina adlarını ve dört rezerv değerini kontrol edin.")
+        elif name=="Planı yeniden hesapla" and self.robot and self.robot.state==State.COMPLETED:
+            self.command("Başlat")
+        elif self.thread and self.thread.is_alive():
+            if name in ("Durdur","Acil durdur"):
+                self.robot.request_stop(name=="Acil durdur")
+            self.commands.put((name,self.approval))
+
+    def worker(self):
+        r = self.robot
+        try:
+            r.start()
+            while not self.quit.is_set():
+                try:
+                    cmd,token = self.commands.get(timeout=.08)
+                except Empty:
+                    cmd = None
+                if r.stop_signal.is_set():
+                    r.stop()
+                elif cmd=="Duraklat":
+                    r.pause()
+                elif cmd=="Devam et":
+                    r.resume()
+                elif cmd=="Planı yeniden hesapla":
+                    r.replan()
+                elif cmd=="İşlemi onayla" and r.state==State.WAITING_FOR_APPROVAL and token and r.action and r.action.action_id==token:
+                    r.approve(token)
+                elif cmd=="İşlemi reddet" and token and r.action and r.action.action_id==token:
+                    r.reject()
+                elif r.state not in IDLE:
+                    r.tick()
+                else:
+                    continue
+                g = r.game
+                rows = [(clock(a.start),clock(a.finish),describe(a),a.gold) for a in r.completed[-50:]]
+                totals = (f"{g.e.village.identity[2]} • {clock(g.time)} / {clock(r.policy.runtime)} • Tamamlanan {len(r.completed)} (son 50)"
+                          f"\nBaşlangıç {g.e.village.stock} • Brüt üretim {tuple(map(int,g.state.made))}"
+                          f"\nKP {g.e.cp} → {int(g.state.cp)} • Eğitim {sum(g.trained.values())} • Öneri {describe(r.action)}")
+                token = r.action.action_id if r.state==State.WAITING_FOR_APPROVAL else None
+                self.messages.put((summary(r),token,(g.time,r.policy.runtime,totals,rows)))
+                if r.state in (State.ERROR,State.EMERGENCY_STOP,State.STOPPED,State.COMPLETED):
+                    break
+            if self.quit.is_set() and r.state not in (State.ERROR,State.EMERGENCY_STOP,State.STOPPED):
+                r.stop()
+        except Exception as exc:
+            self.messages.put(("Robot durdu • "+str(exc),None,None))
+        finally:
+            if isinstance(r.executor,LocalExecutor):
+                r.executor.close()
+
+    def poll(self):
+        while not self.messages.empty():
+            text,self.approval,stats = self.messages.get_nowait()
+            if stats:
+                elapsed,limit,totals,rows = stats
+                self.progress.configure(maximum=limit,value=elapsed)
+                self.totals.configure(text=totals)
+                ui.fill_table(self.history, rows)
+                self.history.yview_moveto(1)
+            self.note.configure(text=text.splitlines()[0])
+            self.text.configure(state="normal")
+            self.text.delete("1.0","end")
+            self.text.insert("end",text)
+            self.text.configure(state="disabled")
+        self.timer = self.page.after(100,self.poll)
+
+    def close(self):
+        self.quit.set()
+        self.cancel_poll()
+        if self.robot:
+            self.robot.request_stop()
+        if self.thread:
+            self.thread.join(timeout=1)

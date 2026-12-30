@@ -1,0 +1,212 @@
+{
+  "source": "Sentetik örnek, tüm değerler varsayımsaldır",
+  "profile": "Travian Legends | 3x | Galya | Savunma",
+  "budget": 0,
+  "state": {
+    "stock": [
+      500,
+      500,
+      450,
+      300
+    ],
+    "net_hourly": [
+      200,
+      320,
+      270,
+      180
+    ],
+    "capacity": [
+      1200,
+      1200,
+      1200,
+      1200
+    ],
+    "levels": {
+      "merkez": 4,
+      "köşk": 9,
+      "orman": 3
+    },
+    "cp": 990,
+    "cp_daily": 180,
+    "settlers": 0,
+    "active": [
+      {
+        "job": "devam",
+        "remaining": 600
+      }
+    ]
+  },
+  "goal": {
+    "requires": {
+      "köşk": 10
+    },
+    "cp": 1000,
+    "settlers": 3,
+    "cargo": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "travel_seconds": 900
+  },
+  "jobs": {
+    "devam": {
+      "lane": "building",
+      "building": "merkez",
+      "from": 4,
+      "requires": {},
+      "cost": [
+        30,
+        20,
+        10,
+        5
+      ],
+      "seconds": 900,
+      "gold": 0,
+      "hourly_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "capacity_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cp_daily_add": 10
+    },
+    "köşk": {
+      "lane": "building",
+      "building": "köşk",
+      "from": 9,
+      "requires": {},
+      "cost": [
+        400,
+        300,
+        250,
+        100
+      ],
+      "seconds": 1800,
+      "gold": 0,
+      "hourly_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "capacity_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cp_daily_add": 10
+    },
+    "hızlı": {
+      "lane": "building",
+      "building": "köşk",
+      "from": 9,
+      "requires": {},
+      "cost": [
+        400,
+        300,
+        250,
+        100
+      ],
+      "seconds": 60,
+      "gold": 3,
+      "hourly_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "capacity_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cp_daily_add": 10
+    },
+    "orman": {
+      "lane": "building",
+      "building": "orman",
+      "from": 3,
+      "requires": {},
+      "cost": [
+        80,
+        40,
+        30,
+        10
+      ],
+      "seconds": 300,
+      "gold": 0,
+      "hourly_add": [
+        150,
+        0,
+        0,
+        0
+      ],
+      "capacity_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cp_daily_add": 10
+    },
+    "göçmen": {
+      "lane": "training",
+      "requires": {
+        "köşk": 10
+      },
+      "cost": [
+        350,
+        260,
+        200,
+        120
+      ],
+      "seconds": 900,
+      "gold": 0,
+      "hourly_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "capacity_add": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cp_daily_add": 0
+    }
+  },
+  "plans": {
+    "Doğrudan": [
+      "köşk",
+      "göçmen",
+      "göçmen",
+      "göçmen"
+    ],
+    "Üretim": [
+      "orman",
+      "köşk",
+      "göçmen",
+      "göçmen",
+      "göçmen"
+    ],
+    "Hızlandırma": [
+      "orman",
+      "hızlı",
+      "göçmen",
+      "göçmen",
+      "göçmen"
+    ]
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "version": "Travian Legends, standard, build ID unpublished",
+  "retrieved": "2026-12-18",
+  "source": "https://knowledgebase.legends.travian.com/en-US/buildings/15",
+  "asset": "https://knowledgebase.legends.travian.com/main.js",
+  "gid": 15,
+  "levels": {
+    "1": {
+      "cost": [
+        70,
+        40,
+        60,
+        20
+      ],
+      "seconds_x1": 2000.0,
+      "cp_daily": 2,
+      "population": 2,
+      "supply": 2,
+      "effects": {
+        "buildingTime": 1.0
+      }
+    },
+    "2": {
+      "cost": [
+        90,
+        50,
+        75,
+        25
+      ],
+      "seconds_x1": 2620.0,
+      "cp_daily": 3,
+      "population": 3,
+      "supply": 3,
+      "effects": {
+        "buildingTime": 0.964
+      }
+    },
+    "3": {
+      "cost": [
+        115,
+        65,
+        100,
+        35
+      ],
+      "seconds_x1": 3339.2,
+      "cp_daily": 3,
+      "population": 4,
+      "supply": 4,
+      "effects": {
+        "buildingTime": 0.9292959999999999
+      }
+    },
+    "4": {
+      "cost": [
+        145,
+        85,
+        125,
+        40
+      ],
+      "seconds_x1": 4173.472,
+      "cp_daily": 4,
+      "population": 5,
+      "supply": 5,
+      "effects": {
+        "buildingTime": 0.8958413439999999
+      }
+    },
+    "5": {
+      "cost": [
+        190,
+        105,
+        160,
+        55
+      ],
+      "seconds_x1": 5141.2275199999995,
+      "cp_daily": 5,
+      "population": 6,
+      "supply": 6,
+      "effects": {
+        "buildingTime": 0.8635910556159999
+      }
+    },
+    "6": {
+      "cost": [
+        240,
+        135,
+        205,
+        70
+      ],
+      "seconds_x1": 6263.823923199999,
+      "cp_daily": 6,
+      "population": 8,
+      "supply": 8,
+      "effects": {
+        "buildingTime": 0.8325017776138239
+      }
+    },
+    "7": {
+      "cost": [
+        310,
+        175,
+        265,
+        90
+      ],
+      "seconds_x1": 7566.035750911998,
+      "cp_daily": 7,
+      "population": 10,
+      "supply": 10,
+      "effects": {
+        "buildingTime": 0.8025317136197262
+      }
+    },
+    "8": {
+      "cost": [
+        395,
+        225,
+        340,
+        115
+      ],
+      "seconds_x1": 9076.601471057917,
+      "cp_daily": 9,
+      "population": 12,
+      "supply": 12,
+      "effects": {
+        "buildingTime": 0.773640571929416
+      }
+    },
+    "9": {
+      "cost": [
+        505,
+        290,
+        430,
+        145
+      ],
+      "seconds_x1": 10828.857706427183,
+      "cp_daily": 10,
+      "population": 14,
+      "supply": 14,
+      "effects": {
+        "buildingTime": 0.7457895113399571
+      }
+    },
+    "10": {
+      "cost": [
+        645,
+        370,
+        555,
+        185
+      ],
+      "seconds_x1": 12861.474939455531,
+      "cp_daily": 12,
+      "population": 16,
+      "supply": 16,
+      "effects": {
+        "buildingTime": 0.7189410889317185
+      }
+    },
+    "11": {
+      "cost": [
+        825,
+        470,
+        710,
+        235
+      ],
+      "seconds_x1": 15219.310929768415,
+      "cp_daily": 15,
+      "population": 18,
+      "supply": 18,
+      "effects": {
+        "buildingTime": 0.6930592097301767
+      }
+    },
+    "12": {
+      "cost": [
+        1060,
+        605,
+        905,
+        300
+      ],
+      "seconds_x1": 17954.40067853136,
+      "cp_daily": 18,
+      "population": 20,
+      "supply": 20,
+      "effects": {
+        "buildingTime": 0.6681090781798903
+      }
+    },
+    "13": {
+      "cost": [
+        1355,
+        775,
+        1160,
+        385
+      ],
+      "seconds_x1": 21127.104787096378,
+      "cp_daily": 21,
+      "population": 22,
+      "supply": 22,
+      "effects": {
+        "buildingTime": 0.6440571513654142
+      }
+    },
+    "14": {
+      "cost": [
+        1735,
+        990,
+        1485,
+        495
+      ],
+      "seconds_x1": 24807.441553031797,
+      "cp_daily": 26,
+      "population": 24,
+      "supply": 24,
+      "effects": {
+        "buildingTime": 0.6208710939162593
+      }
+    },
+    "15": {
+      "cost": [
+        2220,
+        1270,
+        1900,
+        635
+      ],
+      "seconds_x1": 29076.63220151688,
+      "cp_daily": 31,
+      "population": 26,
+      "supply": 26,
+      "effects": {
+        "buildingTime": 0.598519734535274
+      }
+    },
+    "16": {
+      "cost": [
+        2840,
+        1625,
+        2435,
+        810
+      ],
+      "seconds_x1": 34028.89335375958,
+      "cp_daily": 37,
+      "population": 29,
+      "supply": 29,
+      "effects": {
+        "buildingTime": 0.576973024092004
+      }
+    },
+    "17": {
+      "cost": [
+        3635,
+        2075,
+        3115,
+        1040
+      ],
+      "seconds_x1": 39773.51629036111,
+      "cp_daily": 44,
+      "population": 32,
+      "supply": 32,
+      "effects": {
+        "buildingTime": 0.5562019952246918
+      }
+    },
+    "18": {
+      "cost": [
+        4650,
+        2660,
+        3990,
+        1330
+      ],
+      "seconds_x1": 46437.27889681889,
+      "cp_daily": 53,
+      "population": 35,
+      "supply": 35,
+      "effects": {
+        "buildingTime": 0.5361787233966029
+      }
+    },
+    "19": {
+      "cost": [
+        5955,
+        3405,
+        5105,
+        1700
+      ],
+      "seconds_x1": 54167.24352030991,
+      "cp_daily": 64,
+      "population": 38,
+      "supply": 38,
+      "effects": {
+        "buildingTime": 0.5168762893543252
+      }
+    },
+    "20": {
+      "cost": [
+        7620,
+        4355,
+        6535,
+        2180
+      ],
+      "seconds_x1": 63134.00248355949,
+      "cp_daily": 77,
+      "population": 41,
+      "supply": 41,
+      "effects": {
+        "buildingTime": 0.4982687429375695
+      }
+    }
+  }
+}

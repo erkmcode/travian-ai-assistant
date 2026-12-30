@@ -1,0 +1,140 @@
+[
+  {
+    "file": "01-stok.png",
+    "width": 1280,
+    "page": "RESOURCE_FIELDS",
+    "lines": [
+      "Resource fields",
+      "Odun 1250",
+      "Tuğla 2468",
+      "Demir 3500",
+      "Tahıl 4750"
+    ],
+    "expected": {
+      "stock0": "1250",
+      "stock1": "2468",
+      "stock2": "3500",
+      "stock3": "4750"
+    }
+  },
+  {
+    "file": "02-uretim.jpg",
+    "width": 1920,
+    "page": "RESOURCE_PRODUCTION",
+    "lines": [
+      "Production per hour",
+      "Wood 1410",
+      "Clay 990",
+      "Iron 815",
+      "Crop -250"
+    ],
+    "expected": {
+      "net_hourly0": "1410",
+      "net_hourly1": "990",
+      "net_hourly2": "815",
+      "net_hourly3": "-250"
+    }
+  },
+  {
+    "file": "03-binalar.png",
+    "width": 2560,
+    "page": "VILLAGE_CENTER",
+    "lines": [
+      "Village center",
+      "Slot 21 Warehouse Level 5",
+      "Slot 22 Warehouse Level 7"
+    ],
+    "expected": {
+      "site.21": "depo 5",
+      "site.22": "depo 7"
+    }
+  },
+  {
+    "file": "04-asker.png",
+    "width": 3840,
+    "page": "TROOP_OVERVIEW",
+    "lines": [
+      "Troop overview",
+      "Falanks 320",
+      "Kılıçlı 47"
+    ],
+    "expected": {
+      "Falanks": "320",
+      "Kılıçlı": "47"
+    }
+  },
+  {
+    "file": "05-insaat.png",
+    "width": 1280,
+    "page": "CONSTRUCTION_QUEUE",
+    "lines": [
+      "Construction queue",
+      "Depo seviye 6 kalan 00:12:33"
+    ],
+    "expected": {
+      "job": "depo",
+      "build": "753",
+      "target": "6"
+    }
+  },
+  {
+    "file": "06-egitim.jpg",
+    "width": 1920,
+    "page": "BARRACKS",
+    "lines": [
+      "Barracks",
+      "Training ends 19:12:30"
+    ],
+    "expected": {
+      "training_end": "19:12:30"
+    }
+  },
+  {
+    "file": "07-kultur.png",
+    "width": 1280,
+    "page": "CULTURE_POINTS",
+    "lines": [
+      "Culture points",
+      "Günlük KP 123",
+      "Kültür puanı 450"
+    ],
+    "expected": {
+      "cp": "450",
+      "cp_daily": "123"
+    }
+  },
+  {
+    "file": "08-bilinmeyen.png",
+    "width": 1280,
+    "page": "UNKNOWN",
+    "lines": [
+      "Synthetic report",
+      "Odun 500"
+    ],
+    "expected": {}
+  },
+  {
+    "file": "09-celiski.png",
+    "width": 1280,
+    "page": "UNKNOWN",
+    "lines": [
+      "Village center",
+      "Barracks",
+      "Odun 150"
+    ],
+    "expected": {}
+  },
+  {
+    "file": "10-eksik.jpg",
+    "width": 1280,
+    "page": "RESOURCE_FIELDS",
+    "lines": [
+      "Resource fields",
+      "Wood ???",
+      "Iron 620"
+    ],
+    "expected": {
+      "stock2": "620"
+    }
+  }
+]

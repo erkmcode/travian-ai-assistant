@@ -1,0 +1,10 @@
+{
+  "source": "Sentetik v0.4.0 • gaul.json örnek profili için temsili deneme konumları",
+  "mapping": "orman=1,6,11,16 tuğla=2,7,12,17 demir=3,8,13,18 tarla=4,5,9,10,14,15 depo=19 ambar=20 merkez=21 elçilik=22 köşk=23 saray=24",
+  "levels": {
+    "orman": "6 5 4 5",
+    "tuğla": "6 5 5 4",
+    "demir": "5 5 4 4",
+    "tarla": "5 4 4 4 4 3"
+  }
+}

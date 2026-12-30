@@ -1,0 +1,9 @@
+# Veri sözlüğü • KB-0.5.0
+
+- travian/data/standard.json eski profil, varsayılan dağılımlar ve sürüm bağlantısını taşır. Numaralı on JSON dosyası korunur. catalog.TABLES eski 220 kaydın görünümüdür. catalog.rows ve catalog.level tüm katalog için tek erişim yoludur.
+- buildings.json anahtarları Türkçe türlerdir. gid resmî bina numarası, tr ve en ad, category sınıf, requires alternatif bina kimlikleri, eşik, dışlama, halk ve özel koşullardır. max tablo üst düzeyidir. normal_max alan sınırıdır. levelData dönüşümü cost, seconds_x1, population, supply, cp_daily ve effects bilgilerini korur. productionBoost oran olarak saklanır. 0,05 yüzde 5 anlamındadır.
+- knowledge.json içindeki game, date ve version satırların ortak kaynak tarihini ve sürümünü verir. kb kaynak anahtarı resmî bilgi bankasına, speed hız rehberine gider. Bina ve asker tabloları 1× baz düzeyindedir. Kaynak adresleri ve adları SOURCES.md içinde açıklanır.
+- units için yerel kimlik dil bağımsız halk kodu ve sıra numarasıdır. Resmî asker kimliği doğrulanmadı. tr yerel çeviridir. gid eğitim binası önerisidir. cost dört kaynak, attack/inf/cav güç, speed hız, carry yük, upkeep tüketim, seconds eğitim süresi, other_seconds çelişen ikinci değerdir. research, research_cost ve ability eksik olabilir.
+- tribes içindeki id halk numarası, merchant baz kapasite ve hız, wall ve special bina bağlantıları, queue ve hero nitelik, scope dünya kapsamıdır. profiles içindeki planner yalnız tam planlama desteğini gösterir.
+- VERIFIED doğrudan resmî kayıt, CROSS_CHECKED karşılaştırılan ortak alanlar, UNVERIFIED teyitsiz, CONFLICTING çelişkili, NOT_APPLICABLE ilgisiz, MISSING eksik, SYNTHETIC test verisidir. null veya bulunmayan anahtar sıfır sayılmaz. Bina satırları üst kaydın durumunu miras alır. İkincil kaynakla hesaplanan sonuçlar tahmindir.
+- SQLite içindeki plan sonuç JSON'una knowledge_version eklendi. Eski planlar silinmez. Sürüm eşleşmeyen planlar geçerli öneri olarak sunulmaz.

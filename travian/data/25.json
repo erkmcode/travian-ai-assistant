@@ -1,0 +1,329 @@
+{
+  "version": "Travian Legends, standard, build ID unpublished",
+  "retrieved": "2026-12-18",
+  "source": "https://knowledgebase.legends.travian.com/en-US/buildings/25",
+  "asset": "https://knowledgebase.legends.travian.com/main.js",
+  "gid": 25,
+  "levels": {
+    "1": {
+      "cost": [
+        580,
+        460,
+        350,
+        180
+      ],
+      "seconds_x1": 2000.0,
+      "cp_daily": 2,
+      "population": 1,
+      "supply": 1,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 1.0
+      }
+    },
+    "2": {
+      "cost": [
+        740,
+        590,
+        450,
+        230
+      ],
+      "seconds_x1": 2620.0,
+      "cp_daily": 3,
+      "population": 2,
+      "supply": 2,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.9
+      }
+    },
+    "3": {
+      "cost": [
+        950,
+        755,
+        575,
+        295
+      ],
+      "seconds_x1": 3339.2,
+      "cp_daily": 3,
+      "population": 3,
+      "supply": 3,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.81
+      }
+    },
+    "4": {
+      "cost": [
+        1215,
+        965,
+        735,
+        375
+      ],
+      "seconds_x1": 4173.472,
+      "cp_daily": 4,
+      "population": 4,
+      "supply": 4,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.7290000000000001
+      }
+    },
+    "5": {
+      "cost": [
+        1555,
+        1235,
+        940,
+        485
+      ],
+      "seconds_x1": 5141.2275199999995,
+      "cp_daily": 5,
+      "population": 5,
+      "supply": 5,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.6561000000000001
+      }
+    },
+    "6": {
+      "cost": [
+        1995,
+        1580,
+        1205,
+        620
+      ],
+      "seconds_x1": 6263.823923199999,
+      "cp_daily": 6,
+      "population": 6,
+      "supply": 6,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.5904900000000001
+      }
+    },
+    "7": {
+      "cost": [
+        2550,
+        2025,
+        1540,
+        790
+      ],
+      "seconds_x1": 7566.035750911998,
+      "cp_daily": 7,
+      "population": 7,
+      "supply": 7,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.531441
+      }
+    },
+    "8": {
+      "cost": [
+        3265,
+        2590,
+        1970,
+        1015
+      ],
+      "seconds_x1": 9076.601471057917,
+      "cp_daily": 9,
+      "population": 8,
+      "supply": 8,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.4782969000000001
+      }
+    },
+    "9": {
+      "cost": [
+        4180,
+        3315,
+        2520,
+        1295
+      ],
+      "seconds_x1": 10828.857706427183,
+      "cp_daily": 10,
+      "population": 9,
+      "supply": 9,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.4304672100000001
+      }
+    },
+    "10": {
+      "cost": [
+        5350,
+        4245,
+        3230,
+        1660
+      ],
+      "seconds_x1": 12861.474939455531,
+      "cp_daily": 12,
+      "population": 10,
+      "supply": 10,
+      "effects": {
+        "slots": 1.0,
+        "trainingTimeResidence": 0.3874204890000001
+      }
+    },
+    "11": {
+      "cost": [
+        6845,
+        5430,
+        4130,
+        2125
+      ],
+      "seconds_x1": 15219.310929768415,
+      "cp_daily": 15,
+      "population": 12,
+      "supply": 12,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.3486784401000001
+      }
+    },
+    "12": {
+      "cost": [
+        8765,
+        6950,
+        5290,
+        2720
+      ],
+      "seconds_x1": 17954.40067853136,
+      "cp_daily": 18,
+      "population": 14,
+      "supply": 14,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.31381059609000006
+      }
+    },
+    "13": {
+      "cost": [
+        11220,
+        8900,
+        6770,
+        3480
+      ],
+      "seconds_x1": 21127.104787096378,
+      "cp_daily": 21,
+      "population": 16,
+      "supply": 16,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.2824295364810001
+      }
+    },
+    "14": {
+      "cost": [
+        14360,
+        11390,
+        8665,
+        4455
+      ],
+      "seconds_x1": 24807.441553031797,
+      "cp_daily": 26,
+      "population": 18,
+      "supply": 18,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.2541865828329001
+      }
+    },
+    "15": {
+      "cost": [
+        18380,
+        14580,
+        11090,
+        5705
+      ],
+      "seconds_x1": 29076.63220151688,
+      "cp_daily": 31,
+      "population": 20,
+      "supply": 20,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.2287679245496101
+      }
+    },
+    "16": {
+      "cost": [
+        23530,
+        18660,
+        14200,
+        7300
+      ],
+      "seconds_x1": 34028.89335375958,
+      "cp_daily": 37,
+      "population": 22,
+      "supply": 22,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.20589113209464907
+      }
+    },
+    "17": {
+      "cost": [
+        30115,
+        23885,
+        18175,
+        9345
+      ],
+      "seconds_x1": 39773.51629036111,
+      "cp_daily": 44,
+      "population": 24,
+      "supply": 24,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.18530201888518416
+      }
+    },
+    "18": {
+      "cost": [
+        38550,
+        30570,
+        23260,
+        11965
+      ],
+      "seconds_x1": 46437.27889681889,
+      "cp_daily": 53,
+      "population": 26,
+      "supply": 26,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.16677181699666577
+      }
+    },
+    "19": {
+      "cost": [
+        49340,
+        39130,
+        29775,
+        15315
+      ],
+      "seconds_x1": 54167.24352030991,
+      "cp_daily": 64,
+      "population": 28,
+      "supply": 28,
+      "effects": {
+        "slots": null,
+        "trainingTimeResidence": 0.15009463529699918
+      }
+    },
+    "20": {
+      "cost": [
+        63155,
+        50090,
+        38110,
+        19600
+      ],
+      "seconds_x1": 63134.00248355949,
+      "cp_daily": 77,
+      "population": 30,
+      "supply": 30,
+      "effects": {
+        "slots": 2.0,
+        "trainingTimeResidence": 0.13508517176729928
+      }
+    }
+  }
+}

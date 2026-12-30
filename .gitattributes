@@ -1,0 +1,4 @@
+/test_images export-ignore
+/test_images/** export-ignore
+/v090-before-v091.zip export-ignore
+/v091-before-v092.zip export-ignore

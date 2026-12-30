@@ -1,0 +1,6664 @@
+{
+ "version": "KB-0.5.0",
+ "date": "2026-12-25",
+ "game": "Legends",
+ "sources": {
+  "kb": "https://knowledgebase.legends.travian.com/main.js",
+  "speed": "https://support.travian.com/en/articles/20-game-versions-and-speed",
+  "crop": "https://support.travian.com/en/articles/75-problems-with-crop",
+  "resources": "https://support.travian.com/en/articles/214-guide-resources-explained",
+  "gold": "https://support.travian.com/en/articles/129-gold-feature-production-bonuses",
+  "smithy": "https://support.travian.com/en/articles/40-troop-upgrades-and-smithy",
+  "training": "https://support.travian.com/en/articles/221-quick-summary-buildings-and-construction",
+  "great": "https://siegewise.com/en/travian/buildings/great-stable",
+  "community": "https://support.travian.com/en/articles/199-gauls-community-week-unit-stats",
+  "tribes": "https://support.travian.com/en/articles/3-the-tribes-and-their-advantages",
+  "gaul": "https://support.travian.com/en/articles/6-the-gauls-and-their-advantages",
+  "roman": "https://support.travian.com/en/articles/146-5-things-to-consider-about-romans",
+  "trade": "https://support.travian.com/en/articles/213-guide-the-marketplace-trading-resources",
+  "distance": "https://support.travian.com/en/articles/215-guide-the-map-coordinates-distance-and-navigation",
+  "party": "https://support.travian.com/en/articles/82-celebrations-and-town-hall",
+  "npc": "https://support.travian.com/en/articles/38-npc-merchant",
+  "tasks": "https://support.travian.com/en/articles/17-task-system",
+  "hero": "https://support.travian.com/en/articles/45-hero-overview",
+  "xp": "https://support.travian.com/en/articles/49-hero-experience",
+  "early": "https://support.travian.com/en/articles/141-hero-in-the-early-game",
+  "oasis": "https://support.travian.com/en/articles/48-oasis",
+  "settle": "https://support.travian.com/en/articles/56-settling-villages",
+  "cp": "https://support.travian.com/en/articles/51-culture-points-cp",
+  "slots": "https://support.travian.com/en/articles/216-guide-the-palace-residence-and-command-center",
+  "finish": "https://support.travian.com/en/articles/36-finish-constructions-and-research-orders",
+  "adventure": "https://support.travian.com/en/articles/46-adventures",
+  "kirilloid": "http://travian.kirilloid.ru/troops.php",
+  "kirilloid_data": "http://travian.kirilloid.ru/js/units.js?d",
+  "great_barracks": "https://siegewise.com/en/travian/buildings/great-barracks"
+ },
+ "profiles": {
+  "1": {
+   "production": 1,
+   "construction_divisor": 1,
+   "training_divisor": 1,
+   "movement": 1,
+   "merchant_movement": null,
+   "initial_cp": 500,
+   "second_cp": 2000,
+   "planner": false,
+   "event": false,
+   "source": "speed",
+   "status": "VERIFIED",
+   "hero": null,
+   "settler": null,
+   "settlement": null,
+   "normal_limit": 10
+  },
+  "2": {
+   "production": 2,
+   "construction_divisor": 2,
+   "training_divisor": 2,
+   "movement": 2,
+   "merchant_movement": null,
+   "initial_cp": 250,
+   "second_cp": 800,
+   "planner": false,
+   "event": false,
+   "source": "speed",
+   "status": "VERIFIED",
+   "hero": null,
+   "settler": null,
+   "settlement": null,
+   "normal_limit": 10
+  },
+  "3": {
+   "production": 3,
+   "construction_divisor": 3,
+   "training_divisor": 3,
+   "movement": 2,
+   "merchant_movement": null,
+   "initial_cp": 167,
+   "second_cp": 500,
+   "planner": true,
+   "event": false,
+   "source": "speed",
+   "status": "VERIFIED",
+   "hero": "standard.hero",
+   "settler": "standard.settler",
+   "settlement": "standard.settlement",
+   "normal_limit": 10
+  },
+  "5": {
+   "production": 5,
+   "construction_divisor": 5,
+   "training_divisor": 5,
+   "movement": 2,
+   "merchant_movement": null,
+   "initial_cp": 100,
+   "second_cp": 300,
+   "planner": false,
+   "event": false,
+   "source": "speed",
+   "status": "VERIFIED",
+   "hero": null,
+   "settler": null,
+   "settlement": null,
+   "normal_limit": 10
+  },
+  "10": {
+   "production": 10,
+   "construction_divisor": 10,
+   "training_divisor": 10,
+   "movement": 4,
+   "merchant_movement": null,
+   "initial_cp": 50,
+   "second_cp": 200,
+   "planner": false,
+   "event": false,
+   "source": "speed",
+   "status": "VERIFIED",
+   "hero": null,
+   "settler": null,
+   "settlement": null,
+   "normal_limit": 10
+  }
+ },
+ "tribes": {
+  "Roma": {
+   "id": 1,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "merchant": [
+    500,
+    16
+   ],
+   "special": 41,
+   "wall": 31,
+   "trait": "Alan ve bina paralel inşa edilebilir",
+   "scope": "Dünya seçimine bağlı",
+   "status": "UNVERIFIED",
+   "queue": "Alan ve bina aynı anda",
+   "hero": null,
+   "units": [
+    "romans-1",
+    "romans-2",
+    "romans-3",
+    "romans-4",
+    "romans-5",
+    "romans-6",
+    "romans-7",
+    "romans-8",
+    "romans-9",
+    "romans-10"
+   ],
+   "merchant_status": "VERIFIED",
+   "merchant_source": "tribes",
+   "queue_status": "VERIFIED",
+   "queue_source": "roman"
+  },
+  "Cermen": {
+   "id": 2,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "merchant": [
+    1000,
+    12
+   ],
+   "special": 35,
+   "wall": 32,
+   "trait": "Yağma ve dayanıklı siper",
+   "scope": "Dünya seçimine bağlı",
+   "status": "UNVERIFIED",
+   "queue": null,
+   "hero": "Yağma bonusu",
+   "units": [
+    "teutons-1",
+    "teutons-2",
+    "teutons-3",
+    "teutons-4",
+    "teutons-5",
+    "teutons-6",
+    "teutons-7",
+    "teutons-8",
+    "teutons-9",
+    "teutons-10"
+   ]
+  },
+  "Galya": {
+   "id": 3,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "merchant": [
+    750,
+    24
+   ],
+   "special": 36,
+   "wall": 33,
+   "trait": "Hızlı tüccar, atlı kahramana hız",
+   "scope": "Dünya seçimine bağlı",
+   "status": "UNVERIFIED",
+   "queue": "Tek inşaat",
+   "hero": "Atlı hız bonusu",
+   "units": [
+    "gauls-1",
+    "gauls-2",
+    "gauls-3",
+    "gauls-4",
+    "gauls-5",
+    "gauls-6",
+    "gauls-7",
+    "gauls-8",
+    "gauls-9",
+    "gauls-10"
+   ],
+   "merchant_status": "VERIFIED",
+   "merchant_source": "tribes",
+   "queue_status": "VERIFIED",
+   "queue_source": "training"
+  },
+  "Mısır": {
+   "id": 6,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "merchant": [
+    750,
+    16
+   ],
+   "special": 45,
+   "wall": 42,
+   "trait": "Vaha ve kahraman üretimi",
+   "scope": "Dünya seçimine bağlı",
+   "status": "UNVERIFIED",
+   "queue": null,
+   "hero": "Üretim bonusu",
+   "units": [
+    "egyptians-1",
+    "egyptians-2",
+    "egyptians-3",
+    "egyptians-4",
+    "egyptians-5",
+    "egyptians-6",
+    "egyptians-7",
+    "egyptians-8",
+    "egyptians-9",
+    "egyptians-10"
+   ]
+  },
+  "Hun": {
+   "id": 7,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "merchant": [
+    500,
+    20
+   ],
+   "special": 44,
+   "wall": 43,
+   "trait": "Atlı orduya hız",
+   "scope": "Dünya seçimine bağlı",
+   "status": "UNVERIFIED",
+   "queue": null,
+   "hero": "Atlı ordu hız bonusu",
+   "units": [
+    "huns-1",
+    "huns-2",
+    "huns-3",
+    "huns-4",
+    "huns-5",
+    "huns-6",
+    "huns-7",
+    "huns-8",
+    "huns-9",
+    "huns-10"
+   ]
+  },
+  "Sparta": {
+   "id": 8,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "merchant": [
+    500,
+    14
+   ],
+   "special": 48,
+   "wall": 47,
+   "trait": "Yaralı kurtarma, pahalı birlik",
+   "scope": "Özel dünya",
+   "status": "UNVERIFIED",
+   "queue": null,
+   "hero": "Silah gücü bonusu",
+   "units": [
+    "spartans-1",
+    "spartans-2",
+    "spartans-3",
+    "spartans-4",
+    "spartans-5",
+    "spartans-6",
+    "spartans-7",
+    "spartans-8",
+    "spartans-9",
+    "spartans-10"
+   ]
+  },
+  "Viking": {
+   "id": 9,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "merchant": [
+    750,
+    18
+   ],
+   "special": null,
+   "wall": 50,
+   "trait": "Saldırıda sadakat etkisi",
+   "scope": "Özel dünya",
+   "status": "UNVERIFIED",
+   "queue": null,
+   "hero": "Sadakat etkisi",
+   "units": [
+    "vikings-1",
+    "vikings-2",
+    "vikings-3",
+    "vikings-4",
+    "vikings-5",
+    "vikings-6",
+    "vikings-7",
+    "vikings-8",
+    "vikings-9",
+    "vikings-10"
+   ]
+  }
+ },
+ "units": {
+  "romans-1": {
+   "tribe": "Roma",
+   "tr": "Lejyoner",
+   "en": "Legionnaire",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    120,
+    100,
+    150,
+    30
+   ],
+   "attack": 40,
+   "inf": 35,
+   "cav": 50,
+   "speed": 6,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 1600,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "romans-1",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great_barracks",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "romans-2": {
+   "tribe": "Roma",
+   "tr": "Pretoryan",
+   "en": "Praetorian",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    100,
+    130,
+    160,
+    70
+   ],
+   "attack": 30,
+   "inf": 65,
+   "cav": 35,
+   "speed": 5,
+   "carry": 20,
+   "upkeep": 1,
+   "seconds": 1760,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "romans-2",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great_barracks",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "romans-3": {
+   "tribe": "Roma",
+   "tr": "Emperyan",
+   "en": "Imperian",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    150,
+    160,
+    210,
+    80
+   ],
+   "attack": 70,
+   "inf": 40,
+   "cav": 25,
+   "speed": 7,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 1920,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "romans-3",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great_barracks",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "romans-4": {
+   "tribe": "Roma",
+   "tr": "Equites Legati",
+   "en": "Equites Legati",
+   "role": "Scouting",
+   "type": "Cavalry",
+   "cost": [
+    140,
+    160,
+    20,
+    40
+   ],
+   "attack": 0,
+   "inf": 20,
+   "cav": 10,
+   "speed": 16,
+   "carry": 0,
+   "upkeep": 2,
+   "seconds": 1360,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 20,
+   "id": "romans-4",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "romans-5": {
+   "tribe": "Roma",
+   "tr": "Equites Imperatoris",
+   "en": "Equites Imperatoris",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    550,
+    440,
+    320,
+    100
+   ],
+   "attack": 120,
+   "inf": 65,
+   "cav": 50,
+   "speed": 14,
+   "carry": 100,
+   "upkeep": 3,
+   "seconds": 2640,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "romans-5",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "romans-6": {
+   "tribe": "Roma",
+   "tr": "Equites Caesaris",
+   "en": "Equites Caesaris",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    550,
+    640,
+    800,
+    180
+   ],
+   "attack": 180,
+   "inf": 80,
+   "cav": 105,
+   "speed": 10,
+   "carry": 70,
+   "upkeep": 4,
+   "seconds": 3520,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "romans-6",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "romans-7": {
+   "tribe": "Roma",
+   "tr": "Koçbaşı",
+   "en": "Battering ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    900,
+    360,
+    500,
+    70
+   ],
+   "attack": 60,
+   "inf": 30,
+   "cav": 75,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4600,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "romans-7",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "romans-8": {
+   "tribe": "Roma",
+   "tr": "Ateş mancınığı",
+   "en": "Fire Catapult",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    950,
+    1350,
+    600,
+    90
+   ],
+   "attack": 75,
+   "inf": 60,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "romans-8",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "romans-9": {
+   "tribe": "Roma",
+   "tr": "Senatör",
+   "en": "Senator",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    30750,
+    27200,
+    45000,
+    37500
+   ],
+   "attack": 50,
+   "inf": 40,
+   "cav": 30,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 5,
+   "seconds": 90700,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "romans-9",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "romans-10": {
+   "tribe": "Roma",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    4600,
+    4200,
+    5800,
+    4400
+   ],
+   "attack": 0,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 26900,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=romans",
+   "compare": "https://siegewise.com/en/travian/units/romans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "romans-10",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=romans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?lang=en&tribe=romans"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "teutons-1": {
+   "tribe": "Cermen",
+   "tr": "Tokmakçı",
+   "en": "Clubswinger",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    95,
+    75,
+    40,
+    40
+   ],
+   "attack": 40,
+   "inf": 20,
+   "cav": 5,
+   "speed": 7,
+   "carry": 60,
+   "upkeep": 1,
+   "seconds": 720,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "teutons-1",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "teutons-2": {
+   "tribe": "Cermen",
+   "tr": "Mızrakçı",
+   "en": "Spearman",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    145,
+    70,
+    85,
+    40
+   ],
+   "attack": 10,
+   "inf": 35,
+   "cav": 60,
+   "speed": 7,
+   "carry": 40,
+   "upkeep": 1,
+   "seconds": 1120,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "teutons-2",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "teutons-3": {
+   "tribe": "Cermen",
+   "tr": "Baltacı",
+   "en": "Axeman",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    130,
+    120,
+    170,
+    70
+   ],
+   "attack": 60,
+   "inf": 30,
+   "cav": 30,
+   "speed": 6,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 1200,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "teutons-3",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "teutons-4": {
+   "tribe": "Cermen",
+   "tr": "Casus",
+   "en": "Scout",
+   "role": "Scouting",
+   "type": "Infantry",
+   "cost": [
+    160,
+    100,
+    50,
+    50
+   ],
+   "attack": 0,
+   "inf": 10,
+   "cav": 5,
+   "speed": 9,
+   "carry": 0,
+   "upkeep": 1,
+   "seconds": 1120,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 19,
+   "id": "teutons-4",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "teutons-5": {
+   "tribe": "Cermen",
+   "tr": "Paladin",
+   "en": "Paladin",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    370,
+    270,
+    290,
+    75
+   ],
+   "attack": 55,
+   "inf": 100,
+   "cav": 40,
+   "speed": 10,
+   "carry": 110,
+   "upkeep": 2,
+   "seconds": 2400,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "teutons-5",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "teutons-6": {
+   "tribe": "Cermen",
+   "tr": "Cermen şövalyesi",
+   "en": "Teutonic Knight",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    450,
+    515,
+    480,
+    80
+   ],
+   "attack": 150,
+   "inf": 50,
+   "cav": 75,
+   "speed": 9,
+   "carry": 80,
+   "upkeep": 3,
+   "seconds": 2960,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "teutons-6",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "teutons-7": {
+   "tribe": "Cermen",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    1000,
+    300,
+    350,
+    70
+   ],
+   "attack": 65,
+   "inf": 30,
+   "cav": 80,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4200,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "teutons-7",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "teutons-8": {
+   "tribe": "Cermen",
+   "tr": "Mancınık",
+   "en": "Catapult",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    900,
+    1200,
+    600,
+    60
+   ],
+   "attack": 50,
+   "inf": 60,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "teutons-8",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "teutons-9": {
+   "tribe": "Cermen",
+   "tr": "Reis",
+   "en": "Chief",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    35500,
+    26600,
+    25000,
+    27200
+   ],
+   "attack": 40,
+   "inf": 60,
+   "cav": 40,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 70500,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "teutons-9",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "teutons-10": {
+   "tribe": "Cermen",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    5800,
+    4400,
+    4600,
+    5200
+   ],
+   "attack": 10,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 31000,
+   "source": "https://travcrew.com/units.php?tribe=teutons",
+   "compare": "https://siegewise.com/en/travian/units/teutons",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "teutons-10",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=teutons",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "gauls-1": {
+   "tribe": "Galya",
+   "tr": "Falanks",
+   "en": "Phalanx",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    100,
+    130,
+    55,
+    30
+   ],
+   "attack": 15,
+   "inf": 40,
+   "cav": 50,
+   "speed": 7,
+   "carry": 35,
+   "upkeep": 1,
+   "seconds": 1040,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "gauls-1",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great_barracks",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "19": 1
+    }
+   }
+  },
+  "gauls-2": {
+   "tribe": "Galya",
+   "tr": "Kılıçlı",
+   "en": "Swordsman",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    140,
+    150,
+    185,
+    60
+   ],
+   "attack": 65,
+   "inf": 35,
+   "cav": 20,
+   "speed": 6,
+   "carry": 45,
+   "upkeep": 1,
+   "seconds": 1440,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "gauls-2",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great_barracks",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "13": 1,
+     "22": 3
+    }
+   }
+  },
+  "gauls-3": {
+   "tribe": "Galya",
+   "tr": "Kâşif",
+   "en": "Pathfinder",
+   "role": "Scouting",
+   "type": "Cavalry",
+   "cost": [
+    170,
+    150,
+    20,
+    40
+   ],
+   "attack": 0,
+   "inf": 20,
+   "cav": 10,
+   "speed": 17,
+   "carry": 0,
+   "upkeep": 2,
+   "seconds": 1360,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 20,
+   "id": "gauls-3",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "20": 1,
+     "22": 5
+    }
+   }
+  },
+  "gauls-4": {
+   "tribe": "Galya",
+   "tr": "Toytatın Şimşeği",
+   "en": "Theutates Thunder",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    350,
+    450,
+    230,
+    60
+   ],
+   "attack": 100,
+   "inf": 25,
+   "cav": 40,
+   "speed": 19,
+   "carry": 75,
+   "upkeep": 2,
+   "seconds": 2480,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "gauls-4",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "20": 3,
+     "22": 5
+    }
+   }
+  },
+  "gauls-5": {
+   "tribe": "Galya",
+   "tr": "Druyid",
+   "en": "Druidrider",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    360,
+    330,
+    280,
+    120
+   ],
+   "attack": 45,
+   "inf": 115,
+   "cav": 55,
+   "speed": 16,
+   "carry": 35,
+   "upkeep": 2,
+   "seconds": 2560,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "gauls-5",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "20": 5,
+     "22": 5
+    }
+   }
+  },
+  "gauls-6": {
+   "tribe": "Galya",
+   "tr": "Heduan",
+   "en": "Haeduan",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    500,
+    620,
+    675,
+    170
+   ],
+   "attack": 140,
+   "inf": 60,
+   "cav": 165,
+   "speed": 13,
+   "carry": 65,
+   "upkeep": 3,
+   "seconds": 3120,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "gauls-6",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "PARTIAL"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ],
+   "event_requirements": {
+    "source": "community",
+    "status": "EVENT_ONLY",
+    "levels": {
+     "20": 10,
+     "22": 15
+    }
+   }
+  },
+  "gauls-7": {
+   "tribe": "Galya",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    950,
+    555,
+    330,
+    75
+   ],
+   "attack": 50,
+   "inf": 30,
+   "cav": 105,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 5000,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "gauls-7",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "gauls-8": {
+   "tribe": "Galya",
+   "tr": "Trebuşe",
+   "en": "Trebuchet",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    960,
+    1450,
+    630,
+    90
+   ],
+   "attack": 70,
+   "inf": 45,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "gauls-8",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "gauls-9": {
+   "tribe": "Galya",
+   "tr": "Reis",
+   "en": "Chieftain",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    30750,
+    45400,
+    31000,
+    37500
+   ],
+   "attack": 40,
+   "inf": 50,
+   "cav": 50,
+   "speed": 5,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 90700,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "gauls-9",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "gauls-10": {
+   "tribe": "Galya",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    4400,
+    5600,
+    4200,
+    3900
+   ],
+   "attack": 0,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 22700,
+   "source": "https://travcrew.com/units.php?tribe=gauls",
+   "compare": "https://siegewise.com/en/travian/units/gauls",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "gauls-10",
+   "cost_status": "CROSS_CHECKED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=gauls",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     null,
+     "NOT_APPLICABLE"
+    ],
+    "cost": [
+     "kirilloid_data",
+     "https://travcrew.com/units.php?tribe=gauls"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "egyptians-1": {
+   "tribe": "Mısır",
+   "tr": "Köle milisi",
+   "en": "Slave Militia",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    45,
+    60,
+    30,
+    15
+   ],
+   "attack": 10,
+   "inf": 30,
+   "cav": 20,
+   "speed": 7,
+   "carry": 15,
+   "upkeep": 1,
+   "seconds": 530,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "egyptians-1",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "egyptians-2": {
+   "tribe": "Mısır",
+   "tr": "Kül muhafızı",
+   "en": "Ash Warden",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    115,
+    100,
+    145,
+    60
+   ],
+   "attack": 30,
+   "inf": 55,
+   "cav": 40,
+   "speed": 6,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 1380,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "egyptians-2",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "egyptians-3": {
+   "tribe": "Mısır",
+   "tr": "Hopeş savaşçısı",
+   "en": "Khopesh Warrior",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    170,
+    180,
+    220,
+    80
+   ],
+   "attack": 65,
+   "inf": 50,
+   "cav": 20,
+   "speed": 7,
+   "carry": 45,
+   "upkeep": 1,
+   "seconds": 1440,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "egyptians-3",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "egyptians-4": {
+   "tribe": "Mısır",
+   "tr": "Sopdu kâşifi",
+   "en": "Sopdu Explorer",
+   "role": "Scouting",
+   "type": "Cavalry",
+   "cost": [
+    170,
+    150,
+    20,
+    40
+   ],
+   "attack": 0,
+   "inf": 20,
+   "cav": 10,
+   "speed": 16,
+   "carry": 0,
+   "upkeep": 2,
+   "seconds": 1360,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 20,
+   "id": "egyptians-4",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "egyptians-5": {
+   "tribe": "Mısır",
+   "tr": "Anhur muhafızı",
+   "en": "Anhur Guard",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    360,
+    330,
+    280,
+    120
+   ],
+   "attack": 50,
+   "inf": 110,
+   "cav": 50,
+   "speed": 15,
+   "carry": 50,
+   "upkeep": 2,
+   "seconds": 2560,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "egyptians-5",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "egyptians-6": {
+   "tribe": "Mısır",
+   "tr": "Reşef arabası",
+   "en": "Resheph Chariot",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    450,
+    560,
+    610,
+    180
+   ],
+   "attack": 110,
+   "inf": 120,
+   "cav": 150,
+   "speed": 10,
+   "carry": 70,
+   "upkeep": 3,
+   "seconds": 3240,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "egyptians-6",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "egyptians-7": {
+   "tribe": "Mısır",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    995,
+    575,
+    340,
+    80
+   ],
+   "attack": 55,
+   "inf": 30,
+   "cav": 95,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4800,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "egyptians-7",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "egyptians-8": {
+   "tribe": "Mısır",
+   "tr": "Taş mancınık",
+   "en": "Stone Catapult",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    980,
+    1510,
+    660,
+    100
+   ],
+   "attack": 65,
+   "inf": 55,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "egyptians-8",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "egyptians-9": {
+   "tribe": "Mısır",
+   "tr": "Nomark",
+   "en": "Nomarch",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    34000,
+    50000,
+    34000,
+    42000
+   ],
+   "attack": 40,
+   "inf": 50,
+   "cav": 50,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 90700,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "egyptians-9",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "egyptians-10": {
+   "tribe": "Mısır",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    5040,
+    6510,
+    4830,
+    4620
+   ],
+   "attack": 0,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 24800,
+   "source": "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+   "compare": "https://siegewise.com/en/travian/units/egyptians",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "egyptians-10",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?lang=en&tribe=egyptians",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "huns-1": {
+   "tribe": "Hun",
+   "tr": "Paralı asker",
+   "en": "Mercenary",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    130,
+    80,
+    40,
+    40
+   ],
+   "attack": 35,
+   "inf": 40,
+   "cav": 30,
+   "speed": 6,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 810,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "huns-1",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "huns-2": {
+   "tribe": "Hun",
+   "tr": "Okçu",
+   "en": "Bowman",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    140,
+    110,
+    60,
+    60
+   ],
+   "attack": 50,
+   "inf": 30,
+   "cav": 10,
+   "speed": 6,
+   "carry": 30,
+   "upkeep": 1,
+   "seconds": 1120,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "huns-2",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "huns-3": {
+   "tribe": "Hun",
+   "tr": "Gözcü",
+   "en": "Spotter",
+   "role": "Scouting",
+   "type": "Cavalry",
+   "cost": [
+    170,
+    150,
+    20,
+    40
+   ],
+   "attack": 0,
+   "inf": 20,
+   "cav": 10,
+   "speed": 19,
+   "carry": 0,
+   "upkeep": 2,
+   "seconds": 1360,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 20,
+   "id": "huns-3",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-4": {
+   "tribe": "Hun",
+   "tr": "Bozkır atlısı",
+   "en": "Steppe Rider",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    290,
+    370,
+    190,
+    45
+   ],
+   "attack": 120,
+   "inf": 30,
+   "cav": 15,
+   "speed": 16,
+   "carry": 75,
+   "upkeep": 2,
+   "seconds": 2400,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "huns-4",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-5": {
+   "tribe": "Hun",
+   "tr": "Nişancı",
+   "en": "Marksman",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    320,
+    350,
+    330,
+    50
+   ],
+   "attack": 110,
+   "inf": 80,
+   "cav": 70,
+   "speed": 15,
+   "carry": 105,
+   "upkeep": 2,
+   "seconds": 2480,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "huns-5",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-6": {
+   "tribe": "Hun",
+   "tr": "Çapulcu",
+   "en": "Marauder",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    450,
+    560,
+    610,
+    140
+   ],
+   "attack": 180,
+   "inf": 60,
+   "cav": 40,
+   "speed": 14,
+   "carry": 80,
+   "upkeep": 3,
+   "seconds": 2990,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "huns-6",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-7": {
+   "tribe": "Hun",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    1060,
+    330,
+    360,
+    70
+   ],
+   "attack": 65,
+   "inf": 30,
+   "cav": 90,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4400,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "huns-7",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-8": {
+   "tribe": "Hun",
+   "tr": "Mancınık",
+   "en": "Catapult",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    950,
+    1280,
+    620,
+    60
+   ],
+   "attack": 45,
+   "inf": 55,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "huns-8",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "huns-9": {
+   "tribe": "Hun",
+   "tr": "Logades",
+   "en": "Logades",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    37200,
+    27600,
+    25200,
+    27600
+   ],
+   "attack": 50,
+   "inf": 40,
+   "cav": 30,
+   "speed": 5,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 90700,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "huns-9",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "huns-10": {
+   "tribe": "Hun",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    6100,
+    4600,
+    4800,
+    5400
+   ],
+   "attack": 10,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 28950,
+   "source": "https://travcrew.com/units.php?tribe=huns",
+   "compare": "https://siegewise.com/en/travian/units/huns",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "huns-10",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=huns",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "spartans-1": {
+   "tribe": "Sparta",
+   "tr": "Hoplit",
+   "en": "Hoplite",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    110,
+    185,
+    110,
+    35
+   ],
+   "attack": 50,
+   "inf": 35,
+   "cav": 30,
+   "speed": 6,
+   "carry": 60,
+   "upkeep": 1,
+   "seconds": 1700,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "spartans-1",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "spartans-2": {
+   "tribe": "Sparta",
+   "tr": "Kalkancı",
+   "en": "Shieldsman",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    145,
+    95,
+    245,
+    45
+   ],
+   "attack": 40,
+   "inf": 85,
+   "cav": 45,
+   "speed": 8,
+   "carry": 40,
+   "upkeep": 1,
+   "seconds": 1936,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "spartans-2",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "spartans-3": {
+   "tribe": "Sparta",
+   "tr": "Çift çelik Therion",
+   "en": "Twinsteel Therion",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    130,
+    200,
+    400,
+    65
+   ],
+   "attack": 90,
+   "inf": 55,
+   "cav": 40,
+   "speed": 6,
+   "carry": 50,
+   "upkeep": 1,
+   "seconds": 2112,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "spartans-3",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "spartans-4": {
+   "tribe": "Sparta",
+   "tr": "Nöbetçi",
+   "en": "Sentinel",
+   "role": "Scouting",
+   "type": "Infantry",
+   "cost": [
+    185,
+    150,
+    35,
+    75
+   ],
+   "attack": 0,
+   "inf": 40,
+   "cav": 22,
+   "speed": 9,
+   "carry": 0,
+   "upkeep": 1,
+   "seconds": 1232,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 19,
+   "id": "spartans-4",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "spartans-5": {
+   "tribe": "Sparta",
+   "tr": "Elpida atlısı",
+   "en": "Elpida Rider",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    555,
+    445,
+    330,
+    110
+   ],
+   "attack": 55,
+   "inf": 120,
+   "cav": 90,
+   "speed": 16,
+   "carry": 110,
+   "upkeep": 2,
+   "seconds": 2816,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "spartans-5",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "spartans-6": {
+   "tribe": "Sparta",
+   "tr": "Korint ezici",
+   "en": "Corinthian Crusher",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    660,
+    495,
+    995,
+    165
+   ],
+   "attack": 195,
+   "inf": 80,
+   "cav": 75,
+   "speed": 9,
+   "carry": 80,
+   "upkeep": 3,
+   "seconds": 3432,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "spartans-6",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "spartans-7": {
+   "tribe": "Sparta",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    525,
+    260,
+    790,
+    130
+   ],
+   "attack": 65,
+   "inf": 30,
+   "cav": 80,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4620,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "spartans-7",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "spartans-8": {
+   "tribe": "Sparta",
+   "tr": "Balista",
+   "en": "Ballista",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    550,
+    1240,
+    825,
+    135
+   ],
+   "attack": 50,
+   "inf": 60,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9900,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "spartans-8",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "spartans-9": {
+   "tribe": "Sparta",
+   "tr": "Efor",
+   "en": "Ephor",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    33450,
+    30665,
+    36240,
+    13935
+   ],
+   "attack": 40,
+   "inf": 60,
+   "cav": 40,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 77550,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CONFLICTING",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "other_seconds": 28800,
+   "gid": 25,
+   "id": "spartans-9",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "spartans-10": {
+   "tribe": "Sparta",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    5115,
+    5580,
+    6045,
+    3255
+   ],
+   "attack": 10,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 34100,
+   "source": "https://travcrew.com/units.php?tribe=spartans",
+   "compare": "https://siegewise.com/en/travian/units/spartans",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "spartans-10",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=spartans",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "vikings-1": {
+   "tribe": "Viking",
+   "tr": "Köle",
+   "en": "Thrall",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    95,
+    80,
+    50,
+    40
+   ],
+   "attack": 45,
+   "inf": 22,
+   "cav": 5,
+   "speed": 7,
+   "carry": 55,
+   "upkeep": 1,
+   "seconds": 800,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "vikings-1",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "vikings-2": {
+   "tribe": "Viking",
+   "tr": "Kalkanlı kız",
+   "en": "Shield Maiden",
+   "role": "Defensive",
+   "type": "Infantry",
+   "cost": [
+    125,
+    70,
+    85,
+    40
+   ],
+   "attack": 20,
+   "inf": 50,
+   "cav": 30,
+   "speed": 7,
+   "carry": 40,
+   "upkeep": 1,
+   "seconds": 1080,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "vikings-2",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "vikings-3": {
+   "tribe": "Viking",
+   "tr": "Berserker",
+   "en": "Berserker",
+   "role": "Offensive",
+   "type": "Infantry",
+   "cost": [
+    235,
+    220,
+    200,
+    70
+   ],
+   "attack": 70,
+   "inf": 30,
+   "cav": 25,
+   "speed": 5,
+   "carry": 75,
+   "upkeep": 2,
+   "seconds": 1550,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 19,
+   "id": "vikings-3",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "vikings-4": {
+   "tribe": "Viking",
+   "tr": "Heimdall gözü",
+   "en": "Heimdalls Eye",
+   "role": "Scouting",
+   "type": "Infantry",
+   "cost": [
+    155,
+    95,
+    50,
+    50
+   ],
+   "attack": 0,
+   "inf": 10,
+   "cav": 5,
+   "speed": 9,
+   "carry": 0,
+   "upkeep": 1,
+   "seconds": 1120,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Keşif",
+   "gid": 19,
+   "id": "vikings-4",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeBarracks",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      16
+     ],
+     "level": 1
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 3
+    }
+   ]
+  },
+  "vikings-5": {
+   "tribe": "Viking",
+   "tr": "Huskarl atlısı",
+   "en": "Huskarl Rider",
+   "role": "Defensive",
+   "type": "Cavalry",
+   "cost": [
+    385,
+    295,
+    290,
+    85
+   ],
+   "attack": 45,
+   "inf": 95,
+   "cav": 100,
+   "speed": 12,
+   "carry": 110,
+   "upkeep": 2,
+   "seconds": 2650,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "vikings-5",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "vikings-6": {
+   "tribe": "Viking",
+   "tr": "Valkür kutsaması",
+   "en": "Valkyrie’s Blessing",
+   "role": "Offensive",
+   "type": "Cavalry",
+   "cost": [
+    475,
+    535,
+    515,
+    100
+   ],
+   "attack": 160,
+   "inf": 50,
+   "cav": 75,
+   "speed": 9,
+   "carry": 80,
+   "upkeep": 2,
+   "seconds": 3060,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": null,
+   "gid": 20,
+   "id": "vikings-6",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeStable",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      13
+     ],
+     "level": 3
+    },
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "vikings-7": {
+   "tribe": "Viking",
+   "tr": "Koçbaşı",
+   "en": "Ram",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    950,
+    325,
+    375,
+    70
+   ],
+   "attack": 65,
+   "inf": 30,
+   "cav": 80,
+   "speed": 4,
+   "carry": 0,
+   "upkeep": 3,
+   "seconds": 4200,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "vikings-7",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "vikings-8": {
+   "tribe": "Viking",
+   "tr": "Mancınık",
+   "en": "Catapult",
+   "role": "Siege",
+   "type": "Siege",
+   "cost": [
+    850,
+    1225,
+    625,
+    60
+   ],
+   "attack": 50,
+   "inf": 60,
+   "cav": 10,
+   "speed": 3,
+   "carry": 0,
+   "upkeep": 6,
+   "seconds": 9000,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Kuşatma",
+   "gid": 21,
+   "id": "vikings-8",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeWorkshop",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      22
+     ],
+     "level": 10
+    },
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    }
+   ]
+  },
+  "vikings-9": {
+   "tribe": "Viking",
+   "tr": "Jarl",
+   "en": "Jarl",
+   "role": "Conquering",
+   "type": "Expansion",
+   "cost": [
+    35500,
+    26600,
+    25000,
+    27200
+   ],
+   "attack": 40,
+   "inf": 40,
+   "cav": 60,
+   "speed": 5,
+   "carry": 0,
+   "upkeep": 4,
+   "seconds": 70500,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Fetih",
+   "gid": 25,
+   "id": "vikings-9",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  },
+  "vikings-10": {
+   "tribe": "Viking",
+   "tr": "Göçmen",
+   "en": "Settler",
+   "role": "Settling",
+   "type": "Expansion",
+   "cost": [
+    5800,
+    4600,
+    4800,
+    4800
+   ],
+   "attack": 10,
+   "inf": 80,
+   "cav": 80,
+   "speed": 5,
+   "carry": 3000,
+   "upkeep": 1,
+   "seconds": 31000,
+   "source": "https://travcrew.com/units.php?tribe=vikings",
+   "compare": "https://siegewise.com/en/travian/units/vikings",
+   "status": "CROSS_CHECKED",
+   "research": null,
+   "research_cost": null,
+   "ability": "Yerleşim",
+   "gid": 25,
+   "id": "vikings-10",
+   "cost_status": "UNVERIFIED",
+   "research_seconds": null,
+   "upgrade_cost": null,
+   "upgrade_formula": null,
+   "academy": null,
+   "training_effect": "trainingTimeResidence",
+   "military_source": {
+    "training_effect": [
+     "kb",
+     "VERIFIED"
+    ],
+    "research": [
+     "training",
+     "MISSING"
+    ],
+    "upgrade": [
+     "smithy",
+     "MISSING"
+    ],
+    "movement": [
+     "speed",
+     "VERIFIED"
+    ],
+    "upkeep_modifier": [
+     null,
+     "MISSING"
+    ],
+    "training_building": [
+     "https://travcrew.com/units.php?tribe=vikings",
+     "UNVERIFIED"
+    ],
+    "training_requirements": [
+     "kb",
+     "VERIFIED"
+    ],
+    "great_cost": [
+     "great",
+     "UNVERIFIED"
+    ]
+   },
+   "training_requirements": [
+    {
+     "type": "Building",
+     "gid": [
+      15
+     ],
+     "level": 5
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 26
+    },
+    {
+     "type": "NotBuilding",
+     "gid": 44
+    }
+   ]
+  }
+ },
+ "strategies": {
+  "Başlangıç": {
+   "aşama": "Erken",
+   "amaç": "Düşük alanları dengele",
+   "fayda": "Düzenli gelir",
+   "risk": "Görev ödülü değişebilir",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/214-guide-resources-explained"
+  },
+  "Erken ekonomi": {
+   "aşama": "Erken",
+   "amaç": "Geri dönüşü kısa alanları seç",
+   "fayda": "Üretim artar",
+   "risk": "Depo gerekebilir",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/214-guide-resources-explained"
+  },
+  "İkinci köy": {
+   "aşama": "Erken",
+   "amaç": "Kültürü ve üç göçmeni eşleştir",
+   "fayda": "Bekleme azalır",
+   "risk": "Ordu gecikebilir",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/56-settling-villages"
+  },
+  "Başkent": {
+   "aşama": "Orta",
+   "amaç": "Yüksek alanlar için korunaklı yer seç",
+   "fayda": "Üretim sınırı genişler",
+   "risk": "Yatırım pahalı",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/50-capital-village"
+  },
+  "9 ve 15 tarla": {
+   "aşama": "Erken",
+   "amaç": "Vaha ve destek mesafesini karşılaştır",
+   "fayda": "Tahıl kapasitesi",
+   "risk": "Diğer kaynaklar sınırlı",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://www.reddit.com/r/travian/comments/14y3i2x"
+  },
+  "Destek köyü": {
+   "aşama": "Orta",
+   "amaç": "Tüccar çevrimini kısalt",
+   "fayda": "Kesintisiz ikmal",
+   "risk": "Tüccar bağlanır",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/213-guide-the-marketplace-trading-resources"
+  },
+  "Saldırı": {
+   "aşama": "Orta",
+   "amaç": "Saatlik gücü kıyasla",
+   "fayda": "Eğitim verimi",
+   "risk": "Tahıl yükü",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/191-building-an-operational-working-hammer"
+  },
+  "Savunma": {
+   "aşama": "Orta",
+   "amaç": "İki savunma sınıfını dengele",
+   "fayda": "Karma tehditlere hazırlık",
+   "risk": "Maliyet",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/178-balancing-military-and-economy"
+  },
+  "Hibrit": {
+   "aşama": "Orta",
+   "amaç": "Bütçeyi iki role böl",
+   "fayda": "Esneklik",
+   "risk": "Uzmanlaşma azalır",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/178-balancing-military-and-economy"
+  },
+  "Yağma": {
+   "aşama": "Erken",
+   "amaç": "Taşıma ve kaybı kıyasla",
+   "fayda": "Ek gelir",
+   "risk": "Kayıp riski",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/190-early-game-oasis-farming"
+  },
+  "Kültür": {
+   "aşama": "Erken",
+   "amaç": "Günlük KP açığını izle",
+   "fayda": "Yerleşim zamanı",
+   "risk": "Bina gideri",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/51-culture-points-cp"
+  },
+  "Asker ekonomisi": {
+   "aşama": "Orta",
+   "amaç": "Eğitim maliyetini üretimle sınırla",
+   "fayda": "Süreklilik",
+   "risk": "Büyüme yavaşlar",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/178-balancing-military-and-economy"
+  },
+  "Tahıl": {
+   "aşama": "Tümü",
+   "amaç": "Serbest tahıl payı bırak",
+   "fayda": "İnşaat sürekliliği",
+   "risk": "Diğer üretim azalabilir",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/75-problems-with-crop"
+  },
+  "Lojistik": {
+   "aşama": "Orta",
+   "amaç": "Teslimleri kapasiteyle eşleştir",
+   "fayda": "Taşma azalır",
+   "risk": "Geri dönüş süresi",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/213-guide-the-marketplace-trading-resources"
+  },
+  "Dünya Harikası desteği": {
+   "aşama": "Geç",
+   "amaç": "İkmal saatlerini dağıt",
+   "fayda": "Tahıl sürekliliği",
+   "risk": "Koordinasyon gerekir",
+   "halk": "Genel",
+   "hız": "Dünyaya göre",
+   "varsayım": "Güncel stok ve geçerli dünya kuralları",
+   "status": "UNVERIFIED",
+   "source": "https://support.travian.com/en/articles/213-guide-the-marketplace-trading-resources"
+  }
+ },
+ "army_revision": "ARMY-0.7.0",
+ "army_scope": {
+  "date": "2026-12-25",
+  "world": "Standart Legends Galya 3×",
+  "rounding": "UNVERIFIED"
+ },
+ "review": {
+  "date": "2026-12-27",
+  "game": "Standart Travian Legends • yapı numarası yayımlanmadı",
+  "tribes": [
+   "Galya",
+   "Roma"
+  ],
+  "scope": "3× • baz süreler ve hızlar 1× • birim maliyetleri normal eğitim binasında • etkinlikler hariç",
+  "tables": {
+   "source": "kb",
+   "sha256": "8e5349bdebc784b3c7f70971c78e662d5885739b8bf111ef25c247e861180107",
+   "levels": 995,
+   "requirements": 49,
+   "status": "VERIFIED"
+  },
+  "units": {
+   "count": 20,
+   "fields": "Saldırı, iki savunma, hız, taşıma, bakım ve 1× eğitim süresi",
+   "source": "Birimdeki source ve compare ile Kirilloid Legends T4",
+   "status": "CROSS_CHECKED"
+  },
+  "rules": {
+   "VERIFIED": {
+    "3× üretim ve süreler": [
+     "speed"
+    ],
+    "Birlik hareketi": [
+     "speed"
+    ],
+    "Başlangıç ve ikinci köy KP": [
+     "speed",
+     "cp"
+    ],
+    "Genişleme hakları ve dışlama": [
+     "slots",
+     "kb"
+    ],
+    "Göçmen sayısı ve yükü": [
+     "settle"
+    ],
+    "Ana bina katsayısı": [
+     "kb"
+    ],
+    "Alan sınırı ve başlangıç dağılımı": [
+     "resources",
+     "training"
+    ],
+    "Roma eş zamanlı alan ve bina": [
+     "roman"
+    ],
+    "Galya tuzakçı ve sığınak": [
+     "gaul",
+     "kb"
+    ],
+    "Kutlama anı, tavanı ve bekleme süresi": [
+     "speed",
+     "party",
+     "kb"
+    ],
+    "Kahraman üretimi ve özellik puanları": [
+     "early",
+     "hero",
+     "xp"
+    ],
+    "Görev eşikleri ve ödül değişkenliği": [
+     "tasks"
+    ],
+    "Anında bitirme bedeli ve yönetim istisnaları": [
+     "finish"
+    ],
+    "NPC bedeli": [
+     "npc"
+    ],
+    "Altın üretim bonusu": [
+     "gold"
+    ],
+    "Temel tüccar hızı ve yükü": [
+     "tribes"
+    ],
+    "Pazar yeri, ticari merkez ve dönüş": [
+     "trade",
+     "kb"
+    ],
+    "Harita mesafesi": [
+     "distance"
+    ],
+    "Serbest tahıl bileşenleri": [
+     "crop"
+    ]
+   },
+   "PARTIAL": {
+    "Bonus birleşimi ve vaha": [
+     "oasis",
+     "gold",
+     "resources"
+    ],
+    "Büyük eğitim binası çarpanı": [
+     "great",
+     "great_barracks"
+    ],
+    "Eğitimde saniye yuvarlaması": [
+     "training",
+     "kirilloid"
+    ],
+    "9 ve 15 tarla dağılımları": [
+     "resources",
+     "settle"
+    ],
+    "KP gün içi tahakkuku": [
+     "cp"
+    ],
+    "Serbest tahıl istisnalarının uygulanması": [
+     "crop"
+    ]
+   },
+   "UNVERIFIED": {
+    "Seviye 0 alan üretimi": [
+     "resources"
+    ],
+    "Kutlama bedelleri": [
+     "party"
+    ],
+    "Görev ödülü miktarı ve alma anı": [
+     "tasks"
+    ],
+    "Kahraman TP eşikleri ve macera ödülleri": [
+     "xp",
+     "adventure"
+    ],
+    "Birim araştırma maliyeti, süresi ve koşulları": [
+     "smithy",
+     "training"
+    ],
+    "3× tüccar hız katsayısı": [
+     "trade",
+     "speed"
+    ]
+   },
+   "CONFLICTING": {
+    "İnşaat süresi yuvarlaması, yerel tahmin ve resmî tablo": [
+     "kb"
+    ]
+   }
+  }
+ }
+}
