@@ -1,5 +1,16 @@
 # v2.1.0 sürüm notları • 30 Aralık 2026
 
+## PR #1 inceleme düzeltmeleri
+
+- Acil durdurma ile sentetik işlem yazımı aynı kilit altında sıralanır. Yazımdan önce durdurulan işlem stok, kuyruk veya makbuzu değiştirmez.
+- Tarayıcı sonuç ekranı hem hedef köyü hem işlem kimliğini doğrular. Kanıt eksikse veya uyuşmazsa işlem `Belirsiz` olarak kaydedilir ve oturum durur.
+- İkinci Köy ve Dinamik Strateji, alınan her görev ödülünü kapsam ve görev kimliği başına bir `REWARD` adımı olarak aktarır. Koşullar, kaynak kazancı ve TP adımda saklanır.
+- Aynı POST isteğinin tekrarına karşı yerel rota, stok, kuyruk ve makbuz denetimi regresyona eklendi.
+
+Hedefli 112 test ve tam yerel regresyonda 544 test geçti. GitHub'da atlanan 19 özel OCR testi yerel örneklerle çalıştı ve geçti. Başarısız veya atlanan yerel test yok. Kullanıcı veritabanı ve mevcut Windows paketi SHA-256 özetleri eşleşti.
+
+## İlk v2.1.0 kaynak kabulü
+
 Robot Kontrol Merkezi çevrim dışı bellek ve yerel Chromium yürütücülerini kullanır. Gözlem, kullanıcı onayı ve yetkilendirilmiş yerel otomatik çalışma seçilebilir. Altın kullanımı varsayılan olarak kapalıdır.
 
 | Yetenek | Kapsam |

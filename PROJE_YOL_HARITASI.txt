@@ -1,6 +1,11 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.1.0 • PR #1 inceleme düzeltmeleri
+a66890f üzerindeki dört bulgu düzeltildi ve doğrulandı. Hedefli 112/112, tam yerel 544/544. GitHub'da atlanan 19 özel OCR testi yerelde geçti.
+Mevcut aşama v2.1.0 inceleme kapanışı. Sıradaki görev mevcut PR dalındaki commit'in GitHub'da doğrulanması.
+
+ÖNCEKİ KABUL
 v2.1.0 kaynak kabulü • 30 Aralık 2026
 v2.0.0 başlangıcı d84a38c ile doğrulandı. Ana dal ve origin/main aynı başlangıcı gösteriyor.
 Temiz çalışma ağacından v2.1.0-browser-control dalı açıldı.

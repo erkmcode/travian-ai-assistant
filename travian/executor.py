@@ -1,4 +1,5 @@
 """Yalnız sentetik durum doğrulaması. Hiçbir harici işlem yapmaz."""
+from threading import Lock
 from typing import Protocol
 
 
@@ -17,11 +18,13 @@ class Executor(Protocol):
 class MockExecutor:
     def __init__(self):
         self.stopped = False
+        self._start_lock = Lock()
         self.cancelled = set()
         self.checked = set()
 
     def stop(self):
-        self.stopped = True
+        with self._start_lock:
+            self.stopped = True
 
     def cancel(self, action_id):
         self.cancelled.add(action_id)
@@ -35,9 +38,10 @@ class MockExecutor:
         try:
             game.check(action,policy,plan,revision)
             self.verify(action,game.village(),game.time)
-            if self.stopped:
-                raise ValueError("Yürütücü durduruldu.")
-            return game.start(action,policy,plan,revision)
+            with self._start_lock:
+                if self.stopped:
+                    raise ValueError("Yürütücü durduruldu.")
+                return game.start(action,policy,plan,revision)
         except ValueError as exc:
             game.message = "İşlem başarısız • "+str(exc)
             raise Rejected(game.message) from exc

@@ -1,8 +1,14 @@
 """v2.1.0 çevrimdışı tarayıcı ve işlem kabulü."""
+from contextlib import closing
 from dataclasses import replace
 import os
+from pathlib import Path
+import re
+import sqlite3
+from tempfile import TemporaryDirectory
+from threading import Thread
 from unittest import TestCase, skipUnless
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from test_settlement import ready
 from travian.browser_control import BrowserError, Screen, UserIntervention
@@ -15,6 +21,7 @@ from travian.multi_village import Transfer
 from travian.robot import Controller, Mode, State
 from travian.settlement import optimize
 from travian.simulator import Simulator, sample_economy
+from travian.storage import RobotJournal
 
 
 class OperationTests(TestCase):
@@ -99,6 +106,99 @@ class BrowserControlTests(TestCase):
         robot.tick()
         self.assertEqual(robot.state, State.EMERGENCY_STOP)
         self.assertFalse(self.game.receipts)
+
+    def test_emergency_stop_after_verification_before_write(self):
+        robot = self.waiting()
+        before = self.game.evidence()
+        version = self.game.version
+        verify = self.web.verify
+
+        def stop_after_verification(*args):
+            result = verify(*args)
+            stopper = Thread(target=robot.request_stop, kwargs={"emergency": True})
+            stopper.start()
+            stopper.join(3)
+            self.assertFalse(stopper.is_alive())
+            return result
+
+        robot.approve(robot.action.action_id)
+        with patch.object(self.web, "verify", side_effect=stop_after_verification), \
+             patch.object(self.game, "start", wraps=self.game.start) as start:
+            robot.tick()
+            start.assert_not_called()
+        self.assertEqual(robot.state, State.EMERGENCY_STOP)
+        self.assertEqual((self.game.evidence(), self.game.version), (before, version))
+        self.assertFalse(self.game.receipts)
+
+    def test_browser_post_is_consumed_once_at_route_boundary(self):
+        robot = self.waiting()
+        before = self.game.evidence()
+        action = robot.action
+        serve = self.web.serve
+        start = self.game.start
+        replays = []
+
+        def write(*args):
+            # Durdurma, yazım bitene kadar aynı kilidi alamamalı.
+            acquired = self.web._start_lock.acquire(blocking=False)
+            if acquired:
+                self.web._start_lock.release()
+            self.assertFalse(acquired)
+            return start(*args)
+
+        def intercept(route):
+            serve(route)
+            if route.request.method == "POST":
+                first = (self.game.evidence(), self.game.receipts.copy(), self.game.version)
+                replay = Mock(request=route.request)
+                serve(replay)
+                replay.abort.assert_called_once_with()
+                replay.fulfill.assert_not_called()
+                self.assertEqual((self.game.evidence(), self.game.receipts, self.game.version), first)
+                replays.append(route.request.url)
+
+        robot.approve(action.action_id)
+        with patch.object(self.web, "serve", side_effect=intercept), \
+             patch.object(self.game, "start", side_effect=write) as commit:
+            robot.tick()
+            commit.assert_called_once()
+        self.assertEqual(replays, [ORIGIN + "build/" + action.action_id])
+        self.assertEqual(robot.state, State.WAITING_FOR_CONSTRUCTION, robot.reason)
+        receipt = self.game.receipts[action.action_id]
+        self.assertEqual(self.game.receipts, {action.action_id: receipt})
+        self.assertEqual(receipt["stock"], tuple(have-cost for have, cost in zip(before["stock"], action.cost)))
+        self.assertEqual(receipt["queue"], (action.position, action.kind, action.target, action.finish))
+
+    def test_unverified_receipt_is_persisted_as_uncertain(self):
+        with TemporaryDirectory() as directory:
+            journal_path = Path(directory) / "robot.db"
+            for field, value in (("data-identity", None), ("data-identity", "yanlış köy"),
+                                 ("data-action-id", None), ("data-action-id", "yanlış işlem")):
+                game = Simulator(sample_economy())
+                with self.subTest(field=field, value=value), closing(LocalExecutor(game)) as web:
+                    document = web.document
+
+                    def changed(fields, *, receipt=False):
+                        html = document(fields, receipt=receipt)
+                        if receipt:
+                            return re.sub(f' {field}="[^"]*"', f' {field}="{value}"' if value else "", html)
+                        return html
+
+                    robot = Controller(game, Mode.AUTONOMOUS_SIMULATION, executor=web,
+                                       journal=RobotJournal(journal_path))
+                    with patch.object(web, "document", side_effect=changed):
+                        robot.start()
+                        robot.tick()
+                    self.assertEqual(robot.state, State.ERROR, robot.reason)
+                    self.assertEqual(robot.last_fail.status, "Belirsiz")
+                    self.assertFalse(robot.completed)
+                    robot.replan()
+                    robot.tick()
+                    self.assertEqual(robot.state, State.ERROR)
+                    self.assertEqual(list(game.receipts), [robot.last_fail.action_id])
+                    with closing(sqlite3.connect(journal_path)) as db:
+                        self.assertEqual(db.execute("SELECT status FROM robot_actions WHERE action_id=?",
+                                                    (robot.last_fail.action_id,)).fetchone(), ("Belirsiz",))
 
     def test_existing_building_and_known_empty_slot(self):
         for target, kind in (((21, 6), OperationKind.BUILDING_UPGRADE),

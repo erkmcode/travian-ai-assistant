@@ -1,5 +1,14 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.1.0 • PR #1 inceleme düzeltmeleri
+
+- P1. Durdurma ve simülatör yazımı aynı kilidi kullanıyor. Son doğrulamadan sonra verilen acil durdurma kaynak, kuyruk ve makbuzu koruyor.
+- P2. Sonuç ekranında köy ve işlem kimliği zorunlu. Eksik veya yanlış kanıt `Belirsiz` kaydediliyor ve oturum otomatik yeniden planlama yapmadan duruyor.
+- P2. İkinci Köy ve Dinamik Strateji aynı ödül olayından bir `REWARD` adımı üretiyor. Kimlik, koşullar, kaynak ve TP korunuyor.
+- P3. Aynı Chromium POST isteği yerel rota işleyicisine yeniden verildiğinde stok, kuyruk ve makbuz ikinci kez değişmiyor.
+
+Hedefli koşu 112/112, tam yerel regresyon 544/544. İki koşuda da başarısız veya atlanan test yok. GitHub'da örneği bulunmayan 19 özel OCR testi yerel örneklerle geçti. Kullanıcı veritabanı ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0.
+
 ## v2.1.0 • 30 Aralık 2026
 
 Başlangıç `d84a38c` (v2.0.0). Kaynak sürümü v2.1.0, geliştirme dalı `v2.1.0-browser-control`.

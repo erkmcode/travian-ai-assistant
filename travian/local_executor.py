@@ -66,7 +66,9 @@ class LocalExecutor(MockExecutor):
     def document(self,fields,*,receipt=False):
         g = self.game
         v = g.village()
+        evidence = g.evidence()
         screen = Screen.RECEIPT if receipt else Screen.FIELDS if fields else Screen.VILLAGE
+        action_id = escape(evidence["action"] or "") if receipt else ""
         html = [f'<!doctype html><html lang="tr" data-screen="{screen}">',
                 '<meta charset="utf-8"><title>Yerel simülasyon</title>',
                 '<style>body{background:#17283c;color:white;font:17px system-ui;margin:2%}a{color:#69e3c3}td{padding:4px 14px}button{padding:6px}</style>',
@@ -76,8 +78,9 @@ class LocalExecutor(MockExecutor):
                 f'{escape(" / ".join(v.identity))}</p>',
                 f'<span id="revision" hidden>{g.version}</span>',
                 f'<p id="stock">{v.stock}</p><p>Kapasite {v.caps} • Saatlik {v.rates}</p>',
-                f'<p id="queue">{g.evidence()["queue"] or "Boş"}</p>',
-                f'<p id="result">{escape(g.message)}</p><table><tr><th>Konum</th><th>Bina</th><th>Seviye</th><th>Maliyet</th><th>Süre</th></tr>']
+                f'<p id="queue">{evidence["queue"] or "Boş"}</p>',
+                f'<p id="result" data-action-id="{action_id}">{escape(g.message)}</p>'
+                '<table><tr><th>Konum</th><th>Bina</th><th>Seviye</th><th>Maliyet</th><th>Süre</th></tr>']
         for s in sorted(v.sites,key=lambda x:x.position):
             if (s.kind in FIELDS)!=fields:
                 continue
@@ -115,12 +118,20 @@ class LocalExecutor(MockExecutor):
         route.fulfill(content_type="text/html; charset=utf-8",
                       body=self.document(fields,receipt=req.method=="POST"))
 
+    def receipt_element(self, action):
+        if self.control.screen() != Screen.RECEIPT:
+            raise BrowserError("Yerel işlem sonucu ekranı doğrulanamadı.")
+        self.control.identity(action.identity)
+        result = self.control.element("#result")
+        if result.get_attribute("data-action-id") != action.action_id:
+            raise BrowserError("Sonuç ekranındaki işlem kimliği eksik veya uyuşmuyor.")
+        return result
+
     def completed(self,action,game):
         if not super().completed(action,game) or not self.control or self.stopped:
             return False
         with self.control.interaction():
-            if self.control.screen() != Screen.RECEIPT:
-                return False
+            self.receipt_element(action)
             self.control.navigate(self.screen_for(action.kind))
             self.control.identity(action.identity)
             row = self.control.element(f"#slot{action.position}").locator("td").all_inner_texts()
@@ -160,7 +171,7 @@ class LocalExecutor(MockExecutor):
                     raise Rejected(str(exc)) from exc
                 if isinstance(self.result,Rejected):
                     raise self.result
-                if (not self.result or self.control.element("#result").inner_text()!=game.message
+                if (not self.result or self.receipt_element(a).inner_text()!=game.message
                         or self.control.element("#stock").inner_text()!=str(game.village().stock)
                         or self.control.element("#queue").inner_text()!=str(self.result["queue"])):
                     return None

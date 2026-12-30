@@ -326,7 +326,13 @@ def simulate(d, investments, party, quick, army_first, *, strategy=None, cancel=
                 continue
             stock = [x+y for x,y in zip(stock,reward)]
             earned.add(key)
-            gained += number(t["TP"])
+            points = number(t["TP"])
+            gained += points
+            conditions = tuple((t.get("koşul") or {}).items())
+            if "teslim" in t:
+                conditions += (("teslim", earliest),)
+            operation_steps.append(PlanStep(OperationKind.REWARD, tuple(ZERO), now, now, key,
+                                            conditions, (("resources", tuple(reward)), ("xp", points))))
             log("ödül", " / ".join(key), now, f"Tek ödül {reward}, {t['TP']} TP")
         if h:
             for level_no,before,after in advance_hero(h,xp+gained,new_points=d.get("yeni puanlar") and not strategy):
