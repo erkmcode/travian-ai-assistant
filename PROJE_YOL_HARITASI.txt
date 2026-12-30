@@ -1,6 +1,14 @@
 TRAVIAN AI ASİSTAN — 29 Aralık 2026
 
 GÜNCEL DURUM
+v2.5.0-A tamamlandı
+40d7615 üzerinden v2.5.0-experience-database dalı açıldı. SQLite, gözlem, karar ve yerel işlem akışı incelendi.
+B–G • Gözlem, karar, beklenti ve makbuz kayıtları; veri alanı, tekrar koruması ve uzlaştırma sözleşmesi eklendi.
+H • Robot Kontrol Merkezi'ne arka planda sorgulanan deneyim geçmişi eklendi.
+I • Son hedefli 16/16, tam yerel 578/578 ve ek kaynak 12/12. Geçici DB geçişi ve 1.000/10.000/100.000 kayıt ölçümleri tamamlandı.
+J • Yerel kabul ve sürüm kayıtları tamamlandı. DB ve Travian200.exe özetleri eşleşti. GitHub gönderimi kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
 v2.4.0-A tamamlandı
 f420538 üzerinden v2.4.0-multi-village-automation dalı açıldı. Hesap planı, köy rolleri ve yerel gözlem/işlem sınırları incelendi.
 B–G • Köy saatleri ve politikaları, dönüşümlü görev seçimi, Chromium kimlik kapısı, ortak hesap durumu ve makbuzla devam kaynakta hazır.

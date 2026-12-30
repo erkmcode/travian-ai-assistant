@@ -7,10 +7,13 @@ from tkinter import ttk
 from . import ui
 from .account_example import SIZES, example_scheduler
 from .dashboard import clock
+from .experience_recording import SessionExperiences
+from .storage import ExperienceStore
 
 
 class AccountAutomationControls:
     def __init__(self, panel, page):
+        self.panel = panel
         self.thread = self.scheduler = None
         self.commands = Queue()
         self.cancel = Event()
@@ -67,6 +70,12 @@ class AccountAutomationControls:
         try:
             scheduler = self.scheduler = example_scheduler(count, chromium=chromium)
             identities = tuple(scheduler.villages)
+            def strategy(identity):
+                role = scheduler.villages[identity].role
+                return role.name, role.goal
+
+            scheduler.experiences = SessionExperiences(ExperienceStore(self.panel.db),
+                                                       profile=strategy, goal="")
             self.publish(scheduler)
             while not self.cancel.is_set():
                 try:

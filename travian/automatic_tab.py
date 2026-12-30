@@ -4,8 +4,9 @@ from threading import Thread
 from tkinter import ttk
 
 from .action_example import example_session
+from .experience_recording import SessionExperiences
 from .operations import WorkMode
-from .storage import AutomaticJournal
+from .storage import AutomaticJournal, ExperienceStore
 
 
 class AutomaticControls:
@@ -48,6 +49,8 @@ class AutomaticControls:
 
     def worker(self):
         session = self.session
+        session.experiences = SessionExperiences(ExperienceStore(self.panel.db),
+                                                 profile="Yerel senaryo", goal="Yerel işlem kabulü")
         journal = AutomaticJournal(self.panel.db)
         processed = 0
         while True:
@@ -68,6 +71,9 @@ class AutomaticControls:
                 for entry in session.history[processed:]:
                     journal.record(entry)
                     processed += 1
+                if (command == "stop" and session.pending
+                        and session.pending.operation.action_id not in session.adapter.receipts):
+                    session.experiences.cancel(session.pending.operation.action_id)
             except Exception:
                 session.stop()
                 self.messages.put("Otomatik işlem • Günlük veya yerel oturum hatası. İşlem geçmişini inceleyin.")

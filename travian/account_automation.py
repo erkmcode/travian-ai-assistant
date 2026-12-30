@@ -8,6 +8,7 @@ from .automatic_actions import History, LocalOperationAdapter
 from .browser_control import BrowserError
 from .engine import number
 from .executor import Rejected
+from .experience import RecordingError
 from .multi_village import Role
 from .simulator import Permissions
 
@@ -47,6 +48,7 @@ class AccountScheduler:
         self.state, self.reason = "Hazır", ""
         self.recovery = None
         self.lock = Lock()
+        self.experiences = None
         initial = adapter.observe(villages[0].identity)
         self.account = initial.account
         if (self.account is None or initial.clocks.keys() != self.villages.keys()
@@ -100,13 +102,15 @@ class AccountScheduler:
         return max((self.finished[key] for key in candidate.dependencies), default=0)
 
     def _complete(self, v, choice, before, receipt, after):
+        entry = History(choice, "Tamamlandı", "Yerel köy, durum ve makbuz doğrulandı.", before, receipt)
+        if self.experiences:
+            self.experiences.finish(entry)
         self.finished[choice.operation.action_id] = receipt.finished.clock
         self.account = after.account
         v.candidates.remove(choice)
         v.latest, v.pending = after, None
         v.state, v.reason = ("Hazır" if v.candidates else "Tamamlandı"), ""
-        self.history.append(History(choice, "Tamamlandı", "Yerel köy, durum ve makbuz doğrulandı.",
-                                    before, receipt))
+        self.history.append(entry)
 
     def step(self):
         if not self.lock.acquire(blocking=False):
@@ -139,12 +143,16 @@ class AccountScheduler:
         before = expected = receipt = None
         attempted = False
         earliest = self._ready(choice)
+        alternatives = tuple(c for q in self.villages.values() if not q.blocked and not q.paused
+                             for c in q.candidates if set(c.dependencies) <= self.finished.keys())
         try:
             self.selector.select(v.identity)
             before = self._observe(v.identity)
             v.latest = before
             expected = self.adapter.prepare(op, before, earliest=earliest)
             self.selector.verify(v.identity)
+            if self.experiences:
+                self.experiences.begin(choice, before, expected, alternatives)
             attempted = True
             receipt = self.adapter.apply(op, observed_version=before.version, earliest=earliest,
                                          valid_until=before.observed + timedelta(seconds=self.max_age))
@@ -153,11 +161,16 @@ class AccountScheduler:
             if receipt.at(before.observed) != expected or not self.adapter.verify_result(
                     op, before, after, earliest=earliest):
                 raise ValueError("Köy, hesap durumu veya işlem makbuzu doğrulanamadı.")
+        except RecordingError:
+            self.stop()
+            raise
         except Exception as exc:
             if self.adapter.stopped:
                 self.stop()
                 if op.action_id not in self.adapter.receipts:
                     v.state, v.reason = "İptal edildi", "Yazımdan önce durduruldu."
+                    if self.experiences:
+                        self.experiences.finish(History(choice, v.state, v.reason, before), alternatives)
                     return
             reason = str(exc)
             uncertain = attempted and (not isinstance(exc, Rejected) or op.action_id in self.adapter.receipts)
@@ -166,9 +179,13 @@ class AccountScheduler:
                 self._hold(v, reason, data)
                 if uncertain:
                     self.history.append(History(choice, "Belirsiz", reason, before, receipt))
+                    if self.experiences:
+                        self.experiences.finish(self.history[-1], alternatives)
             else:
                 v.blocked, v.state, v.reason = True, "Bekliyor", reason
                 self.history.append(History(choice, "Reddedildi", reason, before))
+                if self.experiences:
+                    self.experiences.finish(self.history[-1], alternatives)
         else:
             self._complete(v, choice, before, receipt, after)
             if self.adapter.stopped:

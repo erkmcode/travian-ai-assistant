@@ -38,9 +38,9 @@ class PackageChecks(unittest.TestCase):
                     yield child.cget("text")
                 yield from labels(child)
 
-        self.assertEqual(__version__, "2.4.0")
-        self.assertIn("v2.4.0", self.root.title())
-        self.assertEqual(sum("v2.4.0" in value for value in labels(self.root)), 2)
+        self.assertEqual(__version__, "2.5.0")
+        self.assertIn("v2.5.0", self.root.title())
+        self.assertEqual(sum("v2.5.0" in value for value in labels(self.root)), 2)
 
     def test_main_menus(self):
         for button, (_, pages) in zip(self.panel.tabs, GROUPS, strict=True):

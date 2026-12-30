@@ -92,8 +92,12 @@ class ObservationJournal:
 
 
 class RobotJournal:
-    def __init__(self,path):
+    def __init__(self,path,*,experiences=False):
         self.path = path
+        self.experiences = None
+        if experiences:
+            from .experience_recording import RobotExperiences
+            self.experiences = RobotExperiences(ExperienceStore(path))
 
     def record(self,robot,event):
         stamp,elapsed,phase,state,reason,action_id = event
@@ -127,6 +131,8 @@ class RobotJournal:
                     (action_id,robot.id,a.plan_id,a.plan_version,_json(a),a.status,a.verification,a.failure,
                      _json(evidence)))
             db.execute("INSERT OR REPLACE INTO robot_days VALUES(?,?,?,?)",(robot.id,elapsed//86400,*g.usage))
+        if self.experiences:
+            self.experiences.record(robot,event)
 
 
 class AutomaticJournal:
@@ -157,6 +163,248 @@ class AutomaticJournal:
                        (self.session, entry.candidate.operation.action_id,
                         datetime.now(timezone.utc).isoformat(), entry.status, _json(entry.candidate),
                         _json(dict(before=before, receipt=receipt, detail=entry.detail))))
+
+
+class ExperienceStore:
+    """Sürümlü deneyim kaydı. Sorgular açıkça tek veri alanına bağlanır."""
+
+    def __init__(self, path):
+        self.path = path
+
+    @staticmethod
+    def _installed(db):
+        return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='experience_schema'").fetchone())
+
+    def _schema(self, db):
+        if self._installed(db):
+            if db.execute("SELECT version FROM experience_schema").fetchall() != [(1,)]:
+                raise ValueError("Deneyim şema sürümü desteklenmiyor.")
+            return
+        db.execute("CREATE TABLE experience_schema(version INTEGER NOT NULL)")
+        db.execute("INSERT INTO experience_schema VALUES(1)")
+        db.execute("""CREATE TABLE experiences(
+            id INTEGER PRIMARY KEY, domain TEXT NOT NULL CHECK(domain IN ('Sentetik','Gerçek')),
+            session TEXT NOT NULL, decision_id TEXT NOT NULL, action_id TEXT NOT NULL,
+            server TEXT NOT NULL, player TEXT NOT NULL, village TEXT NOT NULL,
+            tribe TEXT, speed INTEGER, profile TEXT NOT NULL, goal TEXT NOT NULL, kind TEXT NOT NULL,
+            decided TEXT NOT NULL, observed TEXT NOT NULL, source TEXT NOT NULL,
+            confidence TEXT NOT NULL, observation_id TEXT NOT NULL, observation TEXT NOT NULL,
+            reason TEXT NOT NULL, alternatives TEXT NOT NULL, operation TEXT NOT NULL,
+            expected TEXT NOT NULL, execution_observed TEXT, execution_observation_id TEXT,
+            execution_observation TEXT, expected_proof TEXT, outcome TEXT NOT NULL
+                CHECK(outcome IN ('Başarılı','Başarısız','İptal edildi','Belirsiz','Uygulanmadı')),
+            guard INTEGER NOT NULL DEFAULT 0, result TEXT, detail TEXT, finished TEXT,
+            UNIQUE(domain,session,decision_id))""")
+        db.execute("""CREATE UNIQUE INDEX experience_action_guard ON experiences(domain,session,action_id)
+                      WHERE guard=1""")
+        db.execute("""CREATE UNIQUE INDEX experience_approved_action_guard ON experiences(server,player,action_id)
+                      WHERE domain='Gerçek' AND guard=1""")
+        db.execute("""CREATE TABLE experience_verified_receipts(
+            experience_id INTEGER PRIMARY KEY REFERENCES experiences(id),
+            proof TEXT NOT NULL, observed_result TEXT, verified_at TEXT NOT NULL)""")
+        for field in ("", "village", "tribe", "profile", "kind", "outcome", "server,player"):
+            label = field.replace(",", "_") or "date"
+            columns = field + "," if field else ""
+            db.execute(f"CREATE INDEX experience_by_{label} ON experiences(domain,{columns}decided DESC,id DESC)")
+
+    @staticmethod
+    def _proof(item, proof):
+        from .experience import Proof, plain
+        if (not isinstance(proof, Proof) or tuple(proof.identity) != item.observation.identity
+                or proof.action_id != item.action_id):
+            raise ValueError("Makbuzun köyü veya işlem kimliği deneyimle uyuşmuyor.")
+        return _json(plain(proof.evidence))
+
+    @staticmethod
+    def _identity(item):
+        return item.domain.value, item.session, item.decision_id
+
+    def _insert(self, db, item):
+        from .experience import Domain, Outcome, plain, stamp
+        o = item.observation
+        if ((item.domain is Domain.SYNTHETIC and o.identity[0] != "Sentetik"
+             and o.origin.value == "Yerel simülatör")
+                or (item.domain is Domain.APPROVED and o.identity[0] == "Sentetik")):
+            raise ValueError("Deneyim köyü ve veri alanı uyuşmuyor.")
+        operation = _json(plain(item.operation))
+        if (item.operation.get("action_id") != item.action_id
+                or tuple(item.operation.get("identity", ())) != o.identity
+                or item.operation.get("kind") != item.kind.value):
+            raise ValueError("Deneyim ve işlem planı uyuşmuyor.")
+        cursor = db.execute("""INSERT INTO experiences
+            (domain,session,decision_id,action_id,server,player,village,tribe,speed,profile,goal,kind,
+             decided,observed,source,confidence,observation_id,observation,reason,alternatives,operation,expected,outcome)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(domain,session,decision_id) DO NOTHING""",
+            (*self._identity(item), item.action_id, *o.identity, item.tribe, item.speed, item.profile,
+             item.goal, item.kind.value, stamp(item.decided), stamp(o.observed), o.origin.value,
+             o.origin.confidence, item.observation_id, _json(dict(fields=o.fields, missing=o.missing)),
+             item.reason, _json(plain(item.alternatives)), operation, _json(plain(item.expected)),
+             Outcome.UNAPPLIED.value))
+        if cursor.rowcount:
+            return cursor.lastrowid
+        row = db.execute("""SELECT id,action_id,operation FROM experiences
+                            WHERE domain=? AND session=? AND decision_id=?""", self._identity(item)).fetchone()
+        if row[1:] != (item.action_id, operation):
+            raise ValueError("Deneyim kimliği çelişkili.")
+        return row[0]
+
+    def record_many(self, items):
+        """Bir grup uygulanmamış kararı tek işlemde saklar."""
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._schema(db)
+            return tuple(self._insert(db, item) for item in items)
+
+    def record(self, item):
+        return self.record_many((item,))[0]
+
+    def start(self, item, expected=None):
+        """Yazım izninden önce kalıcı belirsizlik kaydı açar."""
+        from .experience import Outcome, stamp
+        expected_json = self._proof(item, expected) if expected is not None else None
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._schema(db)
+            key = self._insert(db, item)
+            try:
+                updated = db.execute("""UPDATE experiences SET outcome=?,guard=1,expected_proof=?,
+                    execution_observed=?,execution_observation_id=?,execution_observation=?
+                    WHERE id=? AND outcome=? AND guard=0""",
+                    (Outcome.UNCERTAIN.value, expected_json, stamp(item.observation.observed),
+                     item.observation_id, _json(dict(fields=item.observation.fields, missing=item.observation.missing)),
+                     key, Outcome.UNAPPLIED.value)).rowcount
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("İşlem kimliği zaten yazım için kullanıldı.") from exc
+            if updated != 1:
+                raise ValueError("Deneyim daha önce başlatıldı veya kapatıldı.")
+        return key
+
+    def finish(self, item, outcome, *, proof=None, detail="", observed_result=None):
+        from datetime import datetime, timezone
+        from .experience import Outcome, plain, stamp
+        if not isinstance(outcome, Outcome):
+            raise ValueError("Deneyim sonucu geçersiz.")
+        if outcome is Outcome.SUCCESS:
+            key = self.record_receipt(item, proof, observed_result=observed_result)
+            self.reconcile(item.domain, key, detail=detail)
+            return
+        payload = self._proof(item, proof) if proof else None
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._schema(db)
+            key = self._insert(db, item)
+            self._finish(db, key, outcome, payload, detail, plain(observed_result), stamp(datetime.now(timezone.utc)))
+
+    def record_receipt(self, item, proof, *, observed_result=None):
+        """Yürütücü bağımsız sonuç denetimini geçtikten sonra makbuzu saklar."""
+        from datetime import datetime, timezone
+        from .experience import Outcome, plain, stamp
+        payload = self._proof(item, proof)
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            self._schema(db)
+            key = self._insert(db, item)
+            status, guard, expected = db.execute("SELECT outcome,guard,expected_proof FROM experiences WHERE id=?",
+                                                 (key,)).fetchone()
+            if not guard or status not in (Outcome.UNCERTAIN, Outcome.SUCCESS) or expected != payload:
+                raise ValueError("Başlatılan işlemle eşleşen doğrulanmış makbuz gerekli.")
+            db.execute("""INSERT INTO experience_verified_receipts VALUES(?,?,?,?)
+                          ON CONFLICT(experience_id) DO NOTHING""",
+                       (key, payload, _json(plain(observed_result)), stamp(datetime.now(timezone.utc))))
+        return key
+
+    @staticmethod
+    def _finish(db, key, outcome, payload, detail, result, now):
+        from .experience import Outcome
+        current, guard, expected, previous = db.execute(
+            "SELECT outcome,guard,expected_proof,result FROM experiences WHERE id=?", (key,)).fetchone()
+        if current not in (Outcome.UNAPPLIED, Outcome.UNCERTAIN):
+            if current != outcome or (outcome is Outcome.SUCCESS and
+                                      json.loads(previous)["proof"] != json.loads(payload or "null")):
+                raise ValueError("Kapanmış deneyimin sonucu değiştirilemez.")
+            return
+        if outcome is Outcome.SUCCESS and (not guard or expected is None or payload != expected):
+            raise ValueError("Beklenen ve gerçekleşen makbuz eşleşmeden başarı kaydedilemez.")
+        if outcome is Outcome.UNAPPLIED:
+            if guard:
+                raise ValueError("Başlatılan deneyim uygulanmamış olarak kapatılamaz.")
+            return
+        db.execute("""UPDATE experiences SET outcome=?,guard=?,result=?,detail=?,finished=? WHERE id=?""",
+                   (outcome.value, guard, _json(dict(proof=json.loads(payload) if payload else None,
+                                                    observed=result)), detail, now, key))
+
+    def reconcile(self, domain, row_id, *, detail="Yerel makbuz uzlaştırıldı."):
+        """Yalnız daha önce doğrulanıp saklanan makbuzu kullanır; yürütücü çağırmaz."""
+        from datetime import datetime, timezone
+        from .experience import Domain, Outcome, stamp
+        if not isinstance(domain, Domain):
+            raise ValueError("Deneyim veri alanı gerekli.")
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if not self._installed(db):
+                raise ValueError("Uzlaştırılacak deneyim bulunamadı.")
+            row = db.execute("""SELECT r.proof,r.observed_result FROM experiences e
+                                JOIN experience_verified_receipts r ON r.experience_id=e.id
+                                WHERE e.domain=? AND e.id=?""", (domain.value, row_id)).fetchone()
+            if row is None:
+                raise ValueError("Doğrulanmış yerel makbuz yok. İşlem belirsiz kaldı.")
+            self._finish(db, row_id, Outcome.SUCCESS, row[0], detail, json.loads(row[1]),
+                         stamp(datetime.now(timezone.utc)))
+
+    @staticmethod
+    def _filter(filters):
+        from .experience import stamp
+        terms, values = ["domain=?"], [filters.domain.value]
+        if filters.account is not None:
+            terms += ["server=?", "player=?"]
+            values.extend(filters.account)
+        for column in ("village", "tribe", "profile", "kind", "outcome"):
+            value = getattr(filters, column)
+            if value is not None:
+                terms.append(f"{column}=?")
+                values.append(str(value))
+        for op, time in ((">=", filters.since), ("<", filters.until)):
+            if time is not None:
+                terms.append(f"decided{op}?")
+                values.append(stamp(time))
+        return " AND ".join(terms), values
+
+    def query(self, filters, *, limit=50, offset=0):
+        if not 1 <= limit <= 200 or offset < 0:
+            raise ValueError("Deneyim sayfası sınır dışında.")
+        where, values = self._filter(filters)
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return (), {}
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            rows = db.execute(f"""SELECT id,server,player,village,tribe,speed,profile,goal,kind,decided,source,
+                                  confidence,outcome,reason FROM experiences WHERE {where}
+                                  ORDER BY decided DESC,id DESC LIMIT ? OFFSET ?""",
+                              (*values, limit, offset)).fetchall()
+            counts = db.execute(f"SELECT outcome,COUNT(*) FROM experiences WHERE {where} GROUP BY outcome",
+                                values).fetchall()
+        return tuple(map(dict, rows)), dict(counts)
+
+    def detail(self, domain, row_id):
+        from .experience import Domain
+        if not isinstance(domain, Domain):
+            raise ValueError("Deneyim veri alanı gerekli.")
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return None
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM experiences WHERE domain=? AND id=?", (domain.value, row_id)).fetchone()
+        if row:
+            detail = dict(row)
+            for key in ("observation","execution_observation","alternatives","operation","expected",
+                        "expected_proof","result"):
+                if detail[key] is not None:
+                    detail[key] = json.loads(detail[key])
+            return detail
+        return None
 
 
 def building_example():

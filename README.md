@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.4.0
+## Kaynak sürümü v2.5.0
+
+Robot Kontrol Merkezi’ndeki **Deneyim geçmişi** ile yerel kararları, sonuç sayılarını ve makbuz ayrıntılarını inceleyin. Veri alanı, köy, halk, strateji, işlem türü, sonuç ve UTC tarih aralığına göre süzün. **Kayıtlı makbuzla uzlaştır** bir belirsiz kaydın doğrulanmış yerel makbuzunu arar. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)
+
+## v2.4.0 çoklu köy otomasyonu
 
 Robot Kontrol Merkezi’nde **Sentetik hesap zamanlayıcısı** ile 1, 2, 5 veya 10 köy seçip **Başlat** düğmesine basın. Bir köyü duraklatırken diğer köyler işlemeye devam eder. **Chromium köy doğrulaması** seçilirse hedef köy çevrim dışı tarayıcıda da doğrulanır. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)
 

@@ -12,6 +12,7 @@ from .local_executor import LocalExecutor
 from .observation_tab import ObservationControls
 from .automatic_tab import AutomaticControls
 from .account_automation_tab import AccountAutomationControls
+from .experience_tab import ExperienceControls
 from .catalog import KNOW
 from .dashboard import clock
 from .army_tab import TITLES
@@ -144,6 +145,7 @@ class RobotTab:
         self.observation = ObservationControls(panel,page)
         self.automatic = AutomaticControls(panel,page)
         self.account_automation = AccountAutomationControls(panel,page)
+        self.experience = ExperienceControls(panel,page)
         self.progress = ttk.Progressbar(page)
         self.progress.pack(fill="x", pady=4)
         self.totals = panel.label(page, "İşlem geçmişi • Oturum bekleniyor", 10, ui.GREEN, True)
@@ -253,7 +255,7 @@ class RobotTab:
                 doctrine=self.panel.army.doctrine.get() if p.training else None
                 self.robot = Controller(game,Mode(self.mode.get()),p,list(WEIGHTS)[self.profile.current()],
                                         LocalExecutor(game,False) if self.web.get() else None,
-                                        RobotJournal(self.panel.db),target,strategy,economic,doctrine)
+                                        RobotJournal(self.panel.db,experiences=True),target,strategy,economic,doctrine)
                 self.messages = Queue()
                 self.commands = Queue()
                 self.approval = None
@@ -316,6 +318,7 @@ class RobotTab:
         self.observation.poll()
         self.automatic.poll()
         self.account_automation.poll()
+        self.experience.poll()
         while not self.messages.empty():
             text,self.approval,stats = self.messages.get_nowait()
             if stats:
@@ -335,6 +338,7 @@ class RobotTab:
         self.observation.command("stop")
         self.automatic.command("stop")
         self.account_automation.command("stop")
+        self.experience.close()
         self.quit.set()
         self.cancel_poll()
         if self.robot:

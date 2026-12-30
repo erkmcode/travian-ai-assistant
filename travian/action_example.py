@@ -67,7 +67,7 @@ def example_villages():
                    queue=(), capital=False, free_crop=100,
                    sites={1: ("orman", 3), 21: ("merkez", 4), 22: ("kışla", 3),
                           23: ("köşk", 10), 24: ("akademi", 1), 25: ("elçilik", 0), 26: ("belediye", 1)},
-                   tribe="Galya", troops={"gauls-2": 0, "gauls-10": 0}, research={"gauls-2": 0},
+                   tribe="Galya", speed=3, troops={"gauls-2": 0, "gauls-10": 0}, research={"gauls-2": 0},
                    hero={"state": "Hayatta", "points": 4, "production": 0, "xp": 10},
                    tasks={("köy", "ilk-görev"): {"status": "tamamlandı", "resources": (20,)*4, "xp": 5}},
                    merchants=2, merchants_busy=0, merchant_capacity=200,

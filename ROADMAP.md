@@ -1,5 +1,9 @@
 # Geliştirme yol haritası
 
+## v2.5.0 • Deneyim veritabanı
+
+Gözlem, karar, işlem ve sonuç kanıtı için sürümlü kalıcı kayıt, veri alanı ayrımı, filtreli sorgu ve güvenli makbuz uzlaştırması eklendi. Geçmişi analiz eden veya stratejiyi otomatik değiştiren motor açık. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)
+
 ## v2.4.0 • Yerel çoklu köy zamanlayıcısı
 
 Sentetik hesapta köy bazlı saat ve kaynaklar, dönüşümlü işlem dağıtımı, Chromium kimlik kapısı ve doğrulanmış makbuzla kontrollü devam eklendi. Canlı bağlantı ve saha doğrulaması açık. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)

@@ -1,5 +1,11 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.5.0 • Deneyim veritabanı
+
+Başlangıç `40d7615`, dal `v2.5.0-experience-database`. Yerel robot, otomatik işlem ve çoklu köy akışları ortak deneyim şemasına bağlandı. Gözlem, karar, beklenti ve doğrulanmış makbuz ayrı alanlarda saklanıyor.
+Sentetik ve onaylı gerçek kayıt alanları, arka plan sorguları ve kayıtlı makbuzla yeniden başlatma uzlaştırması hazır. Canlı bağlantı, geçmiş günlüklerin otomatik aktarımı ve adaptif strateji açık. [Sürüm notları](RELEASE_NOTES_v250.md)
+Son hedefli 16/16, tam yerel 578/578 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. 100.000 sentetik kayıt 5,681 sn; filtreli sorgu ortancası 82,969 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
 ## v2.4.0 • Çoklu köy otomasyonu
 
 Başlangıç `f420538`, dal `v2.4.0-multi-village-automation`. Mevcut hesap stratejisi, yerel gözlem ve sentetik işlem adaptörü korundu.

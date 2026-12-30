@@ -79,6 +79,7 @@ class Controller:
         self.doctrine = doctrine
         self.custom_target = None
         self.options = []
+        self.experience_plan = ("", ())
         if strategy:
             from .dynamic import priorities
             self.weights = priorities(*strategy[:2])
@@ -289,6 +290,7 @@ class Controller:
             kind = Kind.RESOURCE_FIELD_LEVEL if site.kind in FIELDS else Kind.BUILDING_LEVEL
             goal = replace(e.goal,kind=kind,building=site.kind,position=pos,current=site.level,target=level)
             actions = plan(e.village,goal).plans["En hızlı"].actions
+            self.experience_plan = ("Konum hedefi için en hızlı doğrulanmış plan", ())
         elif self.strategy:
             from .dynamic import robot_options
             if self.custom_target:
@@ -300,6 +302,8 @@ class Controller:
             self.decision_time = g.time
             self.options = robot_options(e,state,p,p.runtime-g.time,self.weights,g.trained,self.custom_target,doctrine=self.doctrine,training_roster=g.training_roster)
             actions = [opt.action for opt in self.options]
+            if self.options:
+                self.experience_plan = (self.options[0].reason, tuple(self.options[1:4]))
         else:
             if self.economic:
                 objective,weights,demand=self.economic
@@ -309,6 +313,9 @@ class Controller:
             report = search(e,Budget(depth=2 if self.economic else 1,seconds=10),
                             cancel=self.stop_signal,allow=p.allows)
             actions = report.plans["Öneri"].actions
+            self.experience_plan = ("Ekonomik aramanın önerdiği plan",
+                                    tuple(plan.actions[0] for name, plan in report.plans.items()
+                                          if name != "Öneri" and plan.actions))
         if self.stop_signal.is_set():
             return self.stop()
         self.transition(Phase.SELECT_ACTION)

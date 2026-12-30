@@ -8,6 +8,7 @@ from . import multi_village
 from .catalog import BY_ID, KNOW, RULES
 from .engine import number, vector
 from .executor import MockExecutor, Rejected
+from .experience import RecordingError
 from .goals import Site
 from .observation import Observation, Origin
 from .operations import Operation, OperationKind as Kind, WorkMode, from_action
@@ -410,6 +411,7 @@ class AutomaticSession:
         self.pending = None
         self.approved = None
         self.lock = Lock()
+        self.experiences = None
 
     def pause(self):
         if self.state in ("Hazır", "Çalışıyor", "Onay bekleniyor"):
@@ -457,6 +459,7 @@ class AutomaticSession:
             return
         self.pending = choice
         op = choice.operation
+        alternatives = tuple(c for c in remaining if self.verified.issuperset(c.dependencies))
         before = receipt = None
         attempted = False
         try:
@@ -465,13 +468,19 @@ class AutomaticSession:
                 raise Rejected("Gözlem eski veya geleceğe ait.")
             expected = self.adapter.prepare(op, before)
             if self.mode is WorkMode.OBSERVE:
+                if self.experiences:
+                    self.experiences.propose(choice, before, alternatives)
                 self.state = "Öneri hazır"
                 return
             if self.mode is WorkMode.APPROVAL and self.approved != op.action_id:
+                if self.experiences:
+                    self.experiences.propose(choice, before, alternatives)
                 self.state = "Onay bekleniyor"
                 return
             self.approved = None
             self.state = "Çalışıyor"
+            if self.experiences:
+                self.experiences.begin(choice, before, expected, alternatives)
             attempted = True
             receipt = self.adapter.apply(op, observed_version=before.version,
                                          valid_until=before.observed + timedelta(seconds=self.max_age))
@@ -479,6 +488,9 @@ class AutomaticSession:
             # Yeniden gözlenen zaman makbuzdaki simülasyon durumundan bağımsızdır.
             if receipt.at(before.observed) != expected or not self.adapter.verify_result(op, before, after):
                 raise ValueError("Köy, stok, kuyruk veya makbuz doğrulanamadı.")
+        except RecordingError:
+            self.stop()
+            raise
         except Rejected as exc:
             if self.adapter.stopped and op.action_id not in self.adapter.receipts:
                 self.stop()
@@ -495,6 +507,8 @@ class AutomaticSession:
             self.verified.add(op.action_id)
             self.history.append(History(choice, "Tamamlandı", "Yerel makbuz ve köy durumu doğrulandı.", before, receipt))
             self.pending = None
+        if self.experiences:
+            self.experiences.finish(self.history[-1], alternatives)
         if self.state in ("Reddedildi", "Belirsiz"):
             self.adapter.stop()
         elif self.adapter.stopped and self.state == "Çalışıyor":

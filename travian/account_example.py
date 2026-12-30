@@ -60,7 +60,8 @@ def example_scheduler(count, *, chromium=False):
         state = account_plan.validate_village(model)
         villages[identity] = dict(stock=village.stock, caps=village.caps, queue=(), capital=village.capital,
                                   sites={s.position: (s.kind, s.level) for s in village.sites},
-                                  kp=int(economy.cp), tribe=village.tribe, free_crop=int(state.rates["free"]),
+                                  kp=int(economy.cp), tribe=village.tribe, speed=village.world,
+                                  free_crop=int(state.rates["free"]),
                                   troops={"gauls-1": 0}, research={"gauls-1": 1},
                                   merchants=2, merchants_busy=0, merchant_capacity=100,
                                   tasks={("hesap", "sentetik-ilk-görev"):
