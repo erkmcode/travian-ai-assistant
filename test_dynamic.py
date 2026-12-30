@@ -83,6 +83,8 @@ class Decisions(TestCase):
             dy.simulate(d)
 
     def test_earned_reward_and_hero(self):
+        from travian.operations import OperationKind, from_steps
+
         d = demo()
         d["görevler"] *= 2
         r = dy.simulate(d,dy.GROWTH,6)
@@ -90,9 +92,17 @@ class Decisions(TestCase):
         names = [s[0] for s in r["steps"]]
         self.assertEqual(names.count("köy / alan"),1)
         self.assertEqual(names.count("Kahraman → 2"),1)
+        task = d["görevler"][0]
+        operations = from_steps(r["operation_steps"], identity=("Sentetik", "Deneme", "Köy"),
+                                plan_id="dinamik", reserve=(0,)*4)
+        reward, = (op for op in operations if op.kind == OperationKind.REWARD)
+        self.assertEqual(reward.target, ("köy", "alan"))
+        self.assertEqual(dict(reward.requires), task["koşul"])
+        self.assertEqual(dict(reward.expected), {"resources": tuple(task["kaynak"]), "xp": task["TP"]})
         d["görevler"][0]["durum"] = "alındı"
         r = dy.simulate(d,dy.GROWTH,6)
         self.assertFalse(any(s[0]=="köy / alan" for s in r["steps"]))
+        self.assertFalse(any(s.kind == OperationKind.REWARD for s in r["operation_steps"]))
 
     def test_settle_once_and_respect_balance(self):
         d = demo()

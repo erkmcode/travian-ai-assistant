@@ -1,6 +1,16 @@
 # Travian AI Assistant
 
-## Kaynak ve Windows x64 sürümü v2.0.0
+## Kaynak sürümü v2.1.0
+
+`BASLAT.bat` ile açın. Robot Kontrol Merkezi’nde **Yerel Chromium (Playwright)** seçeneği, uygulamanın oluşturduğu çevrim dışı test sekmesini kullanır. **Manuel** ve **Danışman** gözlem modudur. **Onay gerekli** seçeneğinde bekleyen işlem ekrandan onaylanır. **Otonom yerel simülasyon** seçeneğiyle işlemler, seçilen yerel yürütücüde ve oturum sınırları içinde uygulanır.
+
+Tarayıcıda hammadde alanı, mevcut bina ve türü önceden tanımlanmış boş bina konumu için tek seviye işlemi desteklenir. Çalışma modu ve bağlantı durumu, bekleyen ve aktif işlem ile son sonuç Robot Kontrol Merkezi’nde görünür. Güvenlik doğrulaması, sekme müdahalesi veya bağlantı kesintisinde yerel oturumu inceleyin. İşlem kanıtı eksikse geçmişi kontrol edip yeni bir oturum açın.
+
+Ekonomi, askerî strateji, ikinci köy, çoklu köy ve dinamik strateji çıktıları için ortak işlem tanımı `travian.operations` modülündedir. Kaynak, rezerv, süre, koşullar, altın ve beklenen sonuç ayrı alanlardır. Canlı erişim için proje kapsamı, işletmeci izni ve teknik değerlendirme gereklidir. [Sürüm notları](RELEASE_NOTES_v210.md)
+
+Mevcut Windows x64 dağıtımı `dist/Travian200/Travian200.exe`, v2.0.0 sürümüdür.
+
+## v2.0.0 özellikleri
 
 **v2.0.0** için kaynak klasöründeki `BASLAT.bat` dosyasını çalıştırın. Yerel görüntülerde kaynağı, köy kimliğini ve özgün gözlem zamanını doğrulayın. Stok ve net üretimi aynı anda gözlemleyin. Eksik yerleşim uyarısında kaynak çubuğu ve köy listesi görünür şekilde tam pencereyi yeniden alın. Onaydan önce seçili köyü, koordinatları ve sayaçları kontrol edin.
 

@@ -34,11 +34,13 @@ def summary(r):
         queue_text = f"{name} #{pos} → {target} • Bitiş {clock(end)}"
     wait = max(0,r.wait_until-g.time) if r.state==State.WAITING_FOR_RESOURCES else 0
     lines = [f"{r.mode.value} • {r.state.value} • {r.phase.value} • {r.reason}",
+             f"{r.work_mode.value} • {getattr(r.executor, 'connection', 'Çevrim dışı bellek')}",
              f"{' / '.join(v.identity)} • {TITLES[list(WEIGHTS).index(r.profile)]} • Veri {'geçerli' if r.valid else 'doğrulanmadı'} • Sürüm {g.version}",
              f"Çalışma {clock(g.time)} / {clock(r.policy.runtime)} • Gün {g.time//86400+1} • Bugün {g.usage[0]} işlem • {g.usage[1]} altın • Toplam {g.state.gold} altın",
              f"Stok {v.stock} • Saatlik {v.rates} • Kapasite {v.caps} • Rezerv {r.policy.reserve}",
-             "Önerilen işlem • "+describe(a),
-             "Mevcut işlem • "+describe(g.active),
+             "Bekleyen işlem • "+describe(a if a and (not g.active or a.action_id != g.active.action_id)
+                                           and a.status == "Planlandı" else None),
+             "Aktif işlem • "+describe(g.active),
              f"Kuyruk • {queue_text} • Kaynak bekleme {clock(wait)}",
              "Son başarılı • "+describe(r.last_ok),
              "Son başarısız • "+describe(r.last_fail)+(f" • {r.last_fail.failure}" if r.last_fail else ""),
@@ -297,6 +299,8 @@ class RobotTab:
         finally:
             if isinstance(r.executor,LocalExecutor):
                 r.executor.close()
+                if r.state in IDLE:
+                    self.messages.put((summary(r),None,None))
 
     def poll(self):
         while not self.messages.empty():
@@ -307,7 +311,7 @@ class RobotTab:
                 self.totals.configure(text=totals)
                 ui.fill_table(self.history, rows)
                 self.history.yview_moveto(1)
-            self.note.configure(text=text.splitlines()[0])
+            self.note.configure(text="\n".join(text.splitlines()[:2]))
             self.text.configure(state="normal")
             self.text.delete("1.0","end")
             self.text.insert("end",text)

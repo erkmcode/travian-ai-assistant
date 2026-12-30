@@ -1,4 +1,6 @@
 """Yalnız sentetik durum doğrulaması. Hiçbir harici işlem yapmaz."""
+from contextlib import contextmanager
+from threading import Event, Lock
 from typing import Protocol
 
 
@@ -7,21 +9,39 @@ class Rejected(ValueError):
 
 
 class Executor(Protocol):
+    stop_signal: Event
+    emergency: bool
+
     def execute(self, action, game, policy, plan, revision): ...
     def completed(self, action, game): ...
-    def stop(self): ...
+    def stop(self, emergency=False): ...
     def cancel(self, action_id): ...
     def verify(self, action, village, elapsed): ...
 
 
 class MockExecutor:
     def __init__(self):
-        self.stopped = False
+        self.stop_signal = Event()
+        self.emergency = False
+        self._start_lock = Lock()
         self.cancelled = set()
         self.checked = set()
 
-    def stop(self):
-        self.stopped = True
+    @property
+    def stopped(self):
+        return self.stop_signal.is_set()
+
+    def stop(self, emergency=False):
+        with self._start_lock:
+            self.emergency |= emergency
+            self.stop_signal.set()
+
+    @contextmanager
+    def _commit_start(self):
+        with self._start_lock:
+            if self.stopped:
+                raise ValueError("Yürütücü durduruldu.")
+            yield
 
     def cancel(self, action_id):
         self.cancelled.add(action_id)
@@ -37,7 +57,7 @@ class MockExecutor:
             self.verify(action,game.village(),game.time)
             if self.stopped:
                 raise ValueError("Yürütücü durduruldu.")
-            return game.start(action,policy,plan,revision)
+            return game.start(action,policy,plan,revision,commit_guard=self._commit_start)
         except ValueError as exc:
             game.message = "İşlem başarısız • "+str(exc)
             raise Rejected(game.message) from exc

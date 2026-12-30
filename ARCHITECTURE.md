@@ -1,5 +1,13 @@
 # Uygulama mimarisi • v0.9.0
 
+## v2.1.0 • Yerel tarayıcı denetimi
+
+`browser_control.LocalBrowser`, `collector.open_local` ile açılan çevrim dışı Chromium bağlamının tek sayfasını denetler. Sayfa türü URL ve DOM işaretiyle, köy kimliği üç ayrı kimlik bileşeniyle, öğeler görünür ve tekil DOM eşleşmesiyle doğrulanır. Gerekirse öğe görüntüsü kontrollü referans PNG ile eşleştirilebilir. Sekme, diyalog, beklenmeyen yönlenme ve güvenlik doğrulaması işlem akışını durdurur.
+
+`operations.Operation` stratejiden bağımsız bir öneri taşır. `from_action` ekonomi, bina ve hesap planı adımlarını, `from_order` askerî sıraları, `from_transfer` çoklu köy gönderimlerini, `from_steps` ikinci köy ve dinamik strateji adımlarını aktarır. Yerleşim çıktısı kuruluş koordinatı veya hedef karonun uygunluğu için kanıt taşımaz.
+
+`Controller` onay ve mod denetimini, `Simulator` maliyet, gözlem sürümü, rezerv ve tekrar sınırlarını uygular. `LocalExecutor` bu sözleşmeyi sabit yerel HTML rotalarına bağlar. Tek kullanımlık gönderim yerel formdan döner. Başarı için DOM ve sentetik durum birlikte denetlenir. `storage.RobotJournal` önceki ve sonraki durumları mevcut kanıt alanına yazar.
+
 RobotTab komut kuyruğuyla tek işçi çalıştırır. Tkinter yalnız metin özetlerini yeniler. Controller.tick eşzamanlı ikinci adıma izin vermez. Simulator, Economy.State ile stok, üretim ve tek inşaat kuyruğunu saklar. VillageState gözlemi doğrulanmadan planlama yapılmaz. economic_search.search aday süzme için isteğe bağlı allow işlevini destekler. Konum hedefi building_planner.plan üzerinden hesaplanır.
 
 MockExecutor ve LocalExecutor aynı sentetik yürütme sözleşmesini kullanır. LocalExecutor collector.open_local ile çevrimdışı yönlendirmeyi paylaşır. UI ve günlük katmanı dışında bir veritabanı bağlantısı açılmaz. storage.RobotJournal her geçişte oturum, olay, varsa işlem ve gün sınırlarını tek SQLite işlemi içinde günceller. Simülatör belleği ve SQLite ayrı kaynaklar olduğundan kayıt kesintisi sonrasında işlem kendiliğinden tekrarlanmaz.

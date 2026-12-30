@@ -89,6 +89,7 @@ class SettlementTests(TestCase):
 
     def test_reward_and_inventory_once(self):
         from copy import deepcopy
+        from travian.operations import OperationKind
         d = ready()
         h = d["kahraman"] = example()["kahraman"]
         task = dict(example()["görevler"][0],durum="tamamlandı")
@@ -97,6 +98,13 @@ class SettlementTests(TestCase):
         r = optimize(d)
         self.assertEqual((r["gain"],r["inventory"],r["seconds"]),(10,[0]*4,120))
         self.assertEqual(r["rates"][0],d["net"][0]+27)
+        rewards = [step for step in r["operation_steps"] if step.kind == OperationKind.REWARD]
+        self.assertEqual(len(rewards), 1)
+        reward, = rewards
+        self.assertEqual((reward.target, reward.start, reward.finish, reward.cost),
+                         (("köy", "alan"), 0, 0, (0,)*4))
+        self.assertEqual(dict(reward.requires), task["koşul"])
+        self.assertEqual(dict(reward.expected), {"resources": tuple(task["kaynak"]), "xp": 10})
         self.assertEqual(d,before)
         h["gelişim"] *= 2
         with self.assertRaisesRegex(ValueError,"ardışık"):

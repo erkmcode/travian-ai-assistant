@@ -56,11 +56,15 @@ class RobotJournal:
                        (robot.id,*event))
             if action_id:
                 a = robot.action
+                evidence = g.receipts.get(action_id)
+                states = robot.operation_states.get(action_id)
+                if states:
+                    evidence = dict(evidence or {}, **states)
                 db.execute("""INSERT INTO robot_actions VALUES(?,?,?,?,?,?,?,?,?)
                     ON CONFLICT(action_id) DO UPDATE SET details=excluded.details,status=excluded.status,
                     verification=excluded.verification,failure=excluded.failure,evidence=excluded.evidence""",
                     (action_id,robot.id,a.plan_id,a.plan_version,_json(a),a.status,a.verification,a.failure,
-                     _json(g.receipts.get(action_id))))
+                     _json(evidence)))
             db.execute("INSERT OR REPLACE INTO robot_days VALUES(?,?,?,?)",(robot.id,elapsed//86400,*g.usage))
 
 

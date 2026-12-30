@@ -1,5 +1,29 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.1.0 • PR #1 ikinci inceleme
+
+Acil durdurma sinyali, yazım öncesi son sürüm denetimi ve simülatör yazımı aynı kilitle sıralanıyor. Katalog doğrulaması ve yeni stok hesabı kilit dışında hazırlanıyor. İşlemin son doğrulaması sırasında durdurma öne geçerse stok, kuyruk, makbuz ve günlük kullanım korunuyor. İşlem durumu `İptal edildi` olarak kaydediliyor.
+
+Son kaynakta hedefli 111/111 ve tam yerel 545/545 test geçti. Başarısız veya atlanan test yok. İlk hedefli koşudaki erken çıkış regresyonu giderildi. Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+
+## v2.1.0 • PR #1 inceleme düzeltmeleri
+
+- P1. Durdurma ve simülatör yazımı aynı kilidi kullanıyor. Son doğrulamadan sonra verilen acil durdurma kaynak, kuyruk ve makbuzu koruyor.
+- P2. Sonuç ekranında köy ve işlem kimliği zorunlu. Eksik veya yanlış kanıt `Belirsiz` kaydediliyor ve oturum otomatik yeniden planlama yapmadan duruyor.
+- P2. İkinci Köy ve Dinamik Strateji aynı ödül olayından bir `REWARD` adımı üretiyor. Kimlik, koşullar, kaynak ve TP korunuyor.
+- P3. Aynı Chromium POST isteği yerel rota işleyicisine yeniden verildiğinde stok, kuyruk ve makbuz ikinci kez değişmiyor.
+
+Hedefli koşu 112/112, tam yerel regresyon 544/544. İki koşuda da başarısız veya atlanan test yok. GitHub'da örneği bulunmayan 19 özel OCR testi yerel örneklerle geçti. Kullanıcı veritabanı ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0.
+
+## v2.1.0 • 30 Aralık 2026
+
+Başlangıç `d84a38c` (v2.0.0). Kaynak sürümü v2.1.0, geliştirme dalı `v2.1.0-browser-control`.
+Çevrim dışı Chromium denetimi, 11 türün işlem sözleşmesi, 3 yerel tarayıcı işlemi ve Robot Kontrol Merkezi durumları hazır.
+Tam regresyon 541/541 geçti, 0 atlandı. Yedi yeni kabul testi dahildir. Ek 12/12 kaynak kontrolü ve son bağlantı göstergesi değişikliğinin 51/51 hedefli tekrarı geçti.
+İlk ek koşuda tema ortam değişkeni eksikti. Ayarlı tekrar geçti. Kısıtlı ilk Chromium denemesi sonlandırıldı, izinli tekrar geçti.
+Kullanıcı veritabanının ve Travian200.exe dosyasının başlangıç ve kapanış SHA-256 özetleri eşleşti. SQLite bütünlüğü ok, yabancı anahtar ihlali 0.
+Canlı adaptör, gerçek sunucu saha doğrulaması ve diğer sekiz türün tarayıcı uygulaması açık. [Sürüm notları](RELEASE_NOTES_v210.md)
+
 ## v2.0.0-I tamamlandı • 30 Aralık 2026
 Kaynak ve nihai çevrimdışı Windows dağıtımı v2.0.0. A–I tamamlandı.
 534 standart ve 12 ek kaynak kontrolü. 546 başarılı, 0 başarısız, 0 atlanan. Dört yeni test.
