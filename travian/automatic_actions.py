@@ -7,8 +7,8 @@ from threading import Lock
 from . import multi_village
 from .catalog import BY_ID, KNOW, RULES
 from .engine import number, vector
-from .executor import MockExecutor, Rejected
-from .experience import RecordingError
+from .executor import MockExecutor, NotWritten, Rejected, SecurityStop
+from .experience import RecordingError, WriteGuardError
 from .goals import Site
 from .observation import Observation, Origin
 from .operations import Operation, OperationKind as Kind, WorkMode, from_action
@@ -58,6 +58,14 @@ class Snapshot:
         fields["construction"] = [dict(action=item[0], finish=item[-1]) for item in self.queue]
         return Observation(self.identity, Origin.MODEL, self.observed, fields)
 
+    def confirms_time(self, before, max_age):
+        return (self.observed > before.observed
+                and self.observation().fresh(datetime.now(timezone.utc), max_age))
+
+    def check_security(self):
+        if any(row.get("security_challenge") for row in self.villages.values()):
+            raise SecurityStop("Güvenlik doğrulaması görüldü. Oturum durduruldu.")
+
 
 @dataclass(frozen=True)
 class Receipt:
@@ -78,6 +86,7 @@ class History:
     detail: str
     before: Snapshot | None = None
     receipt: Receipt | None = None
+    attempted: bool | None = None
 
 
 def required(row, key):
@@ -130,6 +139,7 @@ def add_stock(row, resources):
 
 def project(before, op, policy, *, earliest=0):
     """Tek serili sanal saatte başlama ve bitiş kanıtını üretir."""
+    before.check_security()
     if not isinstance(op.kind, Kind):
         raise ValueError("İşlem türü yerel senaryoda desteklenmiyor.")
     if before.identity != op.identity or before.queue:
@@ -148,8 +158,6 @@ def project(before, op, policy, *, earliest=0):
         raise ValueError("Altın harcama izni veya sınırı yetersiz.")
     villages = deepcopy(before.villages)
     row = required(villages, op.identity)
-    if row.get("security_challenge"):
-        raise ValueError("Güvenlik doğrulaması görüldü. Oturum durduruldu.")
     scoped = row.copy()
     if account is not None:
         scoped["kp"] = account["kp"]
@@ -352,6 +360,8 @@ class LocalOperationAdapter(MockExecutor):
         policy = self.village_policies.get(op.identity, self.policy)
         try:
             result = project(before, op, policy, earliest=earliest)
+        except SecurityStop:
+            raise
         except (ValueError, KeyError, TypeError) as exc:
             raise Rejected(str(exc)) from exc
         day = result.started.clock//86400
@@ -363,23 +373,25 @@ class LocalOperationAdapter(MockExecutor):
     def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0):
         before = self.observe(operation.identity)
         if observed_version is not None and before.version != observed_version:
-            raise Rejected("Karar sonrası gözlem sürümü değişti.")
-        receipt = self.prepare(operation, before, earliest=earliest)
+            raise NotWritten("Karar sonrası gözlem sürümü değişti.")
+        try:
+            receipt = self.prepare(operation, before, earliest=earliest)
+        except SecurityStop:
+            raise
+        except Rejected as exc:
+            raise NotWritten(str(exc)) from exc
         villages = deepcopy(receipt.finished.villages)
         account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
         saved = deepcopy(receipt)
-        try:
-            with self._commit_start():
-                if before.version != self.version or operation.action_id in self.receipts:
-                    raise Rejected("Yerel işlem durumu uygulamadan önce değişti.")
-                if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
-                    raise Rejected("İşlem yazılmadan önce gözlem eskidi.")
-                self._villages = villages
-                self._account, self._clocks = account, clocks
-                self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
-                self.receipts[operation.action_id] = saved
-        except ValueError as exc:
-            raise Rejected(str(exc)) from exc
+        with self._commit_start():
+            if before.version != self.version or operation.action_id in self.receipts:
+                raise NotWritten("Yerel işlem durumu uygulamadan önce değişti.")
+            if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
+                raise NotWritten("İşlem yazılmadan önce gözlem eskidi.")
+            self._villages = villages
+            self._account, self._clocks = account, clocks
+            self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
+            self.receipts[operation.action_id] = saved
         return receipt
 
     def verify_result(self, operation, before, after, *, earliest=0):
@@ -464,6 +476,7 @@ class AutomaticSession:
         attempted = False
         try:
             before = self.adapter.observe(op.identity)
+            before.check_security()
             if not before.observation().fresh(datetime.now(timezone.utc), self.max_age):
                 raise Rejected("Gözlem eski veya geleceğe ait.")
             expected = self.adapter.prepare(op, before)
@@ -485,24 +498,29 @@ class AutomaticSession:
             receipt = self.adapter.apply(op, observed_version=before.version,
                                          valid_until=before.observed + timedelta(seconds=self.max_age))
             after = self.adapter.observe(op.identity)
+            after.check_security()
             # Yeniden gözlenen zaman makbuzdaki simülasyon durumundan bağımsızdır.
-            if receipt.at(before.observed) != expected or not self.adapter.verify_result(op, before, after):
+            if (not after.confirms_time(before, self.max_age) or receipt.at(before.observed) != expected
+                    or not self.adapter.verify_result(op, before, after)):
                 raise ValueError("Köy, stok, kuyruk veya makbuz doğrulanamadı.")
         except RecordingError:
             self.stop()
             raise
-        except Rejected as exc:
-            if self.adapter.stopped and op.action_id not in self.adapter.receipts:
-                self.stop()
-                status = "İptal edildi"
-            elif op.action_id in self.adapter.receipts:
-                self.state, status = "Belirsiz", "Belirsiz"
-            else:
-                self.state, status = "Reddedildi", "Reddedildi"
-            self.history.append(History(choice, status, str(exc), before, receipt))
+        except WriteGuardError as exc:
+            self.state = "Belirsiz"
+            self.history.append(History(choice, self.state, str(exc), before))
+            self.adapter.stop()
+            return
         except Exception as exc:
-            self.state = "Belirsiz" if attempted else "Reddedildi"
-            self.history.append(History(choice, self.state, str(exc), before, receipt))
+            written = attempted and (receipt is not None or op.action_id in self.adapter.receipts)
+            no_write = not written and (not attempted or isinstance(exc, (NotWritten, SecurityStop)))
+            status = "Belirsiz" if not no_write else "İptal edildi" if self.adapter.stopped else "Reddedildi"
+            if self.adapter.stopped:
+                self.stop()
+            else:
+                self.state = status
+            self.history.append(History(choice, status, str(exc), before, receipt,
+                                        True if written else False if no_write else None))
         else:
             self.verified.add(op.action_id)
             self.history.append(History(choice, "Tamamlandı", "Yerel makbuz ve köy durumu doğrulandı.", before, receipt))

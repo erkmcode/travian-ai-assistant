@@ -1,6 +1,13 @@
 TRAVIAN AI ASİSTAN — 31 Aralık 2026
 
 GÜNCEL DURUM
+v2.8.0 • PR #2 bütünleşik inceleme • On bulgu kapatıldı
+3daa3e0 üzerinden mevcut v2.8.0-learning-integration dalında ilerleniyor.
+11 yeni regresyon testi, 17 bağımsız inceleme testi ve 12 ek kaynak denetimi geçti. Tam yerel regresyon 612/612, özel OCR 19/19.
+DB ve Travian200.exe SHA-256 özetleri eşleşti. Mevcut PR dalı için yerel kabul tamamlandı.
+Sıradaki görev PR #2 GitHub incelemesi.
+
+ÖNCEKİ SÜRÜM
 v2.8.0 • A–J tamamlandı • Yerel kaynak kabulü
 A • 22fd0e1 üzerinden v2.8.0-learning-integration dalı açıldı. Yerel robot, hesap planı, makbuz, analiz ve öğrenme sınırları incelendi.
 B–F • Yerel makbuz analizi öğrenme döngüsüne bağlandı. Hedefe özgü üç ufuklu kabul ve sürümlü geri dönüş eklendi.

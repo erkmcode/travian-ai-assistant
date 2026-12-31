@@ -117,11 +117,14 @@ class LearningIntegrationTests(TestCase):
             horizons = tuple(summarize(hours, self.profile.goal, [(base, good)]*10) for hours in HORIZONS)
             proof = Qualification(CONTRACT, policy_key(policy), horizons, True, "Sentetik sınama sözleşmesi")
             report = replace(self.report, qualification=proof)
-            for previous in (0, 1):
-                learning.history.append(self.profile, previous, "test", None, report.reason,
-                                        settings=report.candidate, report=report)
+            learning.history.append(self.profile, 0, "test", None, report.reason,
+                                    settings=report.candidate, report=report)
             learning.control(self.profile, "active")
-            self.assertEqual(learning.status(self.profile, policy).weight.revision, 2)
+            learning.history.append(self.profile, 2, "active", 1, report.reason,
+                                    settings=report.candidate, report=report)
+            self.assertEqual(learning.status(self.profile, policy).weight.revision, 1)
+            learning.control(self.profile, "active")
+            self.assertEqual(learning.status(self.profile, policy).weight.revision, 3)
             for wrong in (replace(self.profile, tribe="Roma"), replace(self.profile, speed=5),
                           replace(self.profile, domain=Domain.APPROVED), replace(self.profile, strategy="Başka"),
                           replace(self.profile, identity=(*self.profile.identity[:2], "Başka"))):
@@ -131,12 +134,13 @@ class LearningIntegrationTests(TestCase):
                 self.assertIsNone(learning.status(self.profile, wrong_policy).weight)
             with patch.object(learning.experiences, "analysis_rows", side_effect=lambda *a, **kw: (
                     [dict(outcome=Outcome.UNCERTAIN, source="Yerel simülatör", domain=Domain.SYNTHETIC)]*10
-                    if kw["revision"] == 2 else ())):
+                    if kw["revision"] == 3 else ())):
                 self.assertEqual(learning.status(self.profile, policy).weight.revision, 1)
             reopened = IntegratedLearning(db)
             self.assertEqual(reopened.status(self.profile, policy).weight.revision, 1)
-            self.assertFalse(reopened.can_activate(self.profile, reopened.history.history(self.profile)[-2],
-                                                  reopened.history.history(self.profile)))
+            events = reopened.history.history(self.profile)
+            rejected = next(row for row in events if row["revision"] == 3)
+            self.assertFalse(reopened.can_activate(self.profile, rejected, events))
             state = reopened.status(self.profile, policy, downgrade=(1, "Hedef geriledi."))
             self.assertIsNone(state.weight)
             self.assertIn("Varsayılan", state.reason)

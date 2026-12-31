@@ -4,6 +4,7 @@ from enum import StrEnum
 import json
 
 from .collector import ORIGIN, open_local
+from .executor import SecurityStop
 
 
 class BrowserError(ValueError):
@@ -12,6 +13,10 @@ class BrowserError(ValueError):
 
 class UserIntervention(BrowserError):
     """Devam etmek için kullanıcının incelemesi gerekiyor."""
+
+
+class BrowserSecurityStop(UserIntervention, SecurityStop):
+    """Tarayıcıda doğrulanmış güvenlik kesintisi."""
 
 
 class Screen(StrEnum):
@@ -71,7 +76,7 @@ class LocalBrowser:
             raise BrowserError("Yerel Chromium bağlantısı kapalı.")
         if self.page.url.startswith(ORIGIN) and self.page.locator(SECURITY).count():
             self.intervened = True
-            raise UserIntervention("Güvenlik doğrulaması görüldü. Oturumu kullanıcı incelemeli.")
+            raise BrowserSecurityStop("Güvenlik doğrulaması görüldü. Oturumu kullanıcı incelemeli.")
         if self.intervened or self.page.context.pages != [self.page] or self.page.url != self.url:
             raise UserIntervention("Tarayıcı veya sekme değişti. Yerel oturumu kullanıcı incelemeli.")
         if self.page.evaluate("document.visibilityState") != "visible":

@@ -180,6 +180,9 @@ class ExperienceControls:
                  f"Yürütme başarısı • {self._rate(total.execution)}",
                  f"Ölçülebilen karar hedefleri • {self._rate(total.quality)}",
                  f"Ölçülemeyen karar {total.quality[None]} • Geçersiz kanıt {total.invalid}"]
+        if total.uncertain_attempts:
+            lines.append(f"Belirsiz sonuç • Girişim doğrulandı {total.uncertain_attempts[True]}"
+                         f" • Girişim bilinmiyor {total.uncertain_attempts[None]}")
         lines.extend(f"{status.value} • {count}" for status, count in total.outcomes.items())
         lines.extend(f"Gözlem güveni • {level} {count}" for level, count in total.confidence.items())
         if total.criteria:

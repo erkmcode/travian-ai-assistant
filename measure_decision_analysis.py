@@ -28,7 +28,7 @@ def measure():
                 item = fixture(i)
                 if i % 2:
                     store.start(item)
-                    store.finish(item, Outcome.FAILED, detail="Kaynak yetersiz")
+                    store.finish(item, Outcome.FAILED, detail="Sentetik yürütme hatası", attempted=True)
                 else:
                     proof = Proof(item.observation.identity, item.action_id,
                                   dict(identity=item.observation.identity, action_id=item.action_id, elapsed=18))

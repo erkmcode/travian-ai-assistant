@@ -38,6 +38,7 @@ class SimulatorReader:
                   for prefix, values in (("stock", village.stock), ("net_hourly", village.rates), ("cap.", village.caps))
                   for index, value in enumerate(values)}
         fields.update(
+            capital=village.capital, tribe=village.tribe, storage_artefact=village.storage_artefact,
             field_levels={kind: [s.level for s in sites if s.kind == kind]
                           for kind in FIELDS if any(s.kind == kind for s in sites)},
             buildings={str(s.position): {"kind": s.kind, "level": s.level} for s in sites if s.kind not in FIELDS},

@@ -66,6 +66,7 @@ class Assessment:
     cause: Cause | None = None
     metrics: tuple[Metric, ...] = ()
     invalid: bool = False
+    attempted: bool | None = None
 
 
 def _number(value):
@@ -187,10 +188,13 @@ def assess(row):
             raise ValueError("Veri kaynağı ve alanı çelişkili.")
     except (KeyError, ValueError):
         return Assessment(Outcome.UNCERTAIN, None, invalid=True)
+    attempted = row.get("attempted", row.get("guard") if outcome is Outcome.FAILED else None)
+    attempted = None if attempted is None else bool(attempted)
     if outcome is Outcome.FAILED:
-        return Assessment(outcome, False if row["guard"] else None, cause=classify(row.get("detail")))
+        return Assessment(outcome, False if attempted else None, cause=classify(row.get("detail")),
+                          attempted=attempted)
     if outcome is not Outcome.SUCCESS:
-        return Assessment(outcome, None)
+        return Assessment(outcome, None, attempted=attempted)
     if not row.get("verified") or source is Origin.OCR:
         return Assessment(outcome, None, invalid=True)
     try:
@@ -201,7 +205,8 @@ def assess(row):
                       (m.kind != MetricKind.RESERVE and
                        (any(m.expected) if isinstance(m.expected, tuple) else m.expected != 0))
                       for m in metrics)
-    return Assessment(outcome, True, all(m.passed for m in metrics) if substantive else None, metrics=metrics)
+    return Assessment(outcome, True, all(m.passed for m in metrics) if substantive else None,
+                      metrics=metrics, attempted=True)
 
 
 @dataclass
@@ -213,6 +218,7 @@ class Counts:
     met: Counter = field(default_factory=Counter)
     execution: Counter = field(default_factory=Counter)
     quality: Counter = field(default_factory=Counter)
+    uncertain_attempts: Counter = field(default_factory=Counter)
     invalid: int = 0
 
     def add(self, result, confidence=None):
@@ -220,6 +226,8 @@ class Counts:
         self.confidence[confidence or "Bilinmiyor"] += 1
         self.execution[result.execution] += 1
         self.quality[result.quality] += 1
+        if result.outcome is Outcome.UNCERTAIN:
+            self.uncertain_attempts[result.attempted] += 1
         self.invalid += result.invalid
         if result.cause is not None:
             self.causes[result.cause] += 1

@@ -25,6 +25,10 @@ class RecordingError(RuntimeError):
     """Kalıcı yazım izni kaydedilemedi."""
 
 
+class WriteGuardError(ValueError):
+    """Bu işlem için kalıcı yazım hakkı daha önce alındı."""
+
+
 def stamp(value):
     if not isinstance(value, datetime) or value.utcoffset() is None:
         raise ValueError("Saat dilimli zaman damgası gerekli.")

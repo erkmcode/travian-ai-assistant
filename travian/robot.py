@@ -10,7 +10,7 @@ from .building_planner import plan
 from .goals import Kind
 from .schema import FIELDS
 from .catalog import upgrade
-from .executor import MockExecutor, Rejected
+from .executor import MockExecutor, NotWritten, Rejected
 from .operations import WorkMode, from_action
 from .simulator import Permissions, WEIGHTS, crop_needed
 
@@ -104,6 +104,7 @@ class Controller:
         self.action = self.approved = self.last_ok = self.last_fail = None
         self.events,self.completed = [],[]
         self.operation_states = {}
+        self.before_write_rejections = set()
         self.wait_until = 0
         self.stop_signal = self.executor.stop_signal
         self.lock = Lock()
@@ -193,7 +194,12 @@ class Controller:
         self.request_stop(emergency)
         self.approved = None
         if self.action and self.action.status == "Yürütülüyor" and self.action.action_id not in self.game.receipts:
-            self.action = replace(self.action,status="İptal edildi",verification="İşlem başlamadı")
+            action_id = self.action.action_id
+            if "after" not in self.operation_states.get(action_id, {}) or action_id in self.before_write_rejections:
+                self.before_write_rejections.add(action_id)
+                self.action = replace(self.action,status="İptal edildi",verification="İşlem başlamadı")
+            else:
+                self.action = replace(self.action,status="Belirsiz",verification="Yazım kanıtı eksik")
         emergency = self.emergency
         self.transition(Phase.STOP,State.EMERGENCY_STOP if emergency else State.STOPPED,
                         "Acil durdurma" if emergency else "Kullanıcı durdurdu")
@@ -246,7 +252,11 @@ class Controller:
                 return self.stop()
             self._tick()
         except Rejected as exc:
-            self.fail(str(exc))
+            action_id = self.action.action_id if self.action else None
+            evidence = self.operation_states.get(action_id, {})
+            uncertain = (action_id in self.game.receipts or "after" in evidence
+                         and evidence["after"] != evidence["before"])
+            self.fail(str(exc), uncertain)
         except Exception as exc:
             if self.state==State.ERROR:
                 return
@@ -411,6 +421,9 @@ class Controller:
         try:
             try:
                 receipt = self.executor.execute(a,g,self.policy,self.plan_id,self.revision)
+            except NotWritten:
+                self.before_write_rejections.add(a.action_id)
+                raise
             finally:
                 self.operation_states[a.action_id]["after"] = g.evidence()
         except Rejected:

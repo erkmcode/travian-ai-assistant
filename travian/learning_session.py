@@ -8,6 +8,18 @@ from .experience import Domain
 from .storage import ExperienceStore, LearningStore
 
 
+APPROVED_REASON = "Doğrulanmış ağırlıklar yerel robot için açıldı."
+RESET_REASON = "Varsayılan ağırlıklara dönüldü."
+
+
+def approved_revisions(events):
+    approved = {row["selected"] for row in events if not row["settings"] and row["mode"] == "active"
+                and (row["reason"] == APPROVED_REASON or row["reason"].startswith("Ağırlık sürümü "))}
+    approved.update(json.loads(row["report"]).get("approved") for row in events if row["report"])
+    approved.discard(None)
+    return approved
+
+
 @dataclass(frozen=True)
 class Version:
     profile: Profile
@@ -36,6 +48,14 @@ class LearningSession:
     def can_activate(self, profile, event, events=()):
         return profile.domain is Domain.SYNTHETIC and event is not None
 
+    def candidate(self, profile, events):
+        for event in events:
+            if event["reason"] == RESET_REASON:
+                break
+            if event["settings"] and self.can_activate(profile, event, events):
+                return event
+        return None
+
     def describe(self, profile):
         events = self.history.history(profile)
         head = events[0] if events else {}
@@ -46,11 +66,14 @@ class LearningSession:
                  f"Ağırlık sürümü {selected or 'varsayılan'}"]
         if head:
             lines.append(head["reason"])
+        candidate = self.candidate(profile, events)
+        if candidate and (selected is None or candidate["revision"] > selected):
+            lines.append(f"Onay bekleyen doğrulanmış aday • Sürüm {candidate['revision']}")
         reports = (json.loads(event["report"]) for event in events if event["report"])
         latest = next((report for report in reports if "validation_keys" in report), None)
         if head.get("mode") == "active":
             event = next((row for row in events if row["revision"] == selected), None)
-            if not self.can_activate(profile, event, events):
+            if selected not in approved_revisions(events) or not self.can_activate(profile, event, events):
                 lines[0] = f"Adaptif öğrenme • Kontrollü test • {profile.domain}"
                 lines[2] = "Ağırlık sürümü varsayılan • Yeniden doğrulama gerekli."
         if latest is not None:
@@ -119,17 +142,20 @@ class LearningSession:
         events = self.history.history(profile)
         head = events[0] if events else {}
         mode, selected = head.get("mode", "test"), head.get("selected")
+        audit = None
         if command == "active":
-            event = next((e for e in events if e["revision"] == selected), None)
+            previously_selected = next((e for e in events if e["revision"] == selected), None)
+            event = self.candidate(profile, events) or previously_selected
             if not self.can_activate(profile, event, events):
                 raise ValueError("Etkinleştirmek için kanıtlanmış sentetik ağırlık sürümü gerekli.")
-            mode, reason = "active", "Doğrulanmış ağırlıklar yerel robot için açıldı."
+            selected = event["revision"]
+            mode, reason, audit = "active", APPROVED_REASON, {"approved": selected}
         elif command == "off":
             mode, reason = "off", "Öğrenme kapatıldı."
         elif command == "test":
             mode, reason = "test", "Kontrollü test açıldı."
         elif command == "reset":
-            mode, selected, reason = "test", None, "Varsayılan ağırlıklara dönüldü."
+            mode, selected, reason = "test", None, RESET_REASON
         elif command == "rollback":
             if selected is None:
                 raise ValueError("Geri alınabilecek etkin ağırlık sürümü yok.")
@@ -138,8 +164,10 @@ class LearningSession:
             reason = f"Ağırlık sürümü {selected} geri yüklendi." if selected else "Varsayılan ağırlıklar geri yüklendi."
             if selected is None and mode == "active":
                 mode = "test"
+            elif mode == "active":
+                audit = {"approved": selected}
         else:
             raise ValueError("Öğrenme komutu geçersiz.")
         if mode == "active":
             defaults(profile.goal)
-        self.history.append(profile, head.get("revision", 0), mode, selected, reason)
+        self.history.append(profile, head.get("revision", 0), mode, selected, reason, report=audit)

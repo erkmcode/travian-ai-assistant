@@ -1,0 +1,242 @@
+"""PR #2 sınır durumları, geçici SQLite ve yerel sentetik makbuzlar."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from test_experience import decision
+from test_account_automation import with_plans
+from travian import dynamic
+from travian.account_example import example_scheduler
+from travian.action_example import example_session
+from travian.adaptive_learning import Performance, Profile, Report, defaults
+from travian.decision_analysis import assess
+from travian.executor import SecurityStop
+from travian.experience import Domain, ExperienceFilter, Outcome, Proof, receipt_proof
+from travian.experience_recording import SessionExperiences
+from travian.learning_integration import IntegratedLearning
+from travian.learning_validation import CONTRACT, HORIZONS, Qualification, Result, policy_key, summarize
+from travian.observation import Observation, Origin
+from travian.simulator import Permissions
+from travian.storage import ExperienceStore, MemoryDatabase, ObservationJournal
+
+
+FILTER = ExperienceFilter(Domain.SYNTHETIC)
+
+
+class ReviewFixTests(TestCase):
+    def test_A01_building_catalog_positions_and_missing_levels(self):
+        observed = Observation(("Sentetik", "Ada", "Kuzey"), Origin.MODEL,
+                               datetime.now(timezone.utc), {"buildings": {"22": {"kind": "köşk"}}})
+        self.assertIn("buildings.22", observed.missing)
+        for buildings in ({"18": {"kind": "merkez", "level": 2}},
+                          {"21": {"kind": "orman", "level": 2}},
+                          {"21": {"kind": "merkez", "level": 99}}, {"merkez": -1}):
+            with self.subTest(buildings=buildings), self.assertRaises(ValueError):
+                replace(observed, fields={"buildings": buildings})
+        with self.assertRaises(ValueError):
+            replace(observed, fields={"capital": False, "field_levels": {"orman": [11]}})
+
+    def test_A02_observation_nested_data_and_persistence_boundary(self):
+        source = {"buildings": {"21": {"kind": "merkez", "level": 5}, "22": {"kind": "köşk"}},
+                  "stock0": 15, "construction": []}
+        observed = Observation(("Sentetik", "Ada", "Kuzey"), Origin.MODEL,
+                               datetime.now(timezone.utc), source)
+        source["buildings"]["21"]["level"] = -1
+        self.assertEqual(observed.fields["buildings"]["21"]["level"], 5)
+        self.assertIn("buildings.22", observed.missing)
+        with self.assertRaises(TypeError):
+            observed.fields["buildings"]["21"]["level"] = 2
+        with self.assertRaises(TypeError):
+            observed.fields["construction"].append({})
+        with closing(MemoryDatabase()) as path:
+            dict.__setitem__(observed.fields, "stock0", -1)
+            with self.assertRaises(ValueError):
+                ObservationJournal(path).record(observed)
+            with self.assertRaises(ValueError):
+                ExperienceStore(path).record(replace(decision(1), observation=observed))
+
+    def test_H01_paused_analysis_keeps_a_snapshot_without_blocking_writes(self):
+        with TemporaryDirectory() as directory, closing(MemoryDatabase()) as memory:
+            for path in (Path(directory) / "review.sqlite3", memory):
+                with self.subTest(memory=path is memory):
+                    store = ExperienceStore(path)
+                    store.record_many(decision(i) for i in (1, 2))
+                    with ThreadPoolExecutor(max_workers=1) as pool, closing(store.analysis_rows(FILTER)) as rows:
+                        first = next(rows)
+                        second = 2 if first["id"] == 1 else 1
+
+                        def write():
+                            writer = ExperienceStore(path)
+                            writer.finish(decision(second), Outcome.CANCELLED)
+                            writer.record(decision(3))
+
+                        pool.submit(write).result(timeout=2)
+                        remaining, = rows
+                        self.assertEqual(remaining["outcome"], Outcome.UNAPPLIED)
+                    self.assertEqual(store.query(FILTER)[1], {Outcome.UNAPPLIED: 2, Outcome.CANCELLED: 1})
+
+    def test_B01_post_write_unknown_and_nonincreasing_snapshot_never_retry(self):
+        for same_time in (False, True):
+            with self.subTest(same_time=same_time), closing(MemoryDatabase()) as path:
+                session = example_session()
+                session.experiences = SessionExperiences(ExperienceStore(path), profile="Ekonomi", goal="Gelişim")
+                observe = session.adapter.observe
+                stamp = datetime.now(timezone.utc)
+
+                def read(identity):
+                    sample = observe(identity)
+                    return replace(sample, observed=stamp)
+
+                fault = (patch.object(session.adapter, "observe", side_effect=read) if same_time
+                         else patch.object(session.adapter, "verify_result", return_value=False))
+                with fault:
+                    session.step()
+                session.step()
+                self.assertEqual(len(session.adapter.receipts), 1)
+                self.assertEqual(session.state, "Belirsiz")
+                row, = session.experiences.store.analysis_rows(FILTER)
+                self.assertEqual((row["guard"], row["attempted"]), (1, 1))
+                analysis = assess(row)
+                self.assertIsNone(analysis.execution)
+                self.assertTrue(analysis.attempted)
+
+    def test_C01_duplicate_guard_quarantines_only_its_village(self):
+        with closing(MemoryDatabase()) as path:
+            scheduler = example_scheduler(2)
+            store = ExperienceStore(path)
+            recorder = SessionExperiences(store, profile="Ekonomi", goal="Gelişim")
+            scheduler.attach_experiences(SessionExperiences(store, profile="Ekonomi", goal="Gelişim",
+                                                             session=recorder.session))
+            first, second = scheduler.villages.values()
+            choice = scheduler.next_candidate(first)
+            before = scheduler.adapter.observe(first.identity)
+            recorder.begin(choice, before, scheduler.adapter.prepare(choice.operation, before), ())
+            scheduler.step()
+            self.assertTrue(first.blocked)
+            self.assertFalse(scheduler.adapter.stopped)
+            scheduler.step()
+            self.assertEqual([receipt.identity for receipt in scheduler.adapter.receipts.values()], [second.identity])
+
+    def test_C01_verified_no_write_releases_guard_for_same_session_retry(self):
+        with closing(MemoryDatabase()) as path:
+            scheduler = example_scheduler(1)
+            store = ExperienceStore(path)
+            scheduler.attach_experiences(SessionExperiences(store, profile="Ekonomi", goal="Gelişim"))
+            apply = scheduler.adapter.apply
+
+            def expired(op, **kwargs):
+                deadline = datetime.now(timezone.utc) - timedelta(seconds=1)
+                return apply(op, **dict(kwargs, valid_until=deadline))
+
+            with patch.object(scheduler.adapter, "apply", side_effect=expired):
+                scheduler.step()
+            row, = store.analysis_rows(FILTER)
+            self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.FAILED, 0, 0))
+            scheduler.resume_village(next(iter(scheduler.villages)))
+            scheduler.step()
+            rows = list(store.analysis_rows(FILTER))
+            self.assertEqual({(r["outcome"], r["guard"]) for r in rows}, {(Outcome.SUCCESS, 1), (Outcome.FAILED, 0)})
+            self.assertEqual(len({r["action_id"] for r in rows}), 1)
+
+    def test_C03_security_challenge_stops_all_villages(self):
+        original = example_scheduler(2)
+        first, second = original.villages
+        plans = {key: original.villages[key].candidates for key in (first, second)}
+        scheduler = with_plans(original, plans, lambda rows: rows[first].update(security_challenge=True))
+        choice = scheduler.next_candidate(scheduler.villages[first])
+        with self.assertRaises(SecurityStop):
+            scheduler.adapter.prepare(choice.operation, scheduler.adapter.observe(first))
+        scheduler.step()
+        self.assertTrue(scheduler.adapter.stopped)
+        self.assertEqual(scheduler.state, "Durduruldu")
+        scheduler.resume_village(second)
+        scheduler.step()
+        self.assertEqual(scheduler.selector.selected, first)
+        self.assertFalse(scheduler.adapter.receipts)
+
+    def test_D02_durable_receipt_rejects_no_write_and_reconciles_twice(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "review.sqlite3"
+            session = example_session()
+            store = ExperienceStore(path)
+            recorder = SessionExperiences(store, profile="Ekonomi", goal="Gelişim")
+            choice = session.next_candidate()
+            op = choice.operation
+            before = session.adapter.observe(op.identity)
+            recorder.begin(choice, before, session.adapter.prepare(op, before), ())
+            receipt = session.adapter.apply(op, observed_version=before.version)
+            self.assertTrue(session.adapter.verify_result(op, before, session.adapter.observe(op.identity)))
+            item = recorder.pending[op.action_id]
+            key = store.record_receipt(item, receipt_proof(receipt))
+            for attempted in (None, False):
+                with self.assertRaises(ValueError):
+                    ExperienceStore(path).finish(item, Outcome.FAILED, attempted=attempted)
+            self.assertEqual(store.detail(Domain.SYNTHETIC, key)["outcome"], Outcome.UNCERTAIN)
+            # Önceki sürümün makbuzdan sonra hatalı kapanışını geçici dosyada canlandır.
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE experiences SET outcome=? WHERE id=?", (Outcome.FAILED, key))
+            store.reconcile(Domain.SYNTHETIC, key)
+            first = store.detail(Domain.SYNTHETIC, key)
+            store.reconcile(Domain.SYNTHETIC, key)
+            self.assertEqual(store.detail(Domain.SYNTHETIC, key), first)
+            self.assertEqual((first["outcome"], first["guard"]), (Outcome.SUCCESS, 1))
+
+    def test_D01_unknown_schema_rejected_by_all_experience_paths(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "review.sqlite3"
+            store = ExperienceStore(path)
+            item = decision(1)
+            key = store.record(item)
+            proof = Proof(item.observation.identity, item.action_id, {"sentetik": True})
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE experience_schema SET version=2")
+            calls = (lambda: store.query(FILTER), lambda: store.detail(Domain.SYNTHETIC, key),
+                     lambda: tuple(store.analysis_rows(FILTER)), lambda: tuple(store.learning_rows(FILTER, item.goal)),
+                     lambda: store.account_guards(item.session, item.observation.identity[:2]),
+                     lambda: store.record(item), lambda: store.start(item, proof),
+                     lambda: store.finish(item, Outcome.FAILED), lambda: store.record_receipt(item, proof),
+                     lambda: store.reconcile(Domain.SYNTHETIC, key))
+            for index, call in enumerate(calls):
+                with self.subTest(path=index), self.assertRaisesRegex(ValueError, "şema sürümü"):
+                    call()
+
+    def test_E01_failed_pre_write_known_failed_attempt_and_uncertain(self):
+        with closing(MemoryDatabase()) as path:
+            store = ExperienceStore(path)
+            for index, outcome, attempted in ((1, Outcome.FAILED, False), (2, Outcome.FAILED, True),
+                                              (3, Outcome.UNCERTAIN, True), (4, Outcome.UNCERTAIN, None)):
+                item = decision(index)
+                store.start(item)
+                store.finish(item, outcome, attempted=attempted)
+            rows = sorted(store.analysis_rows(FILTER), key=lambda row: row["id"])
+            self.assertEqual([(assess(r).execution, assess(r).attempted) for r in rows],
+                             [(None, False), (False, True), (None, True), (None, None)])
+
+    def test_G01_staged_settings_cannot_change_approved_revision(self):
+        profile = Profile(Domain.SYNTHETIC, ("Sentetik", "Ada", "Kuzey"), "Galya", 3,
+                          "ECONOMY", dynamic.BALANCED)
+        policy = Permissions(runtime=86400)
+        base = Result((100,)*4, (10,)*4, (1000,)*4, 100, 20, 0, 5, 60)
+        better = replace(base, net=(11,)*4)
+        horizons = tuple(summarize(h, profile.goal, [(base, better)]*10) for h in HORIZONS)
+        proof = Qualification(CONTRACT, policy_key(policy), horizons, True, "Sentetik sınama")
+        perf = Performance(10, 10, 0, 0, 10, 11, .72, 10, 10, 0, 0, (0,)*4, (0,)*4, 0, 0, 10)
+        initial = Report(30, 20, 10, "İlk sürüm", defaults(profile.goal), perf, perf, perf, qualification=proof)
+        candidate = replace(initial, candidate=replace(initial.candidate, time=105))
+        with closing(MemoryDatabase()) as path:
+            learning = IntegratedLearning(path)
+            learning.history.append(profile, 0, "active", None, initial.reason,
+                                    settings=initial.candidate, report=initial)
+            self.assertIsNone(learning.active(profile))
+            learning.control(profile, "active")
+            with patch("travian.learning_session.learn", return_value=candidate):
+                learning.evaluate(profile)
+            self.assertEqual(learning.status(profile, policy).weight.revision, 1)
+            learning.control(profile, "active")
+            self.assertEqual(learning.status(profile, policy).weight.revision, 3)

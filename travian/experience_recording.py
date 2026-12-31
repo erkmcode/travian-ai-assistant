@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from .economy import difference
 from .engine import Action
-from .experience import Decision, Outcome, Proof, RecordingError, plain, receipt_proof
+from .experience import Decision, Outcome, Proof, RecordingError, WriteGuardError, plain, receipt_proof
 from .observation_sources import SimulatorReader
 from .operations import from_action
 
@@ -54,6 +54,8 @@ class SessionExperiences:
             self.store.start(replace(item, observation=observation, decided=datetime.now(timezone.utc),
                                       observation_id=f"{self.session}/{before.version}/{observation.observed.isoformat()}"),
                              receipt_proof(expected))
+        except WriteGuardError:
+            raise
         except Exception as exc:
             raise RecordingError("Deneyim yazım izni kaydedilemedi.") from exc
 
@@ -71,6 +73,7 @@ class SessionExperiences:
         outcome = RESULTS[entry.status]
         proof = receipt_proof(entry.receipt) if entry.receipt and outcome is Outcome.SUCCESS else None
         self.store.finish(self.pending[action], outcome, proof=proof, detail=entry.detail,
+                          attempted=entry.attempted,
                           observed_result=dict(before=plain(entry.before), receipt=plain(entry.receipt))
                           if entry.receipt else None)
         if outcome is not Outcome.UNCERTAIN:
@@ -140,8 +143,10 @@ class RobotExperiences:
                 result.update(elapsed=game.time-start, stock_before=stock,
                               production_gain=difference(game.state.rates["net"], net),
                               daily_culture_gain=game.state.daily-daily)
+            attempted = (True if action_id in game.receipts else
+                         False if action_id in robot.before_write_rejections else None)
             self.store.finish(item, outcome, proof=proof, detail=robot.action.failure or reason,
-                              observed_result=result)
+                              observed_result=result, attempted=attempted)
             if outcome is not Outcome.UNCERTAIN:
                 self.pending.pop(action_id)
                 self.starts.pop(action_id, None)

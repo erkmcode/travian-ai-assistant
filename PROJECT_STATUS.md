@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • Bütünleşik inceleme düzeltmeleri
+
+`3daa3e0` temelinde bilinen yazım öncesi retler kalıcı korumayı atomik olarak bırakıyor. Makbuzlu ve belirsiz yazımlar korunuyor. Kalıcı makbuza aykırı kapanış engelleniyor. Doğrulanmış yeni ağırlıklar ayrı aday olarak bekliyor ve etkin sürüm kullanıcı onayıyla değişiyor.
+
+Gözlem girişleri ve kalıcı kayıt sınırı katalog ve bağlam kurallarını doğruluyor. Sonuç gözlemi güncel ve zamansal olarak sıralı olmalı. Güvenlik kesintisi hesap genelini durduruyor. Karar analizi yazım izni ile yürütme girişimini ayırıyor ve tutarlı SQLite anlık görüntüsünü tüketiciye vermeden önce okumayı kapatıyor.
+
+Tam yerel 612/612 test, buna dahil 19/19 özel OCR, bağımsız 17/17 inceleme ve 12/12 ek kaynak denetimi geçti. Deneyim SQLite şeması 1 olarak korundu. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
 ## v2.8.0 • Öğrenme ve robot entegrasyonu
 
 Başlangıç `22fd0e1`, dal `v2.8.0-learning-integration`. Yerel robotun sonuç makbuzu deneyim ve karar analizine, yeterli yeni deneyim ise bağımsız uzun ufuk sınamasına bağlandı. Aktif sürüm ve geri dönüş aynı oturumda izlenebilir. Çoklu köyde kayıtlı makbuzla yeniden bağlanma ve kanıtsız gönderimi engelleme denetlendi.

@@ -1,7 +1,8 @@
 import json
 import sqlite3
-from contextlib import closing
+from contextlib import closing, nullcontext
 from pathlib import Path
+from threading import RLock
 from uuid import uuid4
 
 
@@ -10,6 +11,7 @@ class MemoryDatabase:
     def __init__(self):
         self.uri = f"file:panel_{uuid4().hex}?mode=memory&cache=shared"
         self.owner = sqlite3.connect(self.uri,uri=True)
+        self.experience_lock = RLock()
 
     def close(self):
         if self.owner is not None:
@@ -58,7 +60,8 @@ class ObservationJournal:
         return None
 
     def record(self, sample, cancel=None):
-        from .observation import conflicts
+        from .observation import Observation, conflicts
+        sample = Observation(sample.identity, sample.origin, sample.observed, sample.fields)
         source = sample.origin
         scope = source.domain, _json(sample.identity)
         stamp = sample.observed.isoformat(timespec="microseconds")
@@ -170,15 +173,18 @@ class ExperienceStore:
 
     def __init__(self, path):
         self.path = path
+        self.lock = path.experience_lock if isinstance(path, MemoryDatabase) else nullcontext()
 
     @staticmethod
     def _installed(db):
-        return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='experience_schema'").fetchone())
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='experience_schema'").fetchone():
+            return False
+        if db.execute("SELECT version FROM experience_schema").fetchall() != [(1,)]:
+            raise ValueError("Deneyim şema sürümü desteklenmiyor.")
+        return True
 
     def _schema(self, db):
         if self._installed(db):
-            if db.execute("SELECT version FROM experience_schema").fetchall() != [(1,)]:
-                raise ValueError("Deneyim şema sürümü desteklenmiyor.")
             return
         db.execute("CREATE TABLE experience_schema(version INTEGER NOT NULL)")
         db.execute("INSERT INTO experience_schema VALUES(1)")
@@ -221,7 +227,9 @@ class ExperienceStore:
 
     def _insert(self, db, item):
         from .experience import Domain, Outcome, plain, stamp
-        o = item.observation
+        from .observation import Observation
+        observed = item.observation
+        o = Observation(observed.identity, observed.origin, observed.observed, observed.fields)
         if ((item.domain is Domain.SYNTHETIC and o.identity[0] != "Sentetik"
              and o.origin.value == "Yerel simülatör")
                 or (item.domain is Domain.APPROVED and o.identity[0] == "Sentetik")):
@@ -251,7 +259,7 @@ class ExperienceStore:
 
     def record_many(self, items):
         """Bir grup uygulanmamış kararı tek işlemde saklar."""
-        with closing(_connect(self.path, timeout=2)) as db, db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._schema(db)
             return tuple(self._insert(db, item) for item in items)
@@ -261,9 +269,12 @@ class ExperienceStore:
 
     def start(self, item, expected=None):
         """Yazım izninden önce kalıcı belirsizlik kaydı açar."""
-        from .experience import Outcome, stamp
+        from .experience import Outcome, WriteGuardError, stamp
+        from .observation import Observation
+        observed = item.observation
+        observation = Observation(observed.identity, observed.origin, observed.observed, observed.fields)
         expected_json = self._proof(item, expected) if expected is not None else None
-        with closing(_connect(self.path, timeout=2)) as db, db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._schema(db)
             key = self._insert(db, item)
@@ -271,37 +282,41 @@ class ExperienceStore:
                 updated = db.execute("""UPDATE experiences SET outcome=?,guard=1,expected_proof=?,
                     execution_observed=?,execution_observation_id=?,execution_observation=?
                     WHERE id=? AND outcome=? AND guard=0""",
-                    (Outcome.UNCERTAIN.value, expected_json, stamp(item.observation.observed),
-                     item.observation_id, _json(dict(fields=item.observation.fields, missing=item.observation.missing)),
+                    (Outcome.UNCERTAIN.value, expected_json, stamp(observation.observed),
+                     item.observation_id, _json(dict(fields=observation.fields, missing=observation.missing)),
                      key, Outcome.UNAPPLIED.value)).rowcount
             except sqlite3.IntegrityError as exc:
-                raise ValueError("İşlem kimliği zaten yazım için kullanıldı.") from exc
+                if exc.sqlite_errorcode != sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+                    raise
+                raise WriteGuardError("İşlem kimliği zaten yazım için kullanıldı.") from exc
             if updated != 1:
-                raise ValueError("Deneyim daha önce başlatıldı veya kapatıldı.")
+                raise WriteGuardError("Deneyim daha önce başlatıldı veya kapatıldı.")
         return key
 
-    def finish(self, item, outcome, *, proof=None, detail="", observed_result=None):
+    def finish(self, item, outcome, *, proof=None, detail="", observed_result=None, attempted=None):
         from datetime import datetime, timezone
         from .experience import Outcome, plain, stamp
-        if not isinstance(outcome, Outcome):
+        if (not isinstance(outcome, Outcome) or attempted is not None and type(attempted) is not bool
+                or attempted is False and (outcome not in (Outcome.FAILED, Outcome.CANCELLED) or proof is not None)):
             raise ValueError("Deneyim sonucu geçersiz.")
         if outcome is Outcome.SUCCESS:
             key = self.record_receipt(item, proof, observed_result=observed_result)
             self.reconcile(item.domain, key, detail=detail)
             return
         payload = self._proof(item, proof) if proof else None
-        with closing(_connect(self.path, timeout=2)) as db, db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._schema(db)
             key = self._insert(db, item)
-            self._finish(db, key, outcome, payload, detail, plain(observed_result), stamp(datetime.now(timezone.utc)))
+            self._finish(db, key, outcome, payload, detail, plain(observed_result), stamp(datetime.now(timezone.utc)),
+                         attempted=attempted)
 
     def record_receipt(self, item, proof, *, observed_result=None):
         """Yürütücü bağımsız sonuç denetimini geçtikten sonra makbuzu saklar."""
         from datetime import datetime, timezone
         from .experience import Outcome, plain, stamp
         payload = self._proof(item, proof)
-        with closing(_connect(self.path, timeout=2)) as db, db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             self._schema(db)
@@ -316,24 +331,36 @@ class ExperienceStore:
         return key
 
     @staticmethod
-    def _finish(db, key, outcome, payload, detail, result, now):
+    def _finish(db, key, outcome, payload, detail, result, now, *, attempted=None):
         from .experience import Outcome
-        current, guard, expected, previous = db.execute(
-            "SELECT outcome,guard,expected_proof,result FROM experiences WHERE id=?", (key,)).fetchone()
-        if current not in (Outcome.UNAPPLIED, Outcome.UNCERTAIN):
+        current, guard, expected, previous, verified = db.execute("""
+            SELECT e.outcome,e.guard,e.expected_proof,e.result,r.proof FROM experiences e
+            LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id WHERE e.id=?
+            """, (key,)).fetchone()
+        prior_attempt = json.loads(previous).get("attempted") if previous else None
+        if (verified is not None and outcome in (Outcome.FAILED, Outcome.CANCELLED)
+                or attempted is False and prior_attempt is True
+                or attempted is True and not guard):
+            raise ValueError("Yazım kanıtıyla çelişen deneyim kapanışı.")
+        legacy_conflict = (outcome is Outcome.SUCCESS and current in (Outcome.FAILED, Outcome.CANCELLED)
+                           and guard and verified is not None and expected == verified == payload)
+        if current not in (Outcome.UNAPPLIED, Outcome.UNCERTAIN) and not legacy_conflict:
             if current != outcome or (outcome is Outcome.SUCCESS and
                                       json.loads(previous)["proof"] != json.loads(payload or "null")):
                 raise ValueError("Kapanmış deneyimin sonucu değiştirilemez.")
             return
-        if outcome is Outcome.SUCCESS and (not guard or expected is None or payload != expected):
+        if outcome is Outcome.SUCCESS and (not guard or expected is None or payload != expected or verified != payload):
             raise ValueError("Beklenen ve gerçekleşen makbuz eşleşmeden başarı kaydedilemez.")
         if outcome is Outcome.UNAPPLIED:
             if guard:
                 raise ValueError("Başlatılan deneyim uygulanmamış olarak kapatılamaz.")
             return
+        if outcome is Outcome.SUCCESS or prior_attempt is True:
+            attempted = True
         db.execute("""UPDATE experiences SET outcome=?,guard=?,result=?,detail=?,finished=? WHERE id=?""",
-                   (outcome.value, guard, _json(dict(proof=json.loads(payload) if payload else None,
-                                                    observed=result)), detail, now, key))
+                   (outcome.value, guard if attempted is not False else 0,
+                    _json(dict(proof=json.loads(payload) if payload else None, observed=result,
+                               attempted=attempted)), detail, now, key))
 
     def reconcile(self, domain, row_id, *, detail="Yerel makbuz uzlaştırıldı."):
         """Yalnız daha önce doğrulanıp saklanan makbuzu kullanır; yürütücü çağırmaz."""
@@ -341,7 +368,7 @@ class ExperienceStore:
         from .experience import Domain, Outcome, stamp
         if not isinstance(domain, Domain):
             raise ValueError("Deneyim veri alanı gerekli.")
-        with closing(_connect(self.path, timeout=2)) as db, db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if not self._installed(db):
                 raise ValueError("Uzlaştırılacak deneyim bulunamadı.")
@@ -355,7 +382,7 @@ class ExperienceStore:
 
     def account_guards(self, session, account):
         """Yerel hesap oturumunda yazım izni almış, yeniden gönderilemeyen teklifler."""
-        with closing(_connect(self.path, timeout=2)) as db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return ()
             db.row_factory = sqlite3.Row
@@ -397,7 +424,7 @@ class ExperienceStore:
         if goal is not None:
             where += " AND goal=?"
             values.append(goal)
-        with closing(_connect(self.path, timeout=2)) as db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return (), {}
             db.row_factory = sqlite3.Row
@@ -411,7 +438,7 @@ class ExperienceStore:
         return tuple(map(dict, rows)), dict(counts)
 
     def analysis_rows(self, filters, cancel=None, *, goal=None, page=None, session=None, revision=None):
-        """Tek veri alanındaki kanıtları toplu belleğe almadan okur."""
+        """Tutarlı SQL anlık görüntüsünü tüketiciden önce serbest bırakır."""
         where, values = self._filter(filters)
         order = ""
         if goal is not None:
@@ -431,41 +458,34 @@ class ExperienceStore:
                         CASE WHEN json_valid(e.expected) THEN json_extract(e.expected,'$.learning.version') END=?"""
             values.append(revision)
             order = "ORDER BY e.id DESC LIMIT 24"
-        with closing(_connect(self.path, timeout=2)) as db:
+        if cancel is not None and cancel.is_set():
+            return
+        with self.lock, closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return
             db.row_factory = sqlite3.Row
             rows = db.execute(f"""SELECT e.id,session,domain,server,player,village,tribe,speed,profile,kind,outcome,
                   source,confidence,action_id,guard,goal,detail,operation,expected,reason,
                   observation,execution_observation,result,
+                  CASE WHEN json_valid(result) THEN json_extract(result,'$.attempted') END AS attempted,
                   CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
                        THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
                   FROM experiences e LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id
-                  WHERE {where} {order}""", values)
-            for row in rows:
-                if cancel is not None and cancel.is_set():
-                    return
-                yield dict(row)
+                  WHERE {where} {order}""", values).fetchall()
+        for row in rows:
+            if cancel is not None and cancel.is_set():
+                return
+            yield dict(row)
 
     def learning_rows(self, filters, goal, cancel=None):
-        """Simülasyon sırasında deneyim yazımlarını bekletmeden sayfalı kanıt okur."""
-        with closing(_connect(self.path, timeout=2)) as db:
-            if not self._installed(db):
-                return
-            through = db.execute("SELECT COALESCE(MAX(id),0) FROM experiences").fetchone()[0]
-        after = 0
-        while after < through and not (cancel is not None and cancel.is_set()):
-            rows = tuple(self.analysis_rows(filters, cancel, goal=goal, page=(after, through, 64)))
-            if not rows:
-                return
-            yield from rows
-            after = rows[-1]["id"]
+        """Eğitim ve bağımsız sınama için aynı kanıt anlık görüntüsünü kullanır."""
+        yield from self.analysis_rows(filters, cancel, goal=goal)
 
     def detail(self, domain, row_id):
         from .experience import Domain
         if not isinstance(domain, Domain):
             raise ValueError("Deneyim veri alanı gerekli.")
-        with closing(_connect(self.path, timeout=2)) as db:
+        with self.lock, closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return None
             db.row_factory = sqlite3.Row
@@ -505,24 +525,21 @@ class LearningStore:
             if not self._installed(db):
                 return ()
             db.row_factory = sqlite3.Row
-            query = "SELECT * FROM adaptive_event_v1 WHERE profile=? ORDER BY revision DESC"
-            values = (_json(profile),)
-            if limit is not None:
-                query += " LIMIT ?"
-                values += (limit,)
-            return tuple(map(dict, db.execute(query, values)))
+            rows = [dict(row) for row in db.execute(
+                "SELECT * FROM adaptive_event_v1 WHERE profile=? ORDER BY revision", (_json(profile),))]
+        selected = None
+        for row in rows:
+            # Aday satırı eski biçimde kendi revizyonunu taşısa da seçimi değiştirmez.
+            if row["settings"]:
+                row["selected"] = selected
+            selected = row["selected"]
+        return tuple(reversed(rows))[:limit]
 
     def active(self, profile):
-        with closing(_connect(self.path, timeout=2)) as db:
-            if not self._installed(db):
-                return None
-            db.row_factory = sqlite3.Row
-            row = db.execute("""SELECT v.* FROM adaptive_event_v1 e JOIN adaptive_event_v1 v
-                 ON e.profile=v.profile AND e.selected=v.revision
-                 WHERE e.profile=? AND e.mode='active'
-                 AND e.revision=(SELECT MAX(revision) FROM adaptive_event_v1 WHERE profile=e.profile)""",
-                             (_json(profile),)).fetchone()
-            return dict(row) if row else None
+        events = self.history(profile)
+        if events and events[0]["mode"] == "active":
+            return next((row for row in events if row["revision"] == events[0]["selected"]), None)
+        return None
 
     def append(self, profile, expected_revision, mode, selected, reason, *, settings=None, report=None):
         from datetime import datetime, timezone
@@ -536,13 +553,14 @@ class LearningStore:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             self._install(db)
-            revision = db.execute("SELECT COALESCE(MAX(revision),0) FROM adaptive_event_v1 WHERE profile=?",
-                                  (key,)).fetchone()[0]
+            head = db.execute("""SELECT revision,mode,selected FROM adaptive_event_v1
+                               WHERE profile=? ORDER BY revision DESC LIMIT 1""", (key,)).fetchone()
+            revision = head[0] if head else 0
             if revision != expected_revision:
                 raise ValueError("Öğrenme profili bu sırada değişti. Durumu yenileyin.")
-            revision += 1
             if settings is not None:
-                selected = revision
+                mode, selected = head[1:] if head else ("test", None)
+            revision += 1
             db.execute("INSERT INTO adaptive_event_v1 VALUES (?,?,?,?,?,?,?,?)",
                        (key, revision, stamp(datetime.now(timezone.utc)), mode, selected,
                         _json(settings) if settings is not None else None,

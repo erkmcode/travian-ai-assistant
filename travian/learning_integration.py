@@ -8,7 +8,7 @@ import json
 from .adaptive_learning import MIN_TRAIN, MIN_VALIDATION
 from .decision_analysis import assess, rate
 from .experience import Domain, Outcome
-from .learning_session import LearningSession, Version, version
+from .learning_session import LearningSession, Version, approved_revisions, version
 from .learning_validation import (CONTRACT, HORIZONS, MIN_CASES, eligible_policy, judge, measured_robot,
                                   policy_key, qualify, robot_result)
 
@@ -54,7 +54,10 @@ class IntegratedLearning(LearningSession):
         events = self.history.history(profile) if profile.domain is Domain.SYNTHETIC else ()
         if not events or events[0]["mode"] != "active":
             return None
-        event = next((row for row in events if row["revision"] == events[0]["selected"]), None)
+        selected = events[0]["selected"]
+        if selected not in approved_revisions(events):
+            return None
+        event = next((row for row in events if row["revision"] == selected), None)
         return version(profile, event) if self.can_activate(profile, event, events) else None
 
     def _compatible(self, profile, event, policy, events):
@@ -81,7 +84,8 @@ class IntegratedLearning(LearningSession):
                              head.get("reason", "Varsayılan ağırlıklar"))
         selected = head["selected"]
         event = next((row for row in events if row["revision"] == selected), None)
-        if not self.can_activate(profile, event, events):
+        approved = approved_revisions(events)
+        if selected not in approved or not self.can_activate(profile, event, events):
             return RunStatus("Kontrollü test", "Bu sürüm için 24/72/168 saatlik doğrulama gerekli.")
         if not eligible_policy(policy) or not self._compatible(profile, event, policy, events):
             return RunStatus("Kontrollü test", "Çalışma ufku veya izinler doğrulanan bağlamla uyuşmuyor.")
@@ -89,6 +93,7 @@ class IntegratedLearning(LearningSession):
         if reason is None:
             return RunStatus("Etkin", head["reason"], version(profile, event))
         safe = next((row for row in events if row["revision"] < selected
+                     and row["revision"] in approved
                      and self._compatible(profile, row, policy, events)
                      and self.drift(profile, row["revision"]) is None), None)
         revision = safe["revision"] if safe else None

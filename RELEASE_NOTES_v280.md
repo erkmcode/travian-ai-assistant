@@ -1,5 +1,24 @@
 # v2.8.0 sürüm notları • 31 Aralık 2026
 
+## PR #2 inceleme düzeltmeleri
+
+| Bulgu | Davranış |
+|---|---|
+| C01 | Kesin yazım öncesi ret, sonucu ve yazım korumasını aynı SQLite işleminde günceller. Yinelenen izin yalnız ilgili köyü bekletir. |
+| D02 | Doğrulanmış kalıcı makbuz başarısızlıkla kapatılamaz. Kesinti sonrası aynı makbuzla uzlaştırma yinelenebilir. |
+| G01 | Doğrulanmış aday etkin revizyonu değiştirmez. Kullanıcı onayı ayrı kaydedilir, otomatik geri dönüş onaylı uygun sürümleri kullanır. |
+| A01 | Bina verisi katalog, konum ve mevcut köy bağlamına göre doğrulanır. Kısmi okumalar eksik işaretlenir. |
+| A02 | İç içe gözlem değerleri salt okunur ve kayıt sınırında yeniden doğrulanır. |
+| B01 | Sonuç gözlemi işlem öncesinden sonra alınmalı ve yaş sınırını karşılamalıdır. Kanıt yetersizse belirsiz işlem yeniden gönderilmez. |
+| C03 | Tipli güvenlik kesintisi bütün hesabı durdurur. Zamanlayıcı sonraki köye geçmez. |
+| E01 | Yazım izni, kanıtlanmış yazım öncesi ret ve fiilî girişim ayrı değerlendirilir. Belirsiz girişimler yürütme oranına girmez. |
+| H01 | Analiz tutarlı bir SQL anlık görüntüsünü okur ve ilk satır tüketilmeden bağlantıyı kapatır. Disk ve paylaşımlı bellek sınandı. |
+| D01 | Tüm deneyim okuma ve yazma yolları aynı desteklenen şema kontrolünü kullanır. |
+
+Deneyim şema sürümü 1 korundu. Girişim kanıtı mevcut sonuç JSON’unda saklanır. Eski kayıtlarda eksik girişim kanıtı bilinmiyor olarak değerlendirilir. Eski bir aday kaydı kendi sürümünü seçmiş görünüyorsa açık etkinleştirme geçmişi esas alınır.
+
+11 yeni regresyon testi on bulguyu kapsıyor. Chromium ve 19 özel OCR vakası dâhil tam yerel regresyon 612/612, bağımsız inceleme 17/17 ve ek kaynak denetimi 12/12 geçti. v2.1.0 güvenlik regresyonları ve acil durdurma yarış koruması geçti. Kullanıcı DB’sinin ve mevcut EXE’nin SHA-256 özetleri bu inceleme sonunda da aşağıdaki değerlerle eşleşti.
+
 Robot Kontrol Merkezi, gözlem doğrulamasını, karar gerekçesini, işlem durumunu, deneyim sonucunu, karar analizini ve ağırlık sürümünü aynı oturum özetinde gösterir. Yerel bir oturum tamamlandığında ve yeterli yeni doğrulanmış deneyim varsa kontrollü sınama başlar. **Deneyim geçmişi → Adaptif öğrenme** menüsü manuel sınama, sonuç inceleme ve sürüm denetimleri için kullanılabilir.
 
 ## Ağırlıkların kabulü

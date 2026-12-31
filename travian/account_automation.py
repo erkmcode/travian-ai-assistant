@@ -7,8 +7,8 @@ from threading import Lock
 from .automatic_actions import History, LocalOperationAdapter
 from .browser_control import BrowserError
 from .engine import number
-from .executor import Rejected
-from .experience import Domain, Outcome, RecordingError
+from .executor import NotWritten, Rejected, SecurityStop
+from .experience import Domain, Outcome, RecordingError, WriteGuardError
 from .multi_village import Role
 from .simulator import Permissions
 
@@ -130,6 +130,7 @@ class AccountScheduler:
 
     def _observe(self, identity):
         sample = self.adapter.observe(identity)
+        sample.check_security()
         if sample.identity != identity:
             raise BrowserError("Gözlem köyü hedefle uyuşmuyor.")
         if not sample.observation().fresh(datetime.now(timezone.utc), self.max_age):
@@ -202,34 +203,35 @@ class AccountScheduler:
                                          valid_until=before.observed + timedelta(seconds=self.max_age))
             self.selector.verify(v.identity)
             after = self._observe(v.identity)
-            if receipt.at(before.observed) != expected or not self.adapter.verify_result(
+            if not after.confirms_time(before, self.max_age) or receipt.at(before.observed) != expected or not self.adapter.verify_result(
                     op, before, after, earliest=earliest):
                 raise ValueError("Köy, hesap durumu veya işlem makbuzu doğrulanamadı.")
         except RecordingError:
             self.stop()
             raise
+        except WriteGuardError as exc:
+            v.blocked, v.state, v.reason = True, "Bekliyor", str(exc)
         except Exception as exc:
-            if self.adapter.stopped:
-                self.stop()
-                if op.action_id not in self.adapter.receipts:
-                    v.state, v.reason = "İptal edildi", "Yazımdan önce durduruldu."
-                    if self.experiences:
-                        self.experiences.finish(History(choice, v.state, v.reason, before), alternatives)
-                    return
             reason = str(exc)
-            uncertain = attempted and (not isinstance(exc, Rejected) or op.action_id in self.adapter.receipts)
-            if uncertain or isinstance(exc, BrowserError):
+            written = attempted and (receipt is not None or op.action_id in self.adapter.receipts)
+            no_write = not written and (not attempted or isinstance(exc, (NotWritten, SecurityStop)))
+            uncertain = not no_write
+            if isinstance(exc, SecurityStop) or self.adapter.stopped:
+                self.stop()
+                v.state, v.reason = ("Belirsiz" if uncertain else "İptal edildi"), reason
+                entry = History(choice, v.state, reason, before, receipt, True if written else False if no_write else None)
+            elif uncertain or isinstance(exc, BrowserError):
                 data = (choice, before, expected, earliest) if uncertain else None
                 self._hold(v, reason, data)
-                if uncertain:
-                    self.history.append(History(choice, "Belirsiz", reason, before, receipt))
-                    if self.experiences:
-                        self.experiences.finish(self.history[-1], alternatives)
+                if not uncertain:
+                    return
+                entry = History(choice, "Belirsiz", reason, before, receipt, True if written else None)
             else:
                 v.blocked, v.state, v.reason = True, "Bekliyor", reason
-                self.history.append(History(choice, "Reddedildi", reason, before))
-                if self.experiences:
-                    self.experiences.finish(self.history[-1], alternatives)
+                entry = History(choice, "Reddedildi", reason, before, attempted=False)
+            self.history.append(entry)
+            if self.experiences:
+                self.experiences.finish(entry, alternatives)
         else:
             try:
                 self._complete(v, choice, before, receipt, after)
@@ -256,13 +258,16 @@ class AccountScheduler:
                     choice, before, expected, earliest = data
                     op = choice.operation
                     receipt = self.adapter.receipts.get(op.action_id)
-                    if not receipt or receipt.at(before.observed) != expected or not self.adapter.verify_result(
-                            op, before, after, earliest=earliest):
+                    if (not receipt or not after.confirms_time(before, self.max_age)
+                            or receipt.at(before.observed) != expected or not self.adapter.verify_result(
+                                op, before, after, earliest=earliest)):
                         raise ValueError("Belirsiz işlem için doğrulanmış makbuz yok. Yeniden gönderim engellendi.")
                     self._complete(v, choice, before, receipt, after)
                 else:
                     v.latest, v.state, v.reason = after, "Hazır", ""
             except Exception as exc:
+                if isinstance(exc, SecurityStop):
+                    self.stop()
                 self._hold(v, str(exc), data)
                 return False
             if self.adapter.stopped:
