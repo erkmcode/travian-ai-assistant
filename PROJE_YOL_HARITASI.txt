@@ -1,6 +1,13 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v2.8.0 • PR #2 • Yanıtsız DOM düzeltmesi hedefli kabulü tamamlandı
+335a87d temelinde mevcut v2.8.0-learning-integration dalı.
+Yerel DOM okumalarına 1 saniyelik sürücü ve yerel yanıt sınırı eklendi. İptal edilmiş Chromium bağlantısı yeniden kurulmadan doğrulama yapamıyor.
+Yanıtsız ve geç DOM, bağlantı kopması, acil durdurma ve yazım sonrası belirsizlik dâhil 125 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+Sıradaki görev v3.0.0 kabulünde tam yerel regresyon.
+
+ÖNCEKİ AŞAMA
 v2.8.0 • PR #2 • C03 model yazım sınırı hedefli kabulü tamamlandı
 18d758c temelinde mevcut v2.8.0-learning-integration dalı.
 Nihai tarayıcı kanıtı model kilidi altında alınır. Durdurma kararı ayrı kilitle yazımla sıralanır. Tarayıcı ve model süreçleri arasındaki garanti sınırı sürüm notlarında açıklandı.

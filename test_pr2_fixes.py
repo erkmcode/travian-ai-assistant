@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
+from time import monotonic
 import tkinter as tk
 import tracemalloc
 from unittest import TestCase, skipUnless
@@ -19,7 +20,7 @@ from travian import dynamic
 from travian.account_example import example_scheduler
 from travian.action_example import example_session
 from travian.adaptive_learning import Performance, Profile, Report, defaults
-from travian.browser_control import BrowserSecurityStop
+from travian.browser_control import BrowserError, BrowserSecurityStop
 from travian.decision_analysis import assess
 from travian.executor import SecurityStop
 from travian.experience import Domain, ExperienceFilter, Outcome, Proof, receipt_proof
@@ -44,6 +45,108 @@ class ReviewFixTests(TestCase):
         store = ExperienceStore(path)
         scheduler.attach_experiences(SessionExperiences(store, profile="Ekonomi", goal="Gelişim"))
         return scheduler, store
+
+    @skipUnless(os.getenv("TRAVIAN_BROWSER_TEST") == "1", "Yerel Chromium ayrıca etkinleştirilir")
+    def test_browser_dom_deadline_releases_account_commit(self):
+        from playwright.sync_api import TimeoutError
+
+        cases = (
+            ("yanıtsız", Outcome.FAILED, 0),
+            ("geç yanıt", Outcome.FAILED, 0),
+            ("bağlantı kesintisi", Outcome.FAILED, 0),
+            ("acil durdurma", Outcome.CANCELLED, 0),
+            ("yazım sonrası", Outcome.UNCERTAIN, 1),
+        )
+        for phase, outcome, receipts in cases:
+            with self.subTest(phase=phase), closing(MemoryDatabase()) as path, ExitStack() as cleanup:
+                scheduler = example_scheduler(2, chromium=True)
+                cleanup.callback(scheduler.selector.close)
+                store = ExperienceStore(path)
+                recorder = SessionExperiences(store, profile="Ekonomi", goal="Gelişim")
+                scheduler.attach_experiences(recorder)
+                first, second = scheduler.villages
+                selector, adapter = scheduler.selector, scheduler.adapter
+                verify = selector.verify
+                elapsed = []
+                driver_timeouts = []
+
+                def verify_with_fault(identity):
+                    if not recorder.pending or bool(adapter.receipts) != bool(receipts):
+                        return verify(identity)
+                    control = selector.control
+                    wait = control.page.wait_for_function
+
+                    def delayed(expression, **kwargs):
+                        if phase == "bağlantı kesintisi":
+                            control.browser.close()
+                        elif phase == "acil durdurma":
+                            stopper = Thread(target=scheduler.stop, kwargs={"emergency": True})
+                            stopper.start()
+                            stopper.join(1)
+                            self.assertFalse(stopper.is_alive())
+                        late_sample = (f"""async args => {{
+                            await new Promise(resolve => {{window.releaseDom = resolve}});
+                            return ({expression})(args);
+                        }}""" if phase == "geç yanıt" else "() => new Promise(() => {})")
+                        start = monotonic()
+                        try:
+                            return wait(late_sample, **dict(kwargs, timeout=150))
+                        except TimeoutError:
+                            driver_timeouts.append(True)
+                            raise
+                        finally:
+                            elapsed.append(monotonic() - start)
+
+                    with patch.object(control.page, "wait_for_function", side_effect=delayed):
+                        return verify(identity)
+
+                with patch.object(selector, "verify", side_effect=verify_with_fault):
+                    scheduler.step()
+                self.assertEqual(len(elapsed), 1)
+                self.assertLess(elapsed[0], 2)
+                self.assertEqual(driver_timeouts, [] if phase == "bağlantı kesintisi" else [True])
+                if phase not in ("bağlantı kesintisi", "acil durdurma"):
+                    self.assertIn("zaman aşımına", scheduler.history[-1].detail)
+                if phase == "geç yanıt":
+                    control = selector.control
+                    control.page.evaluate("() => window.releaseDom()")
+                    with patch.object(control.page, "wait_for_function") as wait:
+                        with self.assertRaisesRegex(BrowserError, "iptal edildi"):
+                            selector.verify(first)
+                        wait.assert_not_called()
+                def check_released_model_lock():
+                    if not adapter._start_lock.acquire(timeout=1):
+                        return False
+                    adapter._start_lock.release()
+                    return True
+
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    self.assertTrue(pool.submit(check_released_model_lock).result(timeout=2))
+                scheduler.resume_village(second)
+                scheduler.step()
+                row, = store.analysis_rows(FILTER)
+                self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (outcome, receipts, receipts))
+                self.assertEqual(len(adapter.receipts), receipts)
+                self.assertEqual(selector.selected, first)
+                if phase == "acil durdurma":
+                    self.assertTrue(adapter.emergency)
+                    self.assertTrue(adapter.stopped)
+                else:
+                    self.assertIsNotNone(scheduler.recovery)
+
+    @skipUnless(os.getenv("TRAVIAN_BROWSER_TEST") == "1", "Yerel Chromium ayrıca etkinleştirilir")
+    def test_browser_discards_valid_dom_reply_after_local_deadline(self):
+        scheduler, _ = self.recorded_scheduler(chromium=True)
+        selector = scheduler.selector
+        first = next(iter(scheduler.villages))
+        selector.select(first)
+        with patch("travian.browser_control.monotonic", side_effect=(10, 12)):
+            with self.assertRaisesRegex(BrowserError, "zaman aşımına"):
+                selector.verify(first)
+        with patch.object(selector.control.page, "wait_for_function") as wait:
+            with self.assertRaisesRegex(BrowserError, "iptal edildi"):
+                selector.verify(first)
+            wait.assert_not_called()
 
     @skipUnless(os.getenv("TRAVIAN_BROWSER_TEST") == "1", "Yerel Chromium ayrıca etkinleştirilir")
     def test_C03_chromium_challenge_at_write_entry_prevents_commit(self):

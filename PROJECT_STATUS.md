@@ -1,5 +1,15 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • Yanıtsız DOM doğrulaması
+
+`335a87d` temelinde yerel ekran ve köy doğrulaması, bir saniye sınırı olan Playwright `wait_for_function` çağrısıyla yapılıyor. Sürücü yanıtı gecikirse yerel monoton saat de geçerli kanıtı reddediyor. Tek kullanımlık belirteçle doğrulanan sonuç aynı çağrıda dönüyor. Zaman aşımı veya protokol kesintisi eski bağlantının kanıtlarını geçersiz kılıyor. Açık kullanıcı komutuyla yeniden bağlantı, eskisini kapatıp yeni bir bağlam kuruyor.
+
+Playwright 1.66.1, çözülmeyen Promise ve meşgul Chromium çizici denemelerinde 100 ms sürücü sınırını uyguladı. Süre aşımı Python bekleyişini sonlandırır. Çizicideki JavaScript’in o anda duracağı varsayılmaz. DOM okuması salt okunurdur, uygulama geç yanıtı işlemez ve ek iş parçacığı açmaz. Playwright sürücüsü ya da işletim sistemi donarsa tek süreçli sürücü kanalının yanıt süresi ayrıca garanti edilemez.
+
+Yazım öncesi iptal model kilidini bırakır ve kesin yazılmamış işlem iznini kapatır. Yazım sonrası eksik kanıt kalıcı korumayı Belirsiz olarak bırakır. Hesap yeniden gönderim yapmaz. Acil durdurma ayrı kilitte hemen işlenir ve devam eden DOM okuması kendi süre sınırında kapanır.
+
+Gerçek Chromium zaman aşımı, geç yanıt, bağlantı kesintisi, acil durdurma ve yazım sonrası belirsizlik senaryoları dâhil 125 hedefli test 81,799 saniyede geçti. Başarısız veya atlanan test yok. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. DB ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
 ## PR #2 • C03 model yazım sınırı
 
 `18d758c` sürümünde yazım sırası için alınan ilk kilit ile modeli koruyan kilit farklıydı. Tarayıcı kanıtı bu iki kilit arasında toplanıyordu. Model kilidine girişte beliren uyarı ancak yazım sonrası görülebiliyordu.

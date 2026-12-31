@@ -1,5 +1,13 @@
 # v2.8.0 sürüm notları • 31 Aralık 2026
 
+## PR #2 • Yanıtsız DOM çağrısına süre sınırı
+
+Çevrimdışı Chromium doğrulaması en fazla bir saniye yanıt bekler. Zaman aşımı ve bağlantı kesintisi eski bağlantının kanıtını geçersiz kılar. Geç yanıt yazımı başlatamaz. Kesin yazım öncesi iptalde model kilidi ve işlem izni kapanır. Yazım sonrası doğrulanamayan sonuç Belirsiz kalır ve yeniden gönderilmez.
+
+Playwright 1.66.1 ile çözülmeyen Promise ve meşgul çizici 100 ms deneme sınırında zaman aşımına uğradı. Süre sınırı sürücü bekleyişine uygulanır. Çizicide başlamış salt okunur JavaScript sonradan tamamlanabilir ve uygulama yanıtını kullanmaz. Sürücü veya işletim sistemi donması bu garantinin dışındadır. [Playwright Page API](https://playwright.dev/python/docs/api/class-page#page-wait-for-function)
+
+125 hedefli test geçti. SQLite bütünlük sonucu `ok` ve kullanıcı DB’si ile Travian200.exe SHA-256 özetleri eşleşti. Tam regresyon v3.0.0 kabulünde çalıştırılacak.
+
 ## PR #2 • C03 model yazım sınırı • 1 Ocak 2027
 
 Son tarayıcı kanıtı model kilidi alındıktan sonra, güvenlik işareti, ekran ve köyü bir arada denetleyen DOM okumasıyla toplanır. Gözlem sürümü, güvenlik, durdurma ve fiilî yazım aynı model işleminin parçasıdır. Acil durdurma ayrı kilitle işlenir. Son kanıt sonrası durdurma kilidi için beklenmez.

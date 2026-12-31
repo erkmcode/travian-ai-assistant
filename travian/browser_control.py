@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 from enum import StrEnum
 import json
+from time import monotonic
+from uuid import uuid4
 
 from .collector import ORIGIN, open_local
 from .executor import SecurityStop
@@ -27,6 +29,7 @@ class Screen(StrEnum):
 
 SECURITY = ('iframe, input[type=password], [id*="captcha" i], [class*="captcha" i], '
             '[id*="challenge" i], [class*="challenge" i], [data-security-check]')
+DOM_READ_TIMEOUT_MS = 1000
 
 
 class LocalBrowser:
@@ -37,6 +40,7 @@ class LocalBrowser:
         self.url = self.page.url
         self.receipt = None
         self.intervened = False
+        self._dom_read_invalid = False
         self.village_urls = tuple(ORIGIN + f"koy.html?village={i}" for i in range(village_count))
         self.page.on("framenavigated", self._navigated)
         self.page.on("dialog", self._dialog)
@@ -71,22 +75,64 @@ class LocalBrowser:
     def close(self):
         self.browser.close()
 
-    def screen(self):
+    def _check_dom_connection(self):
+        if self._dom_read_invalid:
+            raise UserIntervention("DOM doğrulaması iptal edildi. Yerel tarayıcıyı yeniden bağlayın.")
         if not self.browser.is_connected() or self.page.is_closed():
             raise BrowserError("Yerel Chromium bağlantısı kapalı.")
-        if self.page.url.startswith(ORIGIN) and self.page.locator(SECURITY).count():
+
+    def _read_dom(self, expression, argument=None):
+        from playwright.sync_api import Error, TimeoutError
+
+        self._check_dom_connection()
+        token = f"dom:{uuid4().hex}:"
+        deadline = monotonic() + DOM_READ_TIMEOUT_MS / 1000
+        # Sürücü son tarihi hem DOM okumasını hem sonucu kapsar. Yanıtı hata
+        # kanalında taşıyarak ikinci, süre sınırı olmayan bir JSHandle çağrısı açmayız.
+        try:
+            self.page.wait_for_function(
+                f"""async ({{token, argument}}) => {{
+                    const value = await ({expression})(argument);
+                    throw new Error(token + JSON.stringify(value));
+                }}""",
+                arg=dict(token=token, argument=argument), timeout=DOM_READ_TIMEOUT_MS)
+        except Error as exc:
+            if isinstance(exc, TimeoutError) or monotonic() >= deadline:
+                self._dom_read_invalid = self.intervened = True
+                raise BrowserError("Yerel DOM doğrulaması zaman aşımına uğradı. Yeniden bağlantı gerekli.") from exc
+            prefix = f"Page.wait_for_function: Error: {token}"
+            line = exc.message.split("\n", 1)[0]
+            if line.startswith(prefix):
+                try:
+                    return json.loads(line[len(prefix):])
+                except json.JSONDecodeError:
+                    pass
+            self._dom_read_invalid = self.intervened = True
+            raise BrowserError("Yerel DOM doğrulaması kesildi. Yeniden bağlantı gerekli.") from exc
+        self._dom_read_invalid = self.intervened = True
+        raise BrowserError("Yerel DOM doğrulaması geçerli kanıt döndürmedi. Yeniden bağlantı gerekli.")
+
+    def screen(self):
+        sample = self._read_dom("""security => ({
+            url: location.href,
+            security: !!document.querySelector(security),
+            visible: document.visibilityState === "visible",
+            screen: document.documentElement?.getAttribute("data-screen") ?? null,
+        })""", SECURITY)
+        if sample["url"].startswith(ORIGIN) and sample["security"]:
             self.intervened = True
             raise BrowserSecurityStop("Güvenlik doğrulaması görüldü. Oturumu kullanıcı incelemeli.")
-        if self.intervened or self.page.context.pages != [self.page] or self.page.url != self.url:
+        if (self.intervened or self.page.context.pages != [self.page]
+                or sample["url"] != self.url or self.page.url != self.url):
             raise UserIntervention("Tarayıcı veya sekme değişti. Yerel oturumu kullanıcı incelemeli.")
-        if self.page.evaluate("document.visibilityState") != "visible":
+        if not sample["visible"]:
             self.intervened = True
             raise UserIntervention("Yerel sekme görünürlüğü değişti. Oturumu kullanıcı incelemeli.")
         screen = Screen.RECEIPT if self.url == self.receipt else next(
             (screen for screen in (Screen.VILLAGE, Screen.FIELDS) if self.url == ORIGIN + screen), None)
         if self.url in self.village_urls:
             screen = Screen.VILLAGE
-        if not screen or self.page.locator("html").get_attribute("data-screen") != screen.value:
+        if not screen or sample["screen"] != screen.value:
             raise BrowserError("Yerel ekran tanımlanamadı.")
         return screen
 
@@ -99,9 +145,7 @@ class LocalBrowser:
 
     def village_checkpoint(self, identity):
         """Yerel hesap için ekran, güvenlik ve köy kanıtını tek DOM okumasında alır."""
-        if not self.browser.is_connected() or self.page.is_closed():
-            raise BrowserError("Yerel Chromium bağlantısı kapalı.")
-        sample = self.page.evaluate("""security => {
+        sample = self._read_dom("""security => {
             const villages = document.querySelectorAll("#village");
             const village = villages.length === 1 ? villages[0] : null;
             const box = village?.getBoundingClientRect();
@@ -138,7 +182,7 @@ class LocalBrowser:
         if type(index) is not int or not 0 <= index < len(self.village_urls):
             raise BrowserError("Yerel köy geçişi hedefi geçersiz.")
         self._navigate(self.village_urls[index], Screen.VILLAGE)
-        self.identity(identity)
+        self.village_checkpoint(identity)
 
     def _navigate(self, url, screen):
         self.screen()
