@@ -10,7 +10,7 @@ from .adaptive_learning import Profile
 from .decision_analysis import rate, summarize
 from .decision_replay import compare
 from .experience import Domain, ExperienceFilter, Outcome
-from .learning_session import LearningSession
+from .learning_integration import IntegratedLearning
 from .operations import OperationKind
 from .storage import ExperienceStore
 
@@ -21,7 +21,7 @@ class ExperienceControls:
     def __init__(self, panel, page):
         self.panel = panel
         self.store = ExperienceStore(panel.db)
-        self.learning = LearningSession(panel.db)
+        self.learning = IntegratedLearning(panel.db)
         self.window = self.query_task = self.detail_task = self.reconcile_task = None
         self.analysis_task = self.analysis_cancel = None
         panel.button(page, "Deneyim geçmişi", self.open, False).pack(anchor="w")

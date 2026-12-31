@@ -112,6 +112,8 @@ def _fingerprint(e):
 class Sample:
     key: str
     choices: tuple
+    economy: object = None
+    policy: Permissions | None = None
 
     def select(self, settings):
         options = (dynamic.construction_option(choice, settings.weights, *settings.tuning)
@@ -130,7 +132,7 @@ def _recipe(row, profile):
         return None
     data = dict(row, expected=decode(row["expected"]), observation=decode(row["observation"]))
     recipe = data["expected"]["learning"]
-    policy = Permissions(**recipe["policy"])
+    policy = Permissions(**dict(recipe["policy"], reserve=tuple(recipe["policy"]["reserve"])))
     remaining = recipe["remaining"]
     e = scenario(data)
     if (recipe["contract"] != 1 or policy.training or tuple(policy.reserve) != e.goal.reserve
@@ -145,7 +147,7 @@ def _recipe(row, profile):
 def _sample(row, key, recipe):
     e, policy, remaining, settings, metrics, adaptive, goal = recipe
     choices = tuple(dynamic.construction_choices(e, economy.initial(e), policy, remaining))
-    sample = Sample(key, choices)
+    sample = Sample(key, choices, e, policy)
     selected = sample.select(settings)
     if adaptive and choices:
         fixed = sample.select(defaults(goal))
@@ -258,14 +260,16 @@ class Report:
     fixed: Performance | None = None
     validation_keys: tuple = ()
     validation_sessions: tuple = ()
+    qualification: object = None
 
     @property
     def proven(self):
         return (self.performance is not None and self.performance.passes
-                and self.fixed is not None and self.fixed.passes)
+                and self.fixed is not None and self.fixed.passes
+                and (self.qualification is None or self.qualification.passed))
 
 
-def learn(profile, rows, current=None, *, used_validation=(), used_sessions=()):
+def learn(profile, rows, current=None, *, used_validation=(), used_sessions=(), qualify=None):
     total = 0
     training, validation, validation_sessions = [], [], []
     seen, used, excluded_sessions = set(), set(used_validation), set(used_sessions)
@@ -330,5 +334,9 @@ def learn(profile, rows, current=None, *, used_validation=(), used_sessions=()):
     fixed = proof if current == base else compare(validation, base, candidate, profile.goal)
     reason = ("Bağımsız sentetik sınama iyileşmeyi doğruladı."
               if proof.passes and fixed.passes else "Bağımsız sınamada iyileşme kanıtlanamadı.")
+    qualification = None
+    if qualify is not None and proof.passes and fixed.passes:
+        qualification = qualify(profile, current, candidate, validation)
+        reason = qualification.reason
     return Report(*counts, reason, candidate, trained, proof, fixed, tuple(s.key for s in validation),
-                  tuple(validation_sessions))
+                  tuple(validation_sessions), qualification)

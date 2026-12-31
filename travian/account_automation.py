@@ -8,7 +8,7 @@ from .automatic_actions import History, LocalOperationAdapter
 from .browser_control import BrowserError
 from .engine import number
 from .executor import Rejected
-from .experience import RecordingError
+from .experience import Domain, Outcome, RecordingError
 from .multi_village import Role
 from .simulator import Permissions
 
@@ -47,6 +47,7 @@ class AccountScheduler:
         self.history = []
         self.state, self.reason = "Hazır", ""
         self.recovery = None
+        self.restart_guard = None
         self.lock = Lock()
         self.experiences = None
         initial = adapter.observe(villages[0].identity)
@@ -60,6 +61,49 @@ class AccountScheduler:
         for v in villages:
             if not v.candidates:
                 v.state = "Tamamlandı"
+
+    def attach_experiences(self, experiences):
+        """Aynı yerel oturum yeniden bağlanırsa izin verilmiş işlemleri tekrar göndermez."""
+        with self.lock:
+            if self.experiences is not None or self.history:
+                raise ValueError("Deneyim bağlantısı hesap başlamadan kurulmalı.")
+            self.experiences = experiences
+            account = next(iter(self.villages))[:2]
+            receipts = []
+            for row in experiences.store.account_guards(experiences.session, account):
+                identity = row["server"], row["player"], row["village"]
+                village = self.villages.get(identity)
+                if village is None:
+                    self.restart_guard = "Önceki oturumun köy kümesi doğrulanamadı."
+                    break
+                choice = next((c for c in village.candidates if c.operation.action_id == row["action_id"]), None)
+                receipt = self.adapter.receipts.get(row["action_id"])
+                if not choice or not experiences.store.matches_account_receipt(row, choice.operation, receipt):
+                    self.restart_guard = "Önceki yazımın köy durumu ve yerel makbuzu eşleşmedi. Yeniden gönderim engellendi."
+                    village.state, village.reason = "İnceleme bekliyor", self.restart_guard
+                    break
+                if row["outcome"] == Outcome.UNCERTAIN:
+                    experiences.store.reconcile(Domain.SYNTHETIC, row["id"])
+                elif row["outcome"] != Outcome.SUCCESS:
+                    self.restart_guard = "Önceki yazım kapanış durumu doğrulanamadı."
+                    break
+                self.finished[receipt.action_id] = receipt.finished.clock
+                receipts.append(receipt)
+                village.candidates.remove(choice)
+                village.latest = self.adapter.observe(identity)
+                village.state = "Hazır" if village.candidates else "Tamamlandı"
+                self.history.append(History(choice, "Tamamlandı", "Kalıcı makbuzla sürdürüldü.", receipt=receipt))
+            if not self.restart_guard and self.adapter.receipts:
+                receipt = max(receipts, key=lambda r: r.finished.version, default=None)
+                if receipt is not None and self.finished.keys() == self.adapter.receipts.keys():
+                    after = self.adapter.observe(receipt.identity)
+                    proven = receipt.finished
+                    if (after.version, after.villages, after.clocks, after.account) == (
+                            proven.version, proven.villages, proven.clocks, proven.account):
+                        return
+                self.restart_guard = "Yürütücü durumu kalıcı oturumla uyuşmuyor. Yeniden gönderim engellendi."
+            if self.restart_guard:
+                self.state, self.reason = "İnceleme bekliyor", self.restart_guard
 
     def pause(self, identity):
         with self.lock:
@@ -116,7 +160,7 @@ class AccountScheduler:
         if not self.lock.acquire(blocking=False):
             return
         try:
-            if self.adapter.stopped or self.recovery:
+            if self.adapter.stopped or self.recovery or self.restart_guard:
                 return
             for _ in range(len(self.turns)):
                 identity = self.turns[0]
@@ -187,7 +231,12 @@ class AccountScheduler:
                 if self.experiences:
                     self.experiences.finish(self.history[-1], alternatives)
         else:
-            self._complete(v, choice, before, receipt, after)
+            try:
+                self._complete(v, choice, before, receipt, after)
+            except Exception:
+                self._hold(v, "Doğrulanan sonucun kalıcı kapanışı tamamlanamadı.",
+                           (choice, before, expected, earliest))
+                raise
             if self.adapter.stopped:
                 self.stop()
 

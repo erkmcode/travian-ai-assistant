@@ -30,6 +30,12 @@ class LearningSession:
         event = self.history.active(profile) if profile.domain is Domain.SYNTHETIC else None
         return version(profile, event) if event else None
 
+    def verify_candidate(self, cancel):
+        return None
+
+    def can_activate(self, profile, event, events=()):
+        return profile.domain is Domain.SYNTHETIC and event is not None
+
     def describe(self, profile):
         events = self.history.history(profile)
         head = events[0] if events else {}
@@ -40,7 +46,13 @@ class LearningSession:
                  f"Ağırlık sürümü {selected or 'varsayılan'}"]
         if head:
             lines.append(head["reason"])
-        latest = next((json.loads(event["report"]) for event in events if event["report"]), None)
+        reports = (json.loads(event["report"]) for event in events if event["report"])
+        latest = next((report for report in reports if "validation_keys" in report), None)
+        if head.get("mode") == "active":
+            event = next((row for row in events if row["revision"] == selected), None)
+            if not self.can_activate(profile, event, events):
+                lines[0] = f"Adaptif öğrenme • Kontrollü test • {profile.domain}"
+                lines[2] = "Ağırlık sürümü varsayılan • Yeniden doğrulama gerekli."
         if latest is not None:
             lines.append(f"Deneyim {latest['total']} • Eğitim {latest['train']} • Bağımsız sınama {latest['validation']}")
             lines.append(latest["reason"])
@@ -63,6 +75,21 @@ class LearningSession:
                         f"Altın {row['gold_before']} → {row['gold_after']}",
                         f"Saatlik net üretim farkları toplamı {row['production_before']} → {row['production_after']} • "
                         f"Günlük KP farkı toplamı {row['culture_before']} → {row['culture_after']}"))
+            qualification = latest.get("qualification")
+            if qualification:
+                for horizon in qualification["horizons"]:
+                    lines.append(f"{horizon['hours']} sa • {horizon['cases']} çift • {horizon['wins']} kazanç • "
+                                 f"{horizon['regressions']} gerileme")
+                    before, after = horizon["before"], horizon["after"]
+                    if before and after:
+                        lines.extend(
+                            f"{label} {before[key]} → {after[key]}"
+                            for key, label in (("stock", "Stok"), ("net", "Net/sa"), ("production", "Toplam üretim"),
+                                               ("culture", "Birikmiş KP"), ("daily", "KP/gün"),
+                                               ("development", "Hedef süresi (sn)"),
+                                               ("development_hits", "Hedefe ulaşan"), ("gold", "Altın")))
+                    if horizon["reasons"]:
+                        lines.append(" • ".join(horizon["reasons"]))
         else:
             _, counts = self.experiences.query(profile.filters, limit=1, goal=profile.goal)
             lines.append(f"Deneyim {sum(counts.values())} • Güven düzeyi henüz ölçülmedi.")
@@ -75,12 +102,13 @@ class LearningSession:
         mode, selected = head.get("mode", "test"), head.get("selected")
         if mode == "off":
             raise ValueError("Öğrenme kapalı. Önce kontrollü testi açın.")
-        current = next((version(profile, e).settings for e in events if e["revision"] == selected), None)
+        current = next((version(profile, e).settings for e in events if e["revision"] == selected
+                        and self.can_activate(profile, e, events)), None)
         reports = [json.loads(e["report"]) for e in events if e["report"]]
-        used = {key for report in reports for key in report["validation_keys"]}
-        tested_sessions = {key for report in reports for key in report["validation_sessions"]}
+        used = {key for report in reports for key in report.get("validation_keys", ())}
+        tested_sessions = {key for report in reports for key in report.get("validation_sessions", ())}
         report = learn(profile, self.experiences.learning_rows(profile.filters, profile.goal, cancel), current,
-                       used_validation=used, used_sessions=tested_sessions)
+                       used_validation=used, used_sessions=tested_sessions, qualify=self.verify_candidate(cancel))
         if cancel is not None and cancel.is_set():
             return None
         self.history.append(profile, head.get("revision", 0), mode, selected, report.reason,
@@ -92,7 +120,8 @@ class LearningSession:
         head = events[0] if events else {}
         mode, selected = head.get("mode", "test"), head.get("selected")
         if command == "active":
-            if profile.domain is not Domain.SYNTHETIC or selected is None:
+            event = next((e for e in events if e["revision"] == selected), None)
+            if not self.can_activate(profile, event, events):
                 raise ValueError("Etkinleştirmek için kanıtlanmış sentetik ağırlık sürümü gerekli.")
             mode, reason = "active", "Doğrulanmış ağırlıklar yerel robot için açıldı."
         elif command == "off":
@@ -104,7 +133,8 @@ class LearningSession:
         elif command == "rollback":
             if selected is None:
                 raise ValueError("Geri alınabilecek etkin ağırlık sürümü yok.")
-            selected = next((e["revision"] for e in events if e["settings"] and e["revision"] < selected), None)
+            selected = next((e["revision"] for e in events if e["settings"] and e["revision"] < selected
+                             and self.can_activate(profile, e, events)), None)
             reason = f"Ağırlık sürümü {selected} geri yüklendi." if selected else "Varsayılan ağırlıklar geri yüklendi."
             if selected is None and mode == "active":
                 mode = "test"

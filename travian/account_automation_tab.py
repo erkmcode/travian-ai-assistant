@@ -1,13 +1,17 @@
 """Robot Kontrol Merkezi için sentetik hesap zamanlayıcısı görünümü."""
 from queue import Empty, Queue
+from sqlite3 import DatabaseError
 from threading import Event, Thread
 import tkinter as tk
 from tkinter import ttk
 
 from . import ui
 from .account_example import SIZES, example_scheduler
+from .adaptive_learning import Profile
 from .dashboard import clock
+from .experience import Domain
 from .experience_recording import SessionExperiences
+from .learning_integration import IntegratedLearning
 from .storage import ExperienceStore
 
 
@@ -20,6 +24,7 @@ class AccountAutomationControls:
         self.emergency = Event()
         self.view = ("Zamanlayıcı • Hazır", ())
         self.rendered = None
+        self.analysis = (None, "Analiz bekleniyor")
         row = panel.frame(page)
         row.pack(fill="x")
         panel.label(row, "Sentetik hesap zamanlayıcısı").pack(side="left", padx=3)
@@ -48,6 +53,7 @@ class AccountAutomationControls:
         count, chromium = int(self.count.get()), self.chromium.get()
         self.cancel, self.emergency, self.commands = Event(), Event(), Queue()
         self.scheduler = None
+        self.analysis = (None, "Analiz bekleniyor")
         self.view = ("Zamanlayıcı • Yerel hesap hazırlanıyor", ())
         self.village.configure(values=tuple(f"Köy {i+1}" for i in range(count)))
         self.village.current(0)
@@ -74,9 +80,10 @@ class AccountAutomationControls:
                 role = scheduler.villages[identity].role
                 return role.name, role.goal
 
-            scheduler.experiences = SessionExperiences(ExperienceStore(self.panel.db),
-                                                       profile=strategy, goal="")
-            self.publish(scheduler)
+            scheduler.attach_experiences(SessionExperiences(ExperienceStore(self.panel.db),
+                                                            profile=strategy, goal=""))
+            learning = IntegratedLearning(self.panel.db)
+            self.publish(scheduler, learning)
             while not self.cancel.is_set():
                 try:
                     action, index = self.commands.get(timeout=.08)
@@ -91,12 +98,12 @@ class AccountAutomationControls:
                 elif action == "recover":
                     scheduler.recover()
                 scheduler.step()
-                self.publish(scheduler)
+                self.publish(scheduler, learning)
                 if scheduler.state == "Tamamlandı":
                     break
             if self.cancel.is_set():
                 scheduler.stop(emergency=self.emergency.is_set())
-                self.publish(scheduler)
+                self.publish(scheduler, learning)
         except Exception as exc:
             if scheduler:
                 scheduler.stop(emergency=self.emergency.is_set())
@@ -105,7 +112,7 @@ class AccountAutomationControls:
             if scheduler:
                 scheduler.selector.close()
 
-    def publish(self, scheduler):
+    def publish(self, scheduler, learning):
         rows = []
         for v in scheduler.villages.values():
             choice = v.pending or scheduler.next_candidate(v)
@@ -113,8 +120,21 @@ class AccountAutomationControls:
             rows.append((v.identity[2], v.role.name, v.state, choice.operation.kind.value if choice else "—",
                          v.reason or (choice.reason if choice else "—"), seen,
                          clock(v.latest.clock) if v.latest else "—"))
+        last = scheduler.history[-1] if scheduler.history else None
+        if last and last.before and self.analysis[0] != len(scheduler.history):
+            identity = last.candidate.operation.identity
+            fields = last.before.villages[identity]
+            role = scheduler.villages[identity].role
+            try:
+                profile = Profile(Domain.SYNTHETIC, identity, fields["tribe"], fields["speed"], role.name, role.goal)
+                result = learning.decision_status(profile, scheduler.experiences.session,
+                                                  last.candidate.operation.action_id)
+            except (DatabaseError, KeyError, ValueError):
+                result = "Analiz kanıtı okunamadı."
+            self.analysis = (len(scheduler.history), f"{identity[2]} • Deneyim {result}")
         title = (f"Zamanlayıcı • {scheduler.state} • {len(scheduler.finished)} doğrulandı"
-                 f" • Hesap KP {scheduler.account['kp']} • Kahraman {scheduler.account['hero_owner'][2]}")
+                 f" • Hesap KP {scheduler.account['kp']} • Kahraman {scheduler.account['hero_owner'][2]}"
+                 f" • {self.analysis[1]} • Öğrenme kontrollü test • Sabit köy rolleri")
         if scheduler.reason:
             title += f" • {scheduler.reason}"
         self.view = (title, tuple(rows))

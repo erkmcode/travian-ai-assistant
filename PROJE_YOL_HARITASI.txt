@@ -1,6 +1,15 @@
 TRAVIAN AI ASİSTAN — 31 Aralık 2026
 
 GÜNCEL DURUM
+v2.8.0 • A–J tamamlandı • Yerel kaynak kabulü
+A • 22fd0e1 üzerinden v2.8.0-learning-integration dalı açıldı. Yerel robot, hesap planı, makbuz, analiz ve öğrenme sınırları incelendi.
+B–F • Yerel makbuz analizi öğrenme döngüsüne bağlandı. Hedefe özgü üç ufuklu kabul ve sürümlü geri dönüş eklendi.
+G–H • Çoklu köyde kalıcı makbuzla sürdürme, belirsiz yazım kapısı ve bütünleşik robot özeti doğrulandı.
+I • Yerel Chromium dâhil 601 regresyon testi ve 12 ek kaynak denetimi geçti. 24/72/168 saatlik kontrollü karşılaştırmalarda etkinleştirme için yeterli iyileşme görülmedi.
+J • Sürüm notları ve proje durumu güncellendi. SQLite bütünlüğü ve DB/Travian200.exe SHA-256 eşleşmesi doğrulandı.
+Sıradaki görev bu sürüm için yok.
+
+ÖNCEKİ SÜRÜM
 v2.7.0 • A–J tamamlandı • Yerel kaynak kabulü
 A • e3a0c75 üzerinden v2.7.0-adaptive-learning dalı açıldı. Deneyim, karar analizi ve dinamik sıralama incelendi.
 B–G • Makbuz süzme, ayrı profil, sınırlı aday taraması, bağımsız doğrulama ve ağırlık geçmişi tamamlandı.

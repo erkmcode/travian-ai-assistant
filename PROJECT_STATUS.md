@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.8.0 • Öğrenme ve robot entegrasyonu
+
+Başlangıç `22fd0e1`, dal `v2.8.0-learning-integration`. Yerel robotun sonuç makbuzu deneyim ve karar analizine, yeterli yeni deneyim ise bağımsız uzun ufuk sınamasına bağlandı. Aktif sürüm ve geri dönüş aynı oturumda izlenebilir. Çoklu köyde kayıtlı makbuzla yeniden bağlanma ve kanıtsız gönderimi engelleme denetlendi.
+
+Dengeli gelişimin v2.7.0 adayı 24, 72 ve 168 saatte kültür puanı kaybı nedeniyle reddedildi. İki köylü ekonomi, savunma, saldırı ve yerleşim adayları sabit stratejiyle aynı sonuçları verdi. Bu çalışmada etkinleştirilen profil yok. [Sürüm notları](RELEASE_NOTES_v280.md)
+
+Yerel Chromium dâhil 601 regresyon testi ve 12 ek kaynak denetimi geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
 ## v2.7.0 • Adaptif öğrenme
 
 Başlangıç `e3a0c75`, dal `v2.7.0-adaptive-learning`. Dinamik inşaat sıralaması, doğrulanmış deneyimler ve eğitimden ayrılmış sentetik başlangıçlarla sınanır. Etkinleştirme profil bazında ve kullanıcı denetimindedir.

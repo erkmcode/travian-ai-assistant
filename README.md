@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.7.0
+## Kaynak sürümü v2.8.0
+
+Robot Kontrol Merkezi son gözlemi, plan gerekçesini, işlem sonucunu, makbuz analizini ve öğrenme sürümünü aynı oturum özetinde gösterir. Yerel robot, yeterli yeni doğrulanmış deneyim biriktiğinde kontrollü sınamayı çalıştırır. **Deneyim geçmişi → Adaptif öğrenme** menüsünde 24, 72 ve 168 saatlik sonuçları ve geri dönüş gerekçesini inceleyin. Etkin ağırlıklar köy ve izin profiline bağlıdır. [v2.8.0 sürüm notları](RELEASE_NOTES_v280.md)
+
+## v2.7.0 adaptif öğrenme
 
 Robot Kontrol Merkezi’nde **Deneyim geçmişi** içinden bir kayıt seçin ve **Adaptif öğrenme → Durum** menüsünü açın. **Kontrollü sınamayı çalıştır** seçilen köy, halk, hız, strateji ve hedef için doğrulanmış sentetik inşaatları karşılaştırır. **Doğrulanmış ağırlıkları aç** seçeneği sonraki uygun yerel robot oturumunda kullanılır. İlk çalışma modu kontrollü testtir. [v2.7.0 sürüm notları](RELEASE_NOTES_v270.md)
 

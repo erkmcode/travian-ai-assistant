@@ -82,6 +82,10 @@ class Controller:
         self.experience_plan = ("", ())
         self.learning_context = None
         self.learning_version = None
+        self.learning_revisions = set()
+        self.learning_state = "Varsayılan ağırlıklar"
+        self.learning_reason = ""
+        self.analysis_state = "Henüz doğrulanmış sonuç yok."
         if strategy:
             from .dynamic import priorities
             self.weights = priorities(*strategy[:2])
@@ -111,14 +115,19 @@ class Controller:
         if (not self.strategy or self.custom_target or self.policy.training
                 or type(self.executor) is not MockExecutor or self.game.e.village.village == "Onaylı kopya"):
             return None
-        from .adaptive_learning import Profile, SUPPORTED_GOALS
+        from .adaptive_learning import SUPPORTED_GOALS
         from .dynamic import WEIGHTS as DEFAULT_WEIGHTS
-        from .experience import Domain
-        v = self.game.e.village
         goal, weights = self.strategy[:2]
         if goal in SUPPORTED_GOALS and (weights is None or tuple(weights) == DEFAULT_WEIGHTS[goal]):
-            return Profile(Domain.SYNTHETIC, v.identity, v.tribe, v.world, self.profile, goal)
+            return self.experience_profile()
         return None
+
+    def experience_profile(self):
+        from .adaptive_learning import Profile
+        from .experience import Domain
+        v = self.game.e.village
+        goal = self.strategy[0] if self.strategy else str(self.target or self.profile)
+        return Profile(Domain.SYNTHETIC, v.identity, v.tribe, v.world, self.profile, goal)
 
     def apply_learning(self, version):
         if version is not None:
@@ -126,6 +135,10 @@ class Controller:
                 raise ValueError("Öğrenme sürümü robot profiliyle uyuşmuyor.")
             self.learning_version = version
             self.weights = version.settings.weights
+        elif self.learning_version is not None:
+            from .dynamic import priorities
+            self.learning_version = None
+            self.weights = priorities(*self.strategy[:2])
 
     @property
     def work_mode(self):
@@ -330,7 +343,8 @@ class Controller:
             if self.learning_profile() is not None:
                 self.learning_context = dict(contract=1, policy=p, remaining=remaining,
                                              weights=self.weights, tuning=tuning,
-                                             adaptive=self.learning_version is not None)
+                                             adaptive=self.learning_version is not None,
+                                             version=self.learning_version.revision if self.learning_version else None)
             actions = [opt.action for opt in self.options]
             if self.options:
                 self.experience_plan = (self.options[0].reason, tuple(self.options[1:4]))
@@ -354,6 +368,8 @@ class Controller:
             self.wait_until = min(p.runtime,g.time+e.horizon)
             return self.transition(Phase.WAIT_FOR_RESOURCES,State.WAITING_FOR_RESOURCES,"Uygun yatırım yok")
         a = actions[0]
+        if self.learning_context is not None:
+            self.learning_revisions.add(self.learning_context["version"])
         self.action = replace(a,plan_id=self.plan_id,plan_version=self.revision,observation_version=g.version,
                               start=g.time+a.start,ready=g.time+a.ready,finish=g.time+a.finish,
                               free_crop=0 if "unit" in a.expected else crop_needed(a.kind,upgrade(a.kind,a.current)["population_add"]),status="Planlandı")

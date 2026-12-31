@@ -19,9 +19,9 @@ RESULTS = {
 class SessionExperiences:
     """Yerel işçi bir kararı seçtiğinde; tekrar denemede yeni karar kimliği verir."""
 
-    def __init__(self, store, *, profile, goal):
+    def __init__(self, store, *, profile, goal, session=None):
         self.store = store
-        self.session = uuid4().hex
+        self.session = session or uuid4().hex
         self.profile, self.goal = profile, goal
         self.pending = {}
 

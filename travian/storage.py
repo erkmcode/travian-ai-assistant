@@ -353,6 +353,25 @@ class ExperienceStore:
             self._finish(db, row_id, Outcome.SUCCESS, row[0], detail, json.loads(row[1]),
                          stamp(datetime.now(timezone.utc)))
 
+    def account_guards(self, session, account):
+        """Yerel hesap oturumunda yazım izni almış, yeniden gönderilemeyen teklifler."""
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return ()
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""SELECT e.id,e.server,e.player,e.village,e.action_id,e.outcome,
+                   e.operation,r.proof FROM experiences e LEFT JOIN experience_verified_receipts r
+                   ON e.id=r.experience_id AND r.proof=e.expected_proof
+                   WHERE e.domain='Sentetik' AND e.session=? AND e.server=? AND e.player=? AND e.guard=1
+                   ORDER BY e.id""", (session, *account))
+            return tuple(map(dict, rows))
+
+    @staticmethod
+    def matches_account_receipt(row, operation, receipt):
+        from .experience import plain, receipt_proof
+        return (receipt is not None and row["operation"] == _json(plain(operation))
+                and row["proof"] == _json(plain(receipt_proof(receipt).evidence)))
+
     @staticmethod
     def _filter(filters):
         from .experience import stamp
@@ -391,7 +410,7 @@ class ExperienceStore:
                                 values).fetchall()
         return tuple(map(dict, rows)), dict(counts)
 
-    def analysis_rows(self, filters, cancel=None, *, goal=None, page=None):
+    def analysis_rows(self, filters, cancel=None, *, goal=None, page=None, session=None, revision=None):
         """Tek veri alanındaki kanıtları toplu belleğe almadan okur."""
         where, values = self._filter(filters)
         order = ""
@@ -404,12 +423,20 @@ class ExperienceStore:
             where += " AND e.id>? AND e.id<=?"
             values.extend((after, through, limit))
             order = "ORDER BY e.id LIMIT ?"
+        if session is not None:
+            where += " AND session=?"
+            values.append(session)
+        if revision is not None:
+            where += """ AND e.guard=1 AND
+                        CASE WHEN json_valid(e.expected) THEN json_extract(e.expected,'$.learning.version') END=?"""
+            values.append(revision)
+            order = "ORDER BY e.id DESC LIMIT 24"
         with closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return
             db.row_factory = sqlite3.Row
             rows = db.execute(f"""SELECT e.id,session,domain,server,player,village,tribe,speed,profile,kind,outcome,
-                  source,confidence,action_id,guard,goal,detail,operation,expected,
+                  source,confidence,action_id,guard,goal,detail,operation,expected,reason,
                   observation,execution_observation,result,
                   CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
                        THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
