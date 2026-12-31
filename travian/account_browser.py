@@ -88,7 +88,7 @@ class BrowserSelector(MemorySelector):
             if not self.control:
                 raise BrowserError("Yerel Chromium bağlantısı kapalı.")
             with self.control.interaction():
-                self.control.identity(identity)
+                self.control.village_checkpoint(identity)
             super().verify(identity)
 
     def reconnect(self):

@@ -1,11 +1,17 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
-v2.8.0 • PR #2 bağımsız doğrulama • C03 hedefli kabulü tamamlandı
+v2.8.0 • PR #2 • C03 model yazım sınırı hedefli kabulü tamamlandı
+18d758c temelinde mevcut v2.8.0-learning-integration dalı.
+Nihai tarayıcı kanıtı model kilidi altında alınır. Durdurma kararı ayrı kilitle yazımla sıralanır. Tarayıcı ve model süreçleri arasındaki garanti sınırı sürüm notlarında açıklandı.
+İşlem yaşam döngüsünün beş senaryosu ve önceki C03 sınırları dâhil 123 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+Sıradaki görev nihai sürüm kabulü ve tam yerel regresyon.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 bağımsız doğrulama • C03 ilk iki yarış senaryosu
 21f767b temelinde mevcut v2.8.0-learning-integration dalı.
 Tarayıcı doğrulaması yerel yazım sınırının içine alındı. Güvenlik uyarısına sürüm uyuşmazlığına ve diğer retlere göre öncelik verildi. İki sınır senaryosu ve doğrulama sırasında acil durdurma için test eklendi.
 D02 ve bellek düzeltmeleri bağımsız doğrulamada kapandı. 78 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
-Sıradaki görev nihai sürüm kabulü ve tam yerel regresyon.
 
 ÖNCEKİ AŞAMA
 v2.8.0 • PR #2 son inceleme • İlk üç P2 düzeltmesinin yerel kabulü

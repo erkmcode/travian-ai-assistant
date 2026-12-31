@@ -28,10 +28,11 @@ class Executor(Protocol):
 
 
 class MockExecutor:
-    def __init__(self):
+    def __init__(self, *, model_lock=None):
         self.stop_signal = Event()
         self.emergency = False
-        self._start_lock = Lock()
+        self._stop_lock = Lock()
+        self._start_lock = self._stop_lock if model_lock is None else model_lock
         self.cancelled = set()
         self.checked = set()
 
@@ -40,13 +41,13 @@ class MockExecutor:
         return self.stop_signal.is_set()
 
     def stop(self, emergency=False):
-        with self._start_lock:
+        with self._stop_lock:
             self.emergency |= emergency
             self.stop_signal.set()
 
     @contextmanager
     def _commit_game_start(self):
-        with self._start_lock:
+        with self._stop_lock:
             if self.stopped:
                 raise NotWritten("Yürütücü durduruldu.")
             yield

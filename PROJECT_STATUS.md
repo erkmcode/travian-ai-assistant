@@ -1,5 +1,17 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • C03 model yazım sınırı
+
+`18d758c` sürümünde yazım sırası için alınan ilk kilit ile modeli koruyan kilit farklıydı. Tarayıcı kanıtı bu iki kilit arasında toplanıyordu. Model kilidine girişte beliren uyarı ancak yazım sonrası görülebiliyordu.
+
+Gözlem model kilidi altında kopyalanır. Tahmin ve kalıcı izin model yazımı başlamadan hazırlanır. Hesap zamanlayıcısı model kilidini alır, ardından seçimi kilitler ve son tarayıcı kanıtını toplar. Chromium, ekranı, güvenlik işaretini ve köy kimliğini tek DOM okumasında verir. Hesap güvenliği, model sürümü, yinelenen yazım ve gözlem yaşı aynı model kilidinde değerlendirilir.
+
+Acil durdurma yalnız ayrı durdurma kilidini kullanır. Son kanıt alındıktan sonra yazım bu kilit için beklemez ve kilit alınamazsa reddedilir. Model kilidi alınmadan çalışan köy geçişi ve Chromium sayfa sunucusu model kilidine geri girmez. Kesin yazım öncesi ret kalıcı izni kapatır. Sonuç denetiminde güvenlik kesintisi görülürse hesap durur ve makbuzlu yazım belirsiz kalır.
+
+Chromium ile Python ayrı süreçlerdir. Uygulamanın denetlediği köy seçimi ve model geçişi kilitlerle sıralanır. Başka bir denetleyicinin son DOM örneğinden sonra yaptığı değişiklik veya iki örnek arasında kaybolan bir uyarı bu kilitlerle eşzamanlanamaz. Bu sınır çevrimdışı, sayfa betikleri kapalı, yalnız GET yanıtı veren sentetik bağlam içindir. Yazım öncesi doğrulanamayan kanıt işlemi engeller. Yazım sonrası doğrulanamayan sonuç başarı sayılmaz ve yeniden gönderilmez.
+
+Önceki C03 vakaları ve işlem yaşam döngüsünün beş senaryosu dâhil 123 hedefli test 67,259 saniyede geçti. Acil durdurma, çift işlem koruması, makbuz uzlaştırması ve sınırlı SQLite okuması doğrulandı. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
 ## PR #2 • C03 bağımsız doğrulama
 
 `21f767b` sürümünde tarayıcı denetimi yerel yazım sınırı açılmadan yapılıyordu. Eşzamanlı güvenlik uyarısı ve sürüm değişiminde ise sürüm reddi güvenlik duruşundan önce dönüyordu.

@@ -1,6 +1,6 @@
 """PR #2 sınır durumları, geçici SQLite ve yerel sentetik makbuzlar."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import os
@@ -70,6 +70,110 @@ class ReviewFixTests(TestCase):
         self.assertEqual(scheduler.selector.selected, first)
         self.assertEqual(adapter.version, 0)
         self.assertFalse(adapter.receipts)
+
+    @skipUnless(os.getenv("TRAVIAN_BROWSER_TEST") == "1", "Yerel Chromium ayrıca etkinleştirilir")
+    def test_C03_chromium_security_across_transaction_phases(self):
+        cases = (
+            ("kalıcı izin", Outcome.CANCELLED, 0, False),
+            ("model kilidi", Outcome.CANCELLED, 0, False),
+            ("DOM kanıtı ve yanlış köy", Outcome.CANCELLED, 0, False),
+            ("eksik köy kanıtı", Outcome.FAILED, 0, False),
+            ("yazım sonrası", Outcome.UNCERTAIN, 1, True),
+        )
+        for phase, outcome, guard, attempted in cases:
+            with self.subTest(phase=phase), closing(MemoryDatabase()) as path, ExitStack() as cleanup:
+                scheduler = example_scheduler(2, chromium=True)
+                cleanup.callback(scheduler.selector.close)
+                store = ExperienceStore(path)
+                recorder = SessionExperiences(store, profile="Ekonomi", goal="Gelişim")
+                scheduler.attach_experiences(recorder)
+                first, second = scheduler.villages
+                adapter = scheduler.adapter
+                self.inject_chromium_change(phase, scheduler, recorder, cleanup)
+
+                scheduler.step()
+                scheduler.resume_village(second)
+                scheduler.step()
+                row, = store.analysis_rows(FILTER)
+                self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (outcome, guard, attempted))
+                self.assertEqual(scheduler.selector.selected, first)
+                self.assertEqual(len(adapter.receipts), int(attempted))
+                if outcome is Outcome.FAILED:
+                    self.assertEqual(scheduler.recovery, (first, None))
+                else:
+                    self.assertIn("Güvenlik", row["detail"])
+                    self.assertTrue(adapter.stopped)
+                    self.assertFalse(scheduler.recover())
+
+    def inject_chromium_change(self, phase, scheduler, recorder, cleanup):
+        adapter, selector = scheduler.adapter, scheduler.selector
+
+        def warn(*, wrong_village=False):
+            selector.control.page.evaluate("""wrong => {
+                document.body.setAttribute("data-security-check", "true");
+                if (wrong) document.querySelector("#village").setAttribute("data-identity", "[]");
+            }""", wrong_village)
+
+        if phase == "kalıcı izin":
+            begin = recorder.begin
+
+            def persist(*args):
+                begin(*args)
+                warn()
+
+            cleanup.enter_context(patch.object(recorder, "begin", side_effect=persist))
+        elif phase == "model kilidi":
+            commit, lock = adapter._commit_start, adapter._start_lock
+            entering_commit = warning_shown = False
+
+            @contextmanager
+            def commit_scope():
+                nonlocal entering_commit
+                entering_commit = True
+                try:
+                    with commit():
+                        yield
+                finally:
+                    entering_commit = False
+
+            class ModelLock:
+                def __enter__(self):
+                    nonlocal warning_shown
+                    lock.acquire()
+                    if entering_commit and not warning_shown:
+                        warning_shown = True
+                        try:
+                            warn()
+                        except Exception:
+                            lock.release()
+                            raise
+
+                def __exit__(self, *_):
+                    lock.release()
+
+            cleanup.enter_context(patch.object(adapter, "_start_lock", ModelLock()))
+            cleanup.enter_context(patch.object(adapter, "_commit_start", commit_scope))
+        elif phase == "yazım sonrası":
+            apply = adapter.apply
+
+            def commit_then_warn(*args, **kwargs):
+                receipt = apply(*args, **kwargs)
+                warn()
+                return receipt
+
+            cleanup.enter_context(patch.object(adapter, "apply", side_effect=commit_then_warn))
+        else:
+            verify = selector.verify
+
+            def change_dom(identity):
+                if recorder.pending:
+                    if phase == "eksik köy kanıtı":
+                        selector.control.page.locator("#village").evaluate("village => village.remove()")
+                    else:
+                        warn(wrong_village=True)
+                verify(identity)
+
+            cleanup.enter_context(patch.object(selector, "verify", side_effect=change_dom))
 
     def test_C03_security_warning_takes_priority_over_stale_version(self):
         scheduler, store = self.recorded_scheduler()

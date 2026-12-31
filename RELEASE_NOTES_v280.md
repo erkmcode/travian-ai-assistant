@@ -1,5 +1,13 @@
 # v2.8.0 sürüm notları • 31 Aralık 2026
 
+## PR #2 • C03 model yazım sınırı • 1 Ocak 2027
+
+Son tarayıcı kanıtı model kilidi alındıktan sonra, güvenlik işareti, ekran ve köyü bir arada denetleyen DOM okumasıyla toplanır. Gözlem sürümü, güvenlik, durdurma ve fiilî yazım aynı model işleminin parçasıdır. Acil durdurma ayrı kilitle işlenir. Son kanıt sonrası durdurma kilidi için beklenmez.
+
+Çevrimdışı Chromium ve Python modeli ayrı süreçlerdir. Uygulama, yönettiği köy geçişlerini ve yerel model yazımlarını sıralar. Haricî bir Chromium değişikliğiyle ortak atomik işlem garantisi verilemez. Yazım öncesinde doğrulanamayan tarayıcı kanıtı işlemi engeller. Yazım sonrası doğrulanamayan sonuç belirsiz kalır ve yeniden gönderilmez.
+
+Model kilidine giriş dâhil beş yaşam döngüsü senaryosu ve önceki C03 vakalarıyla 123 hedefli test geçti. SQLite ve DB/EXE bütünlük kontrolleri eşleşti. Tam regresyon nihai sürüm kabulünde çalıştırılacak.
+
 ## PR #2 • C03 yazım sınırı düzeltmesi • 1 Ocak 2027
 
 Yerel tarayıcı köyü ve güvenlik durumu, yazım sınırı açıldıktan sonra doğrulanır. Simülatör güvenlik uyarısını sürüm uyuşmazlığından ve diğer retlerden önce değerlendirir. Güvenlik uyarısı tüm hesabı durdurur. Acil durdurma tarayıcı doğrulaması sürerken işlenebilir. Kesin yazım öncesi ret kaydın yazım iznini kapatır. Belirsiz kayıt yeniden gönderilmez.

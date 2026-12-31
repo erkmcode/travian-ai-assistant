@@ -2,6 +2,7 @@
 
 ## v2.8.0 • 31 Aralık 2026
 
+- PR #2 C03 doğrulamasında Chromium kanıtı model kilidine alındı ve durdurma kararı ayrı kilitle yazıma bağlandı. Chromium ile model arasındaki garanti sınırı açıklandı.
 - 1 Ocak 2027 PR #2 doğrulamasında yerel tarayıcı denetimi yazım sınırına alındı. Güvenlik uyarısı sürüm uyuşmazlığından önce hesabı durduruyor.
 - Yerel robotun karar, işlem, makbuz analizi ve öğrenme durumu aynı oturum özetinde gösteriliyor.
 - Öğrenilen ağırlıklar 24, 72 ve 168 saatlik hedef kabulünden geçiyor. Güven veya hedef performansı gerilerse önceki uygun sürüme dönülüyor.

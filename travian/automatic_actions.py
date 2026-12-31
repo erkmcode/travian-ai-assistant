@@ -3,7 +3,7 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from threading import Lock
+from threading import Lock, RLock
 
 from . import multi_village
 from .catalog import BY_ID, KNOW, RULES
@@ -331,7 +331,7 @@ class LocalOperationAdapter(MockExecutor):
     """Yalnız bellek içi sentetik senaryo ve kontrollü kabul testleri."""
 
     def __init__(self, villages, quotes, policy=Permissions(), *, village_policies=None, account=None):
-        super().__init__()
+        super().__init__(model_lock=RLock())
         quotes = tuple(quotes)
         if not villages or any(len(key) != 3 or key[0] != "Sentetik" for key in villages):
             raise ValueError("Yalnız sentetik köylerle yerel işlem yapılabilir.")
@@ -343,7 +343,6 @@ class LocalOperationAdapter(MockExecutor):
         self.village_policies = dict(village_policies or {})
         self._account = deepcopy(account)
         self._clocks = {key: 0 for key in villages} if account is not None else None
-        self._write_lock = Lock()
         self.clock = self.version = 0
         self.receipts = {}
 
@@ -351,18 +350,20 @@ class LocalOperationAdapter(MockExecutor):
         with self._start_lock:
             if identity not in self._villages:
                 raise Rejected("Yerel test köyü bulunamadı.")
-            villages, version, clocks, account = self._villages, self.version, self._clocks, self._account
-            clock = clocks[identity] if clocks is not None else self.clock
-        copy = deepcopy(villages)
-        return Snapshot(identity, datetime.now(timezone.utc), version, clock, copy,
-                        tuple(required(copy[identity], "queue")), deepcopy(clocks), deepcopy(account))
+            clock = self._clocks[identity] if self._clocks is not None else self.clock
+            villages = deepcopy(self._villages)
+            return Snapshot(identity, datetime.now(timezone.utc), self.version, clock, villages,
+                            tuple(required(villages[identity], "queue")), deepcopy(self._clocks),
+                            deepcopy(self._account))
 
     def prepare(self, op, before, *, earliest=0):
         if self.stopped:
             raise Rejected("Yerel yürütücü durduruldu.")
-        if (op.action_id in self.receipts or self._quotes.get(op.action_id) != op
-                or op.observation_version not in (None, before.version)):
-            raise Rejected("Yerel teklif, gözlem sürümü veya işlem kimliği uyuşmuyor.")
+        with self._start_lock:
+            if (op.action_id in self.receipts or self._quotes.get(op.action_id) != op
+                    or op.observation_version not in (None, before.version)):
+                raise Rejected("Yerel teklif, gözlem sürümü veya işlem kimliği uyuşmuyor.")
+            receipts = tuple(self.receipts.values())
         policy = self.village_policies.get(op.identity, self.policy)
         try:
             result = project(before, op, policy, earliest=earliest)
@@ -372,14 +373,14 @@ class LocalOperationAdapter(MockExecutor):
             raise Rejected(str(exc)) from exc
         day = result.started.clock//86400
         if sum(r.identity == op.identity and r.started.clock//86400 == day
-               for r in self.receipts.values()) >= policy.daily_limit:
+               for r in receipts) >= policy.daily_limit:
             raise Rejected("Günlük işlem sınırı doldu.")
         return result
 
     @contextmanager
     def _commit_start(self):
-        # Tarayıcı doğrulanırken durdurma, modelin kısa yazım kilidini alabilir.
-        with self._write_lock:
+        # Model doğrulaması ve yazım aynı kilitte. Durdurma ayrı kilidi kullanır.
+        with self._start_lock:
             yield
 
     def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0, write_guard=nullcontext):
@@ -390,6 +391,9 @@ class LocalOperationAdapter(MockExecutor):
             if observed_version is not None and before.version != observed_version:
                 raise NotWritten("Karar sonrası gözlem sürümü değişti.")
             receipt = self.prepare(operation, before, earliest=earliest)
+        except SecurityStop:
+            self.stop()
+            raise
         except Rejected as exc:
             rejection = exc
         else:
@@ -398,14 +402,16 @@ class LocalOperationAdapter(MockExecutor):
             saved = deepcopy(receipt)
         with self._commit_start(), ExitStack() as browser:
             try:
-                if isinstance(rejection, SecurityStop):
-                    raise rejection
+                check_security(self._villages)
                 try:
                     browser.enter_context(write_guard())
                 except NotWritten as exc:
                     rejection = exc
-                with self._start_lock:
-                    check_security(self._villages)
+                check_security(self._villages)
+                # Son tarayıcı kanıtından sonra kilit bekleme. Eşzamanlı durdurma yazımı engeller.
+                if not self._stop_lock.acquire(blocking=False):
+                    raise NotWritten("Yazım için durdurma durumu doğrulanamadı.")
+                try:
                     if self.stopped:
                         raise NotWritten("Yürütücü durduruldu.")
                     if isinstance(rejection, NotWritten):
@@ -420,6 +426,8 @@ class LocalOperationAdapter(MockExecutor):
                     self._account, self._clocks = account, clocks
                     self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
                     self.receipts[operation.action_id] = saved
+                finally:
+                    self._stop_lock.release()
             except SecurityStop:
                 self.stop()
                 raise
