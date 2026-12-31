@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## v2.7.0 • 31 Aralık 2026
+
+- Doğrulanmış yerel inşaat makbuzlarından, köy ve stratejiye özel aday ağırlıklar üretiliyor.
+- Robot Kontrol Merkezi kontrollü sınama, performans ve ağırlık geçmişini gösteriyor. Kanıtlanan sürümler açılabiliyor, kapatılabiliyor veya geri alınabiliyor.
+
 ## v2.1.0 • 30 Aralık 2026
 
 - Yalıtılmış yerel Playwright oturumu için ekran, köy ve işlem sonucu denetimleri ortak tarayıcı katmanına bağlandı.

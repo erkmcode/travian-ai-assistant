@@ -119,6 +119,8 @@ class RobotExperiences:
                                  for o in options)
             expectation = dict(op.expected)
             expectation["replay"] = plain(game.scenario(robot.policy, robot.profile, robot.plan_id))
+            if robot.learning_context is not None:
+                expectation["learning"] = plain(robot.learning_context)
             item = Decision(robot.id, action_id, sample, f"{robot.id}/{game.version}",
                             action_id, op.kind, game.e.village.tribe, game.e.village.world,
                             robot.profile, robot.strategy[0] if robot.strategy else str(robot.target or robot.profile),

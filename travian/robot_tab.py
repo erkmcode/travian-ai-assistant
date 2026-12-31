@@ -56,6 +56,8 @@ def summary(r):
         lines.extend([f"Dinamik hedef • {r.strategy[0]} • İzinli yerel işlemler",
                       f"Başlangıç stoku {g.e.village.stock} → {v.stock}",
                       f"KP {g.e.cp} → {int(g.state.cp)} • Asker üretimi {units or '0'} • Boş süre {clock(idle)}"])
+        if r.learning_version:
+            lines.append(f"Adaptif öğrenme • Ağırlık sürümü {r.learning_version.revision}")
         for i,opt in enumerate(r.options[:4]):
             lines.append(("Son karar • " if i==0 else "Alternatif • ")+explain(opt, r.decision_time))
     lines.extend(f"{clock(x.finish)} • {describe(x)}" for x in reversed(r.completed[-50:]))
@@ -273,6 +275,9 @@ class RobotTab:
     def worker(self):
         r = self.robot
         try:
+            profile = r.learning_profile()
+            if profile is not None:
+                r.apply_learning(self.experience.learning.active(profile))
             r.start()
             while not self.quit.is_set():
                 try:

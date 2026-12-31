@@ -371,10 +371,13 @@ class ExperienceStore:
                 values.append(stamp(time))
         return " AND ".join(terms), values
 
-    def query(self, filters, *, limit=50, offset=0):
+    def query(self, filters, *, limit=50, offset=0, goal=None):
         if not 1 <= limit <= 200 or offset < 0:
             raise ValueError("Deneyim sayfası sınır dışında.")
         where, values = self._filter(filters)
+        if goal is not None:
+            where += " AND goal=?"
+            values.append(goal)
         with closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return (), {}
@@ -388,24 +391,48 @@ class ExperienceStore:
                                 values).fetchall()
         return tuple(map(dict, rows)), dict(counts)
 
-    def analysis_rows(self, filters, cancel=None):
+    def analysis_rows(self, filters, cancel=None, *, goal=None, page=None):
         """Tek veri alanındaki kanıtları toplu belleğe almadan okur."""
         where, values = self._filter(filters)
+        order = ""
+        if goal is not None:
+            where += " AND goal=?"
+            values.append(goal)
+            order = "ORDER BY e.id"
+        if page is not None:
+            after, through, limit = page
+            where += " AND e.id>? AND e.id<=?"
+            values.extend((after, through, limit))
+            order = "ORDER BY e.id LIMIT ?"
         with closing(_connect(self.path, timeout=2)) as db:
             if not self._installed(db):
                 return
             db.row_factory = sqlite3.Row
-            rows = db.execute(f"""SELECT e.id,domain,server,player,village,tribe,speed,profile,kind,outcome,
+            rows = db.execute(f"""SELECT e.id,session,domain,server,player,village,tribe,speed,profile,kind,outcome,
                   source,confidence,action_id,guard,goal,detail,operation,expected,
                   observation,execution_observation,result,
                   CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
                        THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
                   FROM experiences e LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id
-                  WHERE {where}""", values)
+                  WHERE {where} {order}""", values)
             for row in rows:
                 if cancel is not None and cancel.is_set():
                     return
                 yield dict(row)
+
+    def learning_rows(self, filters, goal, cancel=None):
+        """Simülasyon sırasında deneyim yazımlarını bekletmeden sayfalı kanıt okur."""
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return
+            through = db.execute("SELECT COALESCE(MAX(id),0) FROM experiences").fetchone()[0]
+        after = 0
+        while after < through and not (cancel is not None and cancel.is_set()):
+            rows = tuple(self.analysis_rows(filters, cancel, goal=goal, page=(after, through, 64)))
+            if not rows:
+                return
+            yield from rows
+            after = rows[-1]["id"]
 
     def detail(self, domain, row_id):
         from .experience import Domain
@@ -424,6 +451,75 @@ class ExperienceStore:
                     detail[key] = json.loads(detail[key])
             return detail
         return None
+
+
+class LearningStore:
+    """Öğrenme geçmişi ayrı, eklemeli ve her profil için işlem içinde sürümlenir."""
+
+    def __init__(self, path):
+        self.path = path
+
+    @staticmethod
+    def _installed(db):
+        return db.execute("SELECT 1 FROM sqlite_master WHERE name='adaptive_event_v1'").fetchone()
+
+    @staticmethod
+    def _install(db):
+        db.execute("""CREATE TABLE IF NOT EXISTS adaptive_event_v1(
+            profile TEXT NOT NULL, revision INTEGER NOT NULL, created TEXT NOT NULL,
+            mode TEXT NOT NULL CHECK(mode IN ('test','active','off')),
+            selected INTEGER, settings TEXT, report TEXT, reason TEXT NOT NULL,
+            PRIMARY KEY(profile,revision),
+            FOREIGN KEY(profile,selected) REFERENCES adaptive_event_v1(profile,revision)
+        )""")
+
+    def history(self, profile, *, limit=None):
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return ()
+            db.row_factory = sqlite3.Row
+            query = "SELECT * FROM adaptive_event_v1 WHERE profile=? ORDER BY revision DESC"
+            values = (_json(profile),)
+            if limit is not None:
+                query += " LIMIT ?"
+                values += (limit,)
+            return tuple(map(dict, db.execute(query, values)))
+
+    def active(self, profile):
+        with closing(_connect(self.path, timeout=2)) as db:
+            if not self._installed(db):
+                return None
+            db.row_factory = sqlite3.Row
+            row = db.execute("""SELECT v.* FROM adaptive_event_v1 e JOIN adaptive_event_v1 v
+                 ON e.profile=v.profile AND e.selected=v.revision
+                 WHERE e.profile=? AND e.mode='active'
+                 AND e.revision=(SELECT MAX(revision) FROM adaptive_event_v1 WHERE profile=e.profile)""",
+                             (_json(profile),)).fetchone()
+            return dict(row) if row else None
+
+    def append(self, profile, expected_revision, mode, selected, reason, *, settings=None, report=None):
+        from datetime import datetime, timezone
+        from .experience import stamp
+        if settings is not None:
+            if report is None or not report.proven or report.candidate != settings:
+                raise ValueError("Ağırlık sürümü için doğrulanmış ve eşleşen sınama gerekli.")
+            settings.validate(profile.goal)
+        key = _json(profile)
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            self._install(db)
+            revision = db.execute("SELECT COALESCE(MAX(revision),0) FROM adaptive_event_v1 WHERE profile=?",
+                                  (key,)).fetchone()[0]
+            if revision != expected_revision:
+                raise ValueError("Öğrenme profili bu sırada değişti. Durumu yenileyin.")
+            revision += 1
+            if settings is not None:
+                selected = revision
+            db.execute("INSERT INTO adaptive_event_v1 VALUES (?,?,?,?,?,?,?,?)",
+                       (key, revision, stamp(datetime.now(timezone.utc)), mode, selected,
+                        _json(settings) if settings is not None else None,
+                        _json(report) if report is not None else None, reason))
 
 
 def building_example():

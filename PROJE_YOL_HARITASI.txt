@@ -1,6 +1,15 @@
-TRAVIAN AI ASİSTAN — 29 Aralık 2026
+TRAVIAN AI ASİSTAN — 31 Aralık 2026
 
 GÜNCEL DURUM
+v2.7.0 • A–J tamamlandı • Yerel kaynak kabulü
+A • e3a0c75 üzerinden v2.7.0-adaptive-learning dalı açıldı. Deneyim, karar analizi ve dinamik sıralama incelendi.
+B–G • Makbuz süzme, ayrı profil, sınırlı aday taraması, bağımsız doğrulama ve ağırlık geçmişi tamamlandı.
+H • Robot Kontrol Merkezi'nde kontrollü test, durum, etkinleştirme, kapatma, sıfırlama ve geri alma tamamlandı.
+I • 593 benzersiz yerel regresyon testi ve 12 ek kaynak denetimi geçti. 16 bağımsız sentetik sınamada Dengeli gelişim karar puanı %22,52 arttı.
+J • Sürüm notları ve proje durumu güncellendi. SQLite bütünlüğü ve DB/Travian200.exe SHA-256 eşleşmesi doğrulandı.
+Sıradaki görev bu aşama için yok.
+
+ÖNCEKİ SÜRÜM
 v2.6.0-A tamamlandı
 ec145b7 üzerinden v2.6.0-decision-analysis dalı açıldı. Deneyim, kaynak, simülasyon ve makbuz yapıları incelendi.
 B–G • Doğrulanmış sonuç ölçütleri, hata nedenleri, alan ayrımı, grup istatistikleri ve sentetik alternatif tahmini hazır.

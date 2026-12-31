@@ -80,6 +80,8 @@ class Controller:
         self.custom_target = None
         self.options = []
         self.experience_plan = ("", ())
+        self.learning_context = None
+        self.learning_version = None
         if strategy:
             from .dynamic import priorities
             self.weights = priorities(*strategy[:2])
@@ -104,6 +106,26 @@ class Controller:
         self.reason = "Başlatılmadı"
         self.valid = False
         self.observation = None
+
+    def learning_profile(self):
+        if (not self.strategy or self.custom_target or self.policy.training
+                or type(self.executor) is not MockExecutor or self.game.e.village.village == "Onaylı kopya"):
+            return None
+        from .adaptive_learning import Profile, SUPPORTED_GOALS
+        from .dynamic import WEIGHTS as DEFAULT_WEIGHTS
+        from .experience import Domain
+        v = self.game.e.village
+        goal, weights = self.strategy[:2]
+        if goal in SUPPORTED_GOALS and (weights is None or tuple(weights) == DEFAULT_WEIGHTS[goal]):
+            return Profile(Domain.SYNTHETIC, v.identity, v.tribe, v.world, self.profile, goal)
+        return None
+
+    def apply_learning(self, version):
+        if version is not None:
+            if version.profile != self.learning_profile():
+                raise ValueError("Öğrenme sürümü robot profiliyle uyuşmuyor.")
+            self.learning_version = version
+            self.weights = version.settings.weights
 
     @property
     def work_mode(self):
@@ -300,7 +322,15 @@ class Controller:
                     self.options = []
                     return self.transition(Phase.STOP,State.COMPLETED,"Özel hedef doğrulandı")
             self.decision_time = g.time
-            self.options = robot_options(e,state,p,p.runtime-g.time,self.weights,g.trained,self.custom_target,doctrine=self.doctrine,training_roster=g.training_roster)
+            remaining = p.runtime-g.time
+            tuning = self.learning_version.settings.tuning if self.learning_version else (0, 100)
+            self.options = robot_options(e,state,p,remaining,self.weights,g.trained,self.custom_target,
+                                         doctrine=self.doctrine,training_roster=g.training_roster,tuning=tuning,
+                                         adaptive_goal=self.strategy[0] if self.learning_version else None)
+            if self.learning_profile() is not None:
+                self.learning_context = dict(contract=1, policy=p, remaining=remaining,
+                                             weights=self.weights, tuning=tuning,
+                                             adaptive=self.learning_version is not None)
             actions = [opt.action for opt in self.options]
             if self.options:
                 self.experience_plan = (self.options[0].reason, tuple(self.options[1:4]))

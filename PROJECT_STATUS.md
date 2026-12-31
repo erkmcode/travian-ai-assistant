@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v2.7.0 • Adaptif öğrenme
+
+Başlangıç `e3a0c75`, dal `v2.7.0-adaptive-learning`. Dinamik inşaat sıralaması, doğrulanmış deneyimler ve eğitimden ayrılmış sentetik başlangıçlarla sınanır. Etkinleştirme profil bazında ve kullanıcı denetimindedir.
+
+Sentetik Dengeli gelişim sınamasında karar puanı %22,52 arttı. Üretim artışı karşılığında daha uzun inşaat ve daha düşük KP/gün görüldü. Gerçek kayıtlar için kontrollü karşılaştırma ve uzun vadeli gelişim kanıtı açık. [Sürüm notları](RELEASE_NOTES_v270.md)
+
+593 benzersiz yerel regresyon testi ve 12 ek kaynak denetimi geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
 ## v2.6.0 • Karar başarı ve hata analizi
 
 Başlangıç `ec145b7`, dal `v2.6.0-decision-analysis`. Beklenen ve doğrulanmış değerler kaynak, süre, kültür, üretim, asker ve rezerv ölçütleriyle karşılaştırılır. Yürütme başarısı ile karar kalitesi, farklı veri alanları ve örneklem büyüklükleri ayrı raporlanır.

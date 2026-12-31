@@ -6,9 +6,11 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import ui
+from .adaptive_learning import Profile
 from .decision_analysis import rate, summarize
 from .decision_replay import compare
 from .experience import Domain, ExperienceFilter, Outcome
+from .learning_session import LearningSession
 from .operations import OperationKind
 from .storage import ExperienceStore
 
@@ -19,6 +21,7 @@ class ExperienceControls:
     def __init__(self, panel, page):
         self.panel = panel
         self.store = ExperienceStore(panel.db)
+        self.learning = LearningSession(panel.db)
         self.window = self.query_task = self.detail_task = self.reconcile_task = None
         self.analysis_task = self.analysis_cancel = None
         panel.button(page, "Deneyim geçmişi", self.open, False).pack(anchor="w")
@@ -57,6 +60,15 @@ class ExperienceControls:
                                 ("Karar analizi", self.analyze),
                                 ("Alternatifleri simüle et", self.replay)):
             self.panel.button(controls, label, callback, label == "Ara").pack(side="left", padx=3)
+        learning = ttk.Menubutton(controls, text="Adaptif öğrenme")
+        menu = tk.Menu(learning, tearoff=False)
+        for title, command in (("Durum", "status"), ("Kontrollü sınamayı çalıştır", "evaluate"),
+                               ("Kontrollü testi aç", "test"), ("Doğrulanmış ağırlıkları aç", "active"),
+                               ("Öğrenmeyi kapat", "off"), ("Varsayılanlara dön", "reset"),
+                               ("Önceki ağırlığa dön", "rollback")):
+            menu.add_command(label=title, command=lambda action=command: self.learn(action))
+        learning.configure(menu=menu)
+        learning.pack(side="left", padx=3)
         self.note = self.panel.label(win, "")
         self.note.configure(wraplength=900, justify="left")
         self.note.pack(anchor="w")
@@ -217,6 +229,35 @@ class ExperienceControls:
         if prediction.unavailable:
             lines.append(f"Simüle edilemeyen karar {prediction.unavailable}.")
         return "\n".join(lines)
+
+    def learn(self, command):
+        selected = self.table.selection()
+        if not self.rows or len(selected) != 1:
+            self.note.configure(text="Öğrenme profilini açmak için bir deneyim seçin.")
+            return
+        row = self.rows[self.table.index(selected[0])]
+        try:
+            profile = Profile.from_row(dict(row, domain=self.filters.domain))
+        except ValueError as exc:
+            self.note.configure(text=str(exc))
+            return
+        self.cancel_analysis()
+        if self.detail_task:
+            self.detail_task.cancel()
+            self.detail_task = None
+        self.analysis_cancel = Event()
+        self.show_detail("Öğrenme profili okunuyor…")
+        self.analysis_task = self.panel.pool.submit(self._learning, profile, command, self.analysis_cancel)
+
+    def _learning(self, profile, command, cancel):
+        try:
+            if command == "evaluate":
+                self.learning.evaluate(profile, cancel)
+            elif command != "status" and not cancel.is_set():
+                self.learning.control(profile, command)
+            return self.learning.describe(profile)
+        except ValueError as exc:
+            return str(exc)
 
     def show_detail(self, value):
         self.text.configure(state="normal")

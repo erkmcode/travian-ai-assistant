@@ -1,6 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.6.0
+## Kaynak sürümü v2.7.0
+
+Robot Kontrol Merkezi’nde **Deneyim geçmişi** içinden bir kayıt seçin ve **Adaptif öğrenme → Durum** menüsünü açın. **Kontrollü sınamayı çalıştır** seçilen köy, halk, hız, strateji ve hedef için doğrulanmış sentetik inşaatları karşılaştırır. **Doğrulanmış ağırlıkları aç** seçeneği sonraki uygun yerel robot oturumunda kullanılır. İlk çalışma modu kontrollü testtir. [v2.7.0 sürüm notları](RELEASE_NOTES_v270.md)
+
+## v2.6.0 karar analizi
 
 Robot Kontrol Merkezi’nde **Deneyim geçmişi → Karar analizi** ile filtrelenmiş deneyimlerin yürütme oranını, karar ölçütlerini ve hata nedenlerini açın. **Alternatifleri simüle et** seçili sentetik inşaat kararının kaydedilmiş bağlamını kullanır. [v2.6.0 sürüm notları](RELEASE_NOTES_v260.md)
 
