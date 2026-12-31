@@ -1,6 +1,97 @@
-TRAVIAN AI ASİSTAN — 29 Aralık 2026
+TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v2.8.0 • PR #2 • Yanıtsız DOM düzeltmesi hedefli kabulü tamamlandı
+335a87d temelinde mevcut v2.8.0-learning-integration dalı.
+Yerel DOM okumalarına 1 saniyelik sürücü ve yerel yanıt sınırı eklendi. İptal edilmiş Chromium bağlantısı yeniden kurulmadan doğrulama yapamıyor.
+Yanıtsız ve geç DOM, bağlantı kopması, acil durdurma ve yazım sonrası belirsizlik dâhil 125 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+Sıradaki görev v3.0.0 kabulünde tam yerel regresyon.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 • C03 model yazım sınırı hedefli kabulü tamamlandı
+18d758c temelinde mevcut v2.8.0-learning-integration dalı.
+Nihai tarayıcı kanıtı model kilidi altında alınır. Durdurma kararı ayrı kilitle yazımla sıralanır. Tarayıcı ve model süreçleri arasındaki garanti sınırı sürüm notlarında açıklandı.
+İşlem yaşam döngüsünün beş senaryosu ve önceki C03 sınırları dâhil 123 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+Sıradaki görev nihai sürüm kabulü ve tam yerel regresyon.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 bağımsız doğrulama • C03 ilk iki yarış senaryosu
+21f767b temelinde mevcut v2.8.0-learning-integration dalı.
+Tarayıcı doğrulaması yerel yazım sınırının içine alındı. Güvenlik uyarısına sürüm uyuşmazlığına ve diğer retlere göre öncelik verildi. İki sınır senaryosu ve doğrulama sırasında acil durdurma için test eklendi.
+D02 ve bellek düzeltmeleri bağımsız doğrulamada kapandı. 78 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 son inceleme • İlk üç P2 düzeltmesinin yerel kabulü
+0037b76 temelinde mevcut v2.8.0-learning-integration dalı.
+C03 yerel yazım sınırında köy ve güvenlik denetimi, D02 eski makbuzlu kaydın arayüzden uzlaştırılması ve analiz ile öğrenmede 256 satırlık okuma eklendi.
+Disk ve paylaşımlı bellek SQLite sınırları doğrulandı. 2.400, 10.000 ve 100.000 sentetik deneyim ölçüldü.
+75 hedefli ve 618 tam regresyon testi geçti. Başarısız veya atlanan test yok. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 bütünleşik inceleme • On bulgu kapatıldı
+3daa3e0 temelinde 11 yeni regresyon testi, 17 bağımsız inceleme testi ve 12 ek kaynak denetimi geçti. Tam yerel regresyon 612/612, özel OCR 19/19.
+DB ve Travian200.exe SHA-256 özetleri eşleşti.
+
+ÖNCEKİ SÜRÜM
+v2.8.0 • A–J tamamlandı • Yerel kaynak kabulü
+A • 22fd0e1 üzerinden v2.8.0-learning-integration dalı açıldı. Yerel robot, hesap planı, makbuz, analiz ve öğrenme sınırları incelendi.
+B–F • Yerel makbuz analizi öğrenme döngüsüne bağlandı. Hedefe özgü üç ufuklu kabul ve sürümlü geri dönüş eklendi.
+G–H • Çoklu köyde kalıcı makbuzla sürdürme, belirsiz yazım kapısı ve bütünleşik robot özeti doğrulandı.
+I • Yerel Chromium dâhil 601 regresyon testi ve 12 ek kaynak denetimi geçti. 24/72/168 saatlik kontrollü karşılaştırmalarda etkinleştirme için yeterli iyileşme görülmedi.
+J • Sürüm notları ve proje durumu güncellendi. SQLite bütünlüğü ve DB/Travian200.exe SHA-256 eşleşmesi doğrulandı.
+Sıradaki görev bu sürüm için yok.
+
+ÖNCEKİ SÜRÜM
+v2.7.0 • A–J tamamlandı • Yerel kaynak kabulü
+A • e3a0c75 üzerinden v2.7.0-adaptive-learning dalı açıldı. Deneyim, karar analizi ve dinamik sıralama incelendi.
+B–G • Makbuz süzme, ayrı profil, sınırlı aday taraması, bağımsız doğrulama ve ağırlık geçmişi tamamlandı.
+H • Robot Kontrol Merkezi'nde kontrollü test, durum, etkinleştirme, kapatma, sıfırlama ve geri alma tamamlandı.
+I • 593 benzersiz yerel regresyon testi ve 12 ek kaynak denetimi geçti. 16 bağımsız sentetik sınamada Dengeli gelişim karar puanı %22,52 arttı.
+J • Sürüm notları ve proje durumu güncellendi. SQLite bütünlüğü ve DB/Travian200.exe SHA-256 eşleşmesi doğrulandı.
+Sıradaki görev bu aşama için yok.
+
+ÖNCEKİ SÜRÜM
+v2.6.0-A tamamlandı
+ec145b7 üzerinden v2.6.0-decision-analysis dalı açıldı. Deneyim, kaynak, simülasyon ve makbuz yapıları incelendi.
+B–G • Doğrulanmış sonuç ölçütleri, hata nedenleri, alan ayrımı, grup istatistikleri ve sentetik alternatif tahmini hazır.
+H • Deneyim geçmişine arka plan karar analizi ve alternatif simülasyonu eklendi.
+I • Son hedefli 7/7, tam yerel 585/585 ve ek kaynak 12/12. 1.000/10.000/100.000 deneyim analizi ölçüldü.
+J • Yerel kabul ve sürüm kayıtları tamamlandı. DB ve Travian200.exe özetleri eşleşti. GitHub gönderimi kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
+v2.5.0-A tamamlandı
+40d7615 üzerinden v2.5.0-experience-database dalı açıldı. SQLite, gözlem, karar ve yerel işlem akışı incelendi.
+B–G • Gözlem, karar, beklenti ve makbuz kayıtları; veri alanı, tekrar koruması ve uzlaştırma sözleşmesi eklendi.
+H • Robot Kontrol Merkezi'ne arka planda sorgulanan deneyim geçmişi eklendi.
+I • Son hedefli 16/16, tam yerel 578/578 ve ek kaynak 12/12. Geçici DB geçişi ve 1.000/10.000/100.000 kayıt ölçümleri tamamlandı.
+J • Yerel kabul ve sürüm kayıtları tamamlandı. DB ve Travian200.exe özetleri eşleşti. GitHub gönderimi kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
+v2.4.0-A tamamlandı
+f420538 üzerinden v2.4.0-multi-village-automation dalı açıldı. Hesap planı, köy rolleri ve yerel gözlem/işlem sınırları incelendi.
+B–G • Köy saatleri ve politikaları, dönüşümlü görev seçimi, Chromium kimlik kapısı, ortak hesap durumu ve makbuzla devam kaynakta hazır.
+H • Robot Kontrol Merkezi'ne hesap tablosu ve köy duraklatma eklendi.
+I • Son hedefli 8/8, tam yerel 570/570 ve ek kaynak 12/12. 1/2/5/10 köyde 4/8/17/32 işlem.
+J • Yerel kaynak kabulü ve sürüm belgeleri tamamlandı. DB ve Travian200.exe özetleri eşleşti. GitHub gönderimi kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
+v2.3.0-A tamamlandı
+a8ae6a2 üzerinden v2.3.0-automatic-actions dalı açıldı. Gözlem, strateji, işlem sözleşmesi ve yerel yürütücüler incelendi.
+B–F • Önkoşul, öncelik ve bağımlılık denetimli sentetik döngü ile 11 türün durum/makbuz geçişi eklendi.
+G–H • Robot Kontrol Merkezi'ne otomatik işlem oturumu, onay, geçmiş ve acil durdurma bağlantısı eklendi.
+I • Hedefli 28/28 ve son işlem koşusu 8/8; tam yerel 562/562 ve ek kaynak denetimi 12/12. İki SHA-256 özeti eşleşti.
+J • v2.3.0 kaynak kabulü ve sürüm kayıtları tamamlandı. GitHub işlemleri sonraki kullanıcı talimatını bekliyor.
+
+ÖNCEKİ SÜRÜM
+v2.2.0-A tamamlandı • 30 Aralık 2026
+9c71f68 main başlangıcından v2.2.0-data-observation dalı açıldı. Tarayıcı, OCR, SQLite ve robot altyapısı incelendi.
+B–D • Periyodik okuma, ortak model, yerel simülatör/DOM/OCR kaynakları kaynakta hazır.
+E–F • Köy, zaman ve çelişki denetimi; son geçerli gözlem ve ayrı SQLite geçmişi kaynakta hazır.
+G–H • Robot Kontrol Merkezi'nde bağımsız işçi, kaynak/aralık, elle okuma ve acil durdurma bağlantısı hazır.
+I • İlk hedefli koşu 38/38, son gözlem koşusu 9/9, tam yerel 554/554 ve ek kaynak denetimi 12/12. v2.1.0 inceleme regresyonları geçti.
+J • v2.2.0 yerel kaynak kabulü ve sürüm belgeleri tamamlandı. Kullanıcı DB ve Travian200.exe özetleri eşleşti. Sırada kullanıcı tarafından manuel Git gönderimi.
+
+ÖNCEKİ SÜRÜM
 v2.1.0 • PR #1 ikinci inceleme
 a6aafbf üzerindeki acil durdurma zamanlaması için sinyal ve son simülatör yazımı aynı kilide taşındı.
 Hedefli 111/111 ve tam yerel 545/545 test geçti. Kullanıcı DB ve Travian200.exe özetleri eşleşti.

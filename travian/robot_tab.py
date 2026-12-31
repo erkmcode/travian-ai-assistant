@@ -5,10 +5,15 @@ from tkinter import ttk
 from queue import Queue,Empty
 from threading import Thread,Event
 from dataclasses import replace
+from sqlite3 import DatabaseError
 from .robot import Controller,Mode,State,IDLE
 from .simulator import Permissions,Simulator,sample_economy,WEIGHTS
 from .storage import RobotJournal
 from .local_executor import LocalExecutor
+from .observation_tab import ObservationControls
+from .automatic_tab import AutomaticControls
+from .account_automation_tab import AccountAutomationControls
+from .experience_tab import ExperienceControls
 from .catalog import KNOW
 from .dashboard import clock
 from .army_tab import TITLES
@@ -44,7 +49,8 @@ def summary(r):
              f"Kuyruk • {queue_text} • Kaynak bekleme {clock(wait)}",
              "Son başarılı • "+describe(r.last_ok),
              "Son başarısız • "+describe(r.last_fail)+(f" • {r.last_fail.failure}" if r.last_fail else ""),
-             f"İşlem geçmişi • {len(r.completed)} tamamlandı"]
+             f"İşlem geçmişi • {len(r.completed)} tamamlandı",
+             f"Deneyim ve analiz • {r.analysis_state}"]
     if r.strategy:
         from .dynamic import explain
         idle = g.time-sum(a.finish-a.start for a in r.completed)
@@ -52,6 +58,14 @@ def summary(r):
         lines.extend([f"Dinamik hedef • {r.strategy[0]} • İzinli yerel işlemler",
                       f"Başlangıç stoku {g.e.village.stock} → {v.stock}",
                       f"KP {g.e.cp} → {int(g.state.cp)} • Asker üretimi {units or '0'} • Boş süre {clock(idle)}"])
+        profile = r.learning_profile()
+        if profile:
+            revision = r.learning_version.revision if r.learning_version else "varsayılan"
+            lines.extend((f"Öğrenme • {r.learning_state} • {profile.tribe} {profile.speed}× • "
+                          f"{profile.strategy} • Ağırlık {revision}",
+                          r.learning_reason))
+        else:
+            lines.append("Öğrenme • Bu işlem kipinde sabit strateji")
         for i,opt in enumerate(r.options[:4]):
             lines.append(("Son karar • " if i==0 else "Alternatif • ")+explain(opt, r.decision_time))
     lines.extend(f"{clock(x.finish)} • {describe(x)}" for x in reversed(r.completed[-50:]))
@@ -138,6 +152,10 @@ class RobotTab:
         self.note = panel.label(page,"Durdu • Yeni oturumu Başlat ile açın.")
         self.note.configure(wraplength=680,justify="left")
         self.note.pack(anchor="w")
+        self.observation = ObservationControls(panel,page)
+        self.automatic = AutomaticControls(panel,page)
+        self.account_automation = AccountAutomationControls(panel,page)
+        self.experience = ExperienceControls(panel,page)
         self.progress = ttk.Progressbar(page)
         self.progress.pack(fill="x", pady=4)
         self.totals = panel.label(page, "İşlem geçmişi • Oturum bekleniyor", 10, ui.GREEN, True)
@@ -187,6 +205,10 @@ class RobotTab:
         self.text.configure(state="disabled")
 
     def command(self,name):
+        if name in ("Durdur","Acil durdur"):
+            self.observation.command("stop")
+            self.automatic.command("stop", emergency=name=="Acil durdur")
+            self.account_automation.command("stop", emergency=name=="Acil durdur")
         if self.panel.account.session_command(name):
             return
         if name=="Başlat" and self.panel.account.task:
@@ -243,7 +265,7 @@ class RobotTab:
                 doctrine=self.panel.army.doctrine.get() if p.training else None
                 self.robot = Controller(game,Mode(self.mode.get()),p,list(WEIGHTS)[self.profile.current()],
                                         LocalExecutor(game,False) if self.web.get() else None,
-                                        RobotJournal(self.panel.db),target,strategy,economic,doctrine)
+                                        RobotJournal(self.panel.db,experiences=True),target,strategy,economic,doctrine)
                 self.messages = Queue()
                 self.commands = Queue()
                 self.approval = None
@@ -261,6 +283,23 @@ class RobotTab:
     def worker(self):
         r = self.robot
         try:
+            profile = r.learning_profile()
+            evidence_profile = r.experience_profile()
+            learning = self.experience.learning
+            observed_result = None
+
+            def refresh():
+                try:
+                    status = learning.status(profile, r.policy)
+                except (DatabaseError, ValueError):
+                    r.learning_state, r.learning_reason = "Kontrollü test", "Ağırlık kanıtı okunamadı."
+                    r.apply_learning(None)
+                else:
+                    r.learning_state, r.learning_reason = status.mode, status.reason
+                    r.apply_learning(status.weight)
+
+            if profile:
+                refresh()
             r.start()
             while not self.quit.is_set():
                 try:
@@ -284,6 +323,34 @@ class RobotTab:
                 else:
                     continue
                 g = r.game
+                resolved = r.last_fail or r.last_ok
+                if resolved and resolved.action_id != observed_result:
+                    observed_result = resolved.action_id
+                    try:
+                        r.analysis_state = learning.decision_status(evidence_profile, r.id, observed_result)
+                    except DatabaseError:
+                        r.analysis_state = "Deneyim analizi okunamadı."
+                    if profile and r.state not in IDLE and not g.active:
+                        refresh()
+                if profile:
+                    if r.state == State.COMPLETED and r.learning_version:
+                        try:
+                            fallback = learning.completed_run(profile, r, r.stop_signal)
+                        except (DatabaseError, ValueError):
+                            r.learning_state, r.learning_reason = "Kontrollü test", "Son koşu kanıtı okunamadı."
+                            r.apply_learning(None)
+                        else:
+                            if fallback:
+                                r.learning_state, r.learning_reason = fallback.mode, fallback.reason
+                                r.apply_learning(fallback.weight)
+                    if r.state == State.COMPLETED and r.completed:
+                        try:
+                            report = learning.cycle(profile, r.stop_signal)
+                        except (DatabaseError, ValueError):
+                            r.analysis_state += " • Öğrenme kaydı tamamlanamadı."
+                        else:
+                            if report:
+                                r.analysis_state += f" • Sınama {report.train}/{report.validation} • {report.reason}"
                 rows = [(clock(a.start),clock(a.finish),describe(a),a.gold) for a in r.completed[-50:]]
                 totals = (f"{g.e.village.identity[2]} • {clock(g.time)} / {clock(r.policy.runtime)} • Tamamlanan {len(r.completed)} (son 50)"
                           f"\nBaşlangıç {g.e.village.stock} • Brüt üretim {tuple(map(int,g.state.made))}"
@@ -303,6 +370,10 @@ class RobotTab:
                     self.messages.put((summary(r),None,None))
 
     def poll(self):
+        self.observation.poll()
+        self.automatic.poll()
+        self.account_automation.poll()
+        self.experience.poll()
         while not self.messages.empty():
             text,self.approval,stats = self.messages.get_nowait()
             if stats:
@@ -319,6 +390,10 @@ class RobotTab:
         self.timer = self.page.after(100,self.poll)
 
     def close(self):
+        self.observation.command("stop")
+        self.automatic.command("stop")
+        self.account_automation.command("stop")
+        self.experience.close()
         self.quit.set()
         self.cancel_poll()
         if self.robot:

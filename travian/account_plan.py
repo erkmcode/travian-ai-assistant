@@ -442,7 +442,7 @@ def plan(models,hours,gold=0,transfers=(),*,goal=dy.BALANCED,priority=None,weigh
             states[k],queues[k]=army.tick(villages[k].economy,s,queues[k],counts[k],at,10**12)
         clock=at
     rows={k:dict(stock=s.stock,net=s.rates["net"],production=s.made,cp=s.cp-base[k].cp,daily=s.daily,
-                 units=counts[k],gold=s.gold,done=actions[k],queues=queues[k],caps=s.caps,
+                 units=counts[k],gold=s.gold,done=actions[k],queues=queues[k],caps=s.caps,development=s.reached,
                  role=villages[k].role.name,free=s.rates["free"],power=mv.troop_power(counts[k]),
                  alternatives=alternatives[k]) for k,s in states.items()}
     aggregate=lambda field:tuple(map(sum,zip(*(v[field] for v in rows.values()))))

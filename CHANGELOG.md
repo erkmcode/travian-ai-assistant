@@ -1,5 +1,21 @@
 # Değişiklik günlüğü
 
+## v2.8.0 • 31 Aralık 2026
+
+- Yerel Chromium DOM doğrulamasına bir saniyelik sınır eklendi. İptal edilmiş bağlantının geç yanıtı yeni bir işlem başlatamıyor.
+- PR #2 C03 doğrulamasında Chromium kanıtı model kilidine alındı ve durdurma kararı ayrı kilitle yazıma bağlandı. Chromium ile model arasındaki garanti sınırı açıklandı.
+- 1 Ocak 2027 PR #2 doğrulamasında yerel tarayıcı denetimi yazım sınırına alındı. Güvenlik uyarısı sürüm uyuşmazlığından önce hesabı durduruyor.
+- Yerel robotun karar, işlem, makbuz analizi ve öğrenme durumu aynı oturum özetinde gösteriliyor.
+- Öğrenilen ağırlıklar 24, 72 ve 168 saatlik hedef kabulünden geçiyor. Güven veya hedef performansı gerilerse önceki uygun sürüme dönülüyor.
+- Çoklu köy oturumu yeniden bağlandığında kalıcı makbuzlar eşleştiriliyor. Belirsiz yazımlar yeniden gönderilmiyor.
+- Hesap zamanlayıcısı kalıcı izin sonrasında köyü ve güvenlik durumunu yerel yazım sınırında doğruluyor.
+- Deneyim geçmişi, doğrulanmış eski başarısız kayıtları makbuzla uzlaştırabiliyor. Analiz ve öğrenme tutarlı veri görünümünü sınırlı gruplarla okuyor.
+
+## v2.7.0 • 31 Aralık 2026
+
+- Doğrulanmış yerel inşaat makbuzlarından, köy ve stratejiye özel aday ağırlıklar üretiliyor.
+- Robot Kontrol Merkezi kontrollü sınama, performans ve ağırlık geçmişini gösteriyor. Kanıtlanan sürümler açılabiliyor, kapatılabiliyor veya geri alınabiliyor.
+
 ## v2.1.0 • 30 Aralık 2026
 
 - Yalıtılmış yerel Playwright oturumu için ekran, köy ve işlem sonucu denetimleri ortak tarayıcı katmanına bağlandı.

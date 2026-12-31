@@ -10,7 +10,7 @@ from .building_planner import plan
 from .goals import Kind
 from .schema import FIELDS
 from .catalog import upgrade
-from .executor import MockExecutor, Rejected
+from .executor import MockExecutor, NotWritten, Rejected
 from .operations import WorkMode, from_action
 from .simulator import Permissions, WEIGHTS, crop_needed
 
@@ -79,6 +79,13 @@ class Controller:
         self.doctrine = doctrine
         self.custom_target = None
         self.options = []
+        self.experience_plan = ("", ())
+        self.learning_context = None
+        self.learning_version = None
+        self.learning_revisions = set()
+        self.learning_state = "Varsayılan ağırlıklar"
+        self.learning_reason = ""
+        self.analysis_state = "Henüz doğrulanmış sonuç yok."
         if strategy:
             from .dynamic import priorities
             self.weights = priorities(*strategy[:2])
@@ -97,12 +104,42 @@ class Controller:
         self.action = self.approved = self.last_ok = self.last_fail = None
         self.events,self.completed = [],[]
         self.operation_states = {}
+        self.before_write_rejections = set()
         self.wait_until = 0
         self.stop_signal = self.executor.stop_signal
         self.lock = Lock()
         self.reason = "Başlatılmadı"
         self.valid = False
         self.observation = None
+
+    def learning_profile(self):
+        if (not self.strategy or self.custom_target or self.policy.training
+                or type(self.executor) is not MockExecutor or self.game.e.village.village == "Onaylı kopya"):
+            return None
+        from .adaptive_learning import SUPPORTED_GOALS
+        from .dynamic import WEIGHTS as DEFAULT_WEIGHTS
+        goal, weights = self.strategy[:2]
+        if goal in SUPPORTED_GOALS and (weights is None or tuple(weights) == DEFAULT_WEIGHTS[goal]):
+            return self.experience_profile()
+        return None
+
+    def experience_profile(self):
+        from .adaptive_learning import Profile
+        from .experience import Domain
+        v = self.game.e.village
+        goal = self.strategy[0] if self.strategy else str(self.target or self.profile)
+        return Profile(Domain.SYNTHETIC, v.identity, v.tribe, v.world, self.profile, goal)
+
+    def apply_learning(self, version):
+        if version is not None:
+            if version.profile != self.learning_profile():
+                raise ValueError("Öğrenme sürümü robot profiliyle uyuşmuyor.")
+            self.learning_version = version
+            self.weights = version.settings.weights
+        elif self.learning_version is not None:
+            from .dynamic import priorities
+            self.learning_version = None
+            self.weights = priorities(*self.strategy[:2])
 
     @property
     def work_mode(self):
@@ -157,7 +194,12 @@ class Controller:
         self.request_stop(emergency)
         self.approved = None
         if self.action and self.action.status == "Yürütülüyor" and self.action.action_id not in self.game.receipts:
-            self.action = replace(self.action,status="İptal edildi",verification="İşlem başlamadı")
+            action_id = self.action.action_id
+            if "after" not in self.operation_states.get(action_id, {}) or action_id in self.before_write_rejections:
+                self.before_write_rejections.add(action_id)
+                self.action = replace(self.action,status="İptal edildi",verification="İşlem başlamadı")
+            else:
+                self.action = replace(self.action,status="Belirsiz",verification="Yazım kanıtı eksik")
         emergency = self.emergency
         self.transition(Phase.STOP,State.EMERGENCY_STOP if emergency else State.STOPPED,
                         "Acil durdurma" if emergency else "Kullanıcı durdurdu")
@@ -210,7 +252,11 @@ class Controller:
                 return self.stop()
             self._tick()
         except Rejected as exc:
-            self.fail(str(exc))
+            action_id = self.action.action_id if self.action else None
+            evidence = self.operation_states.get(action_id, {})
+            uncertain = (action_id in self.game.receipts or "after" in evidence
+                         and evidence["after"] != evidence["before"])
+            self.fail(str(exc), uncertain)
         except Exception as exc:
             if self.state==State.ERROR:
                 return
@@ -289,6 +335,7 @@ class Controller:
             kind = Kind.RESOURCE_FIELD_LEVEL if site.kind in FIELDS else Kind.BUILDING_LEVEL
             goal = replace(e.goal,kind=kind,building=site.kind,position=pos,current=site.level,target=level)
             actions = plan(e.village,goal).plans["En hızlı"].actions
+            self.experience_plan = ("Konum hedefi için en hızlı doğrulanmış plan", ())
         elif self.strategy:
             from .dynamic import robot_options
             if self.custom_target:
@@ -298,8 +345,19 @@ class Controller:
                     self.options = []
                     return self.transition(Phase.STOP,State.COMPLETED,"Özel hedef doğrulandı")
             self.decision_time = g.time
-            self.options = robot_options(e,state,p,p.runtime-g.time,self.weights,g.trained,self.custom_target,doctrine=self.doctrine,training_roster=g.training_roster)
+            remaining = p.runtime-g.time
+            tuning = self.learning_version.settings.tuning if self.learning_version else (0, 100)
+            self.options = robot_options(e,state,p,remaining,self.weights,g.trained,self.custom_target,
+                                         doctrine=self.doctrine,training_roster=g.training_roster,tuning=tuning,
+                                         adaptive_goal=self.strategy[0] if self.learning_version else None)
+            if self.learning_profile() is not None:
+                self.learning_context = dict(contract=1, policy=p, remaining=remaining,
+                                             weights=self.weights, tuning=tuning,
+                                             adaptive=self.learning_version is not None,
+                                             version=self.learning_version.revision if self.learning_version else None)
             actions = [opt.action for opt in self.options]
+            if self.options:
+                self.experience_plan = (self.options[0].reason, tuple(self.options[1:4]))
         else:
             if self.economic:
                 objective,weights,demand=self.economic
@@ -309,6 +367,9 @@ class Controller:
             report = search(e,Budget(depth=2 if self.economic else 1,seconds=10),
                             cancel=self.stop_signal,allow=p.allows)
             actions = report.plans["Öneri"].actions
+            self.experience_plan = ("Ekonomik aramanın önerdiği plan",
+                                    tuple(plan.actions[0] for name, plan in report.plans.items()
+                                          if name != "Öneri" and plan.actions))
         if self.stop_signal.is_set():
             return self.stop()
         self.transition(Phase.SELECT_ACTION)
@@ -317,6 +378,8 @@ class Controller:
             self.wait_until = min(p.runtime,g.time+e.horizon)
             return self.transition(Phase.WAIT_FOR_RESOURCES,State.WAITING_FOR_RESOURCES,"Uygun yatırım yok")
         a = actions[0]
+        if self.learning_context is not None:
+            self.learning_revisions.add(self.learning_context["version"])
         self.action = replace(a,plan_id=self.plan_id,plan_version=self.revision,observation_version=g.version,
                               start=g.time+a.start,ready=g.time+a.ready,finish=g.time+a.finish,
                               free_crop=0 if "unit" in a.expected else crop_needed(a.kind,upgrade(a.kind,a.current)["population_add"]),status="Planlandı")
@@ -358,6 +421,9 @@ class Controller:
         try:
             try:
                 receipt = self.executor.execute(a,g,self.policy,self.plan_id,self.revision)
+            except NotWritten:
+                self.before_write_rejections.add(a.action_id)
+                raise
             finally:
                 self.operation_states[a.action_id]["after"] = g.evidence()
         except Rejected:

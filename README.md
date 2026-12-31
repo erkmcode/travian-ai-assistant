@@ -1,6 +1,34 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.1.0
+## Kaynak sürümü v2.8.0
+
+Robot Kontrol Merkezi son gözlemi, plan gerekçesini, işlem sonucunu, makbuz analizini ve öğrenme sürümünü aynı oturum özetinde gösterir. Yerel robot, yeterli yeni doğrulanmış deneyim biriktiğinde kontrollü sınamayı çalıştırır. **Deneyim geçmişi → Adaptif öğrenme** menüsünde 24, 72 ve 168 saatlik sonuçları ve geri dönüş gerekçesini inceleyin. Etkin ağırlıklar köy ve izin profiline bağlıdır. [v2.8.0 sürüm notları](RELEASE_NOTES_v280.md)
+
+## v2.7.0 adaptif öğrenme
+
+Robot Kontrol Merkezi’nde **Deneyim geçmişi** içinden bir kayıt seçin ve **Adaptif öğrenme → Durum** menüsünü açın. **Kontrollü sınamayı çalıştır** seçilen köy, halk, hız, strateji ve hedef için doğrulanmış sentetik inşaatları karşılaştırır. **Doğrulanmış ağırlıkları aç** seçeneği sonraki uygun yerel robot oturumunda kullanılır. İlk çalışma modu kontrollü testtir. [v2.7.0 sürüm notları](RELEASE_NOTES_v270.md)
+
+## v2.6.0 karar analizi
+
+Robot Kontrol Merkezi’nde **Deneyim geçmişi → Karar analizi** ile filtrelenmiş deneyimlerin yürütme oranını, karar ölçütlerini ve hata nedenlerini açın. **Alternatifleri simüle et** seçili sentetik inşaat kararının kaydedilmiş bağlamını kullanır. [v2.6.0 sürüm notları](RELEASE_NOTES_v260.md)
+
+## v2.5.0 deneyim veritabanı
+
+Robot Kontrol Merkezi’ndeki **Deneyim geçmişi** ile yerel kararları, sonuç sayılarını ve makbuz ayrıntılarını inceleyin. Veri alanı, köy, halk, strateji, işlem türü, sonuç ve UTC tarih aralığına göre süzün. **Kayıtlı makbuzla uzlaştır** bir belirsiz kaydın doğrulanmış yerel makbuzunu arar. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)
+
+## v2.4.0 çoklu köy otomasyonu
+
+Robot Kontrol Merkezi’nde **Sentetik hesap zamanlayıcısı** ile 1, 2, 5 veya 10 köy seçip **Başlat** düğmesine basın. Bir köyü duraklatırken diğer köyler işlemeye devam eder. **Chromium köy doğrulaması** seçilirse hedef köy çevrim dışı tarayıcıda da doğrulanır. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)
+
+## v2.3.0 otomatik işlem
+
+Robot Kontrol Merkezi’nde **Otomatik işlem • Sentetik kabul senaryosu** ile gözlem, kullanıcı onayı veya yetkilendirilmiş yerel otomatik çalışma seçin. Oturum, işlem gerekçesini ve yerel makbuzla doğrulanan sonucu gösterir. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
+
+## v2.2.0 yerel gözlem
+
+Robot Kontrol Merkezi’nde **Yerel gözlem** kaynağını ve saniye cinsinden aralığı seçin. **Başlat / Devam** periyodik okumayı açar. **Şimdi oku** tek gözlem alır. **Duraklat** yeni periyodik okumaları bekletir. Gözlem ayrı bir sentetik örnek kullanır ve son geçerli okuma ile güncellik bilgisini gösterir. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)
+
+## v2.1.0 tarayıcı denetimi
 
 `BASLAT.bat` ile açın. Robot Kontrol Merkezi’nde **Yerel Chromium (Playwright)** seçeneği, uygulamanın oluşturduğu çevrim dışı test sekmesini kullanır. **Manuel** ve **Danışman** gözlem modudur. **Onay gerekli** seçeneğinde bekleyen işlem ekrandan onaylanır. **Otonom yerel simülasyon** seçeneğiyle işlemler, seçilen yerel yürütücüde ve oturum sınırları içinde uygulanır.
 

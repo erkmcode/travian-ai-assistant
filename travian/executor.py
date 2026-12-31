@@ -8,6 +8,14 @@ class Rejected(ValueError):
     """Yerel uygulamanın kesin olarak reddettiği işlem."""
 
 
+class NotWritten(Rejected):
+    """Yerel yazım sınırından önce kesinleşen ret."""
+
+
+class SecurityStop(Rejected):
+    """Oturumun tüm işlemlerini durduran güvenlik kesintisi."""
+
+
 class Executor(Protocol):
     stop_signal: Event
     emergency: bool
@@ -20,10 +28,11 @@ class Executor(Protocol):
 
 
 class MockExecutor:
-    def __init__(self):
+    def __init__(self, *, model_lock=None):
         self.stop_signal = Event()
         self.emergency = False
-        self._start_lock = Lock()
+        self._stop_lock = Lock()
+        self._start_lock = self._stop_lock if model_lock is None else model_lock
         self.cancelled = set()
         self.checked = set()
 
@@ -32,15 +41,15 @@ class MockExecutor:
         return self.stop_signal.is_set()
 
     def stop(self, emergency=False):
-        with self._start_lock:
+        with self._stop_lock:
             self.emergency |= emergency
             self.stop_signal.set()
 
     @contextmanager
-    def _commit_start(self):
-        with self._start_lock:
+    def _commit_game_start(self):
+        with self._stop_lock:
             if self.stopped:
-                raise ValueError("Yürütücü durduruldu.")
+                raise NotWritten("Yürütücü durduruldu.")
             yield
 
     def cancel(self, action_id):
@@ -52,14 +61,17 @@ class MockExecutor:
                     for s in game.state.sites))
 
     def execute(self, action, game, policy, plan, revision):
+        state, version = game.state, game.version
         try:
             game.check(action,policy,plan,revision)
             self.verify(action,game.village(),game.time)
             if self.stopped:
                 raise ValueError("Yürütücü durduruldu.")
-            return game.start(action,policy,plan,revision,commit_guard=self._commit_start)
+            return game.start(action,policy,plan,revision,commit_guard=self._commit_game_start)
         except ValueError as exc:
             game.message = "İşlem başarısız • "+str(exc)
+            if game.state is state and game.version == version and action.action_id not in game.receipts:
+                raise NotWritten(game.message) from exc
             raise Rejected(game.message) from exc
 
     def verify(self, action, village, elapsed):

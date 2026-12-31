@@ -1,5 +1,102 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • Yanıtsız DOM doğrulaması
+
+`335a87d` temelinde yerel ekran ve köy doğrulaması, bir saniye sınırı olan Playwright `wait_for_function` çağrısıyla yapılıyor. Sürücü yanıtı gecikirse yerel monoton saat de geçerli kanıtı reddediyor. Tek kullanımlık belirteçle doğrulanan sonuç aynı çağrıda dönüyor. Zaman aşımı veya protokol kesintisi eski bağlantının kanıtlarını geçersiz kılıyor. Açık kullanıcı komutuyla yeniden bağlantı, eskisini kapatıp yeni bir bağlam kuruyor.
+
+Playwright 1.66.1, çözülmeyen Promise ve meşgul Chromium çizici denemelerinde 100 ms sürücü sınırını uyguladı. Süre aşımı Python bekleyişini sonlandırır. Çizicideki JavaScript’in o anda duracağı varsayılmaz. DOM okuması salt okunurdur, uygulama geç yanıtı işlemez ve ek iş parçacığı açmaz. Playwright sürücüsü ya da işletim sistemi donarsa tek süreçli sürücü kanalının yanıt süresi ayrıca garanti edilemez.
+
+Yazım öncesi iptal model kilidini bırakır ve kesin yazılmamış işlem iznini kapatır. Yazım sonrası eksik kanıt kalıcı korumayı Belirsiz olarak bırakır. Hesap yeniden gönderim yapmaz. Acil durdurma ayrı kilitte hemen işlenir ve devam eden DOM okuması kendi süre sınırında kapanır.
+
+Gerçek Chromium zaman aşımı, geç yanıt, bağlantı kesintisi, acil durdurma ve yazım sonrası belirsizlik senaryoları dâhil 125 hedefli test 81,799 saniyede geçti. Başarısız veya atlanan test yok. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. DB ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
+## PR #2 • C03 model yazım sınırı
+
+`18d758c` sürümünde yazım sırası için alınan ilk kilit ile modeli koruyan kilit farklıydı. Tarayıcı kanıtı bu iki kilit arasında toplanıyordu. Model kilidine girişte beliren uyarı ancak yazım sonrası görülebiliyordu.
+
+Gözlem model kilidi altında kopyalanır. Tahmin ve kalıcı izin model yazımı başlamadan hazırlanır. Hesap zamanlayıcısı model kilidini alır, ardından seçimi kilitler ve son tarayıcı kanıtını toplar. Chromium, ekranı, güvenlik işaretini ve köy kimliğini tek DOM okumasında verir. Hesap güvenliği, model sürümü, yinelenen yazım ve gözlem yaşı aynı model kilidinde değerlendirilir.
+
+Acil durdurma yalnız ayrı durdurma kilidini kullanır. Son kanıt alındıktan sonra yazım bu kilit için beklemez ve kilit alınamazsa reddedilir. Model kilidi alınmadan çalışan köy geçişi ve Chromium sayfa sunucusu model kilidine geri girmez. Kesin yazım öncesi ret kalıcı izni kapatır. Sonuç denetiminde güvenlik kesintisi görülürse hesap durur ve makbuzlu yazım belirsiz kalır.
+
+Chromium ile Python ayrı süreçlerdir. Uygulamanın denetlediği köy seçimi ve model geçişi kilitlerle sıralanır. Başka bir denetleyicinin son DOM örneğinden sonra yaptığı değişiklik veya iki örnek arasında kaybolan bir uyarı bu kilitlerle eşzamanlanamaz. Bu sınır çevrimdışı, sayfa betikleri kapalı, yalnız GET yanıtı veren sentetik bağlam içindir. Yazım öncesi doğrulanamayan kanıt işlemi engeller. Yazım sonrası doğrulanamayan sonuç başarı sayılmaz ve yeniden gönderilmez.
+
+Önceki C03 vakaları ve işlem yaşam döngüsünün beş senaryosu dâhil 123 hedefli test 67,259 saniyede geçti. Acil durdurma, çift işlem koruması, makbuz uzlaştırması ve sınırlı SQLite okuması doğrulandı. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
+## PR #2 • C03 bağımsız doğrulama
+
+`21f767b` sürümünde tarayıcı denetimi yerel yazım sınırı açılmadan yapılıyordu. Eşzamanlı güvenlik uyarısı ve sürüm değişiminde ise sürüm reddi güvenlik duruşundan önce dönüyordu.
+
+Yerel yazım sınırı, köy seçimini ve tarayıcı denetimini seri tutuyor. Simülatörün kısa model kilidinde güvenlik, durdurma, sürüm ve yazım koşulları sırasıyla doğrulanıyor. Acil durdurma tarayıcı doğrulamasının bitmesini beklemiyor. Güvenlik uyarısı hesabı durduruyor ve kesin yazım öncesi ret kalıcı izni kapatıyor.
+
+İki C03 yarış senaryosu ve son doğrulama sırasındaki acil durdurma dâhil 78 hedefli test 48,698 saniyede geçti. Başarısız veya atlanan test yok. D02 makbuz uzlaştırması ve disk ile paylaşımlı bellek SQLite okuma sınırları hedefli koşuda geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve iki EXE kopyasının SHA-256 özetleri başlangıçla eşleşti. Tam regresyon nihai sürüm kabulünde çalıştırılacak.
+
+## PR #2 • Kalan üç P2
+
+`0037b76` temelinde köy seçimi ve güvenlik denetimi yerel yazım sınırına bağlandı. Kesin yazım öncesi ret kalıcı izni kapatıyor, güvenlik kesintisi hesabı durduruyor ve belirsiz işlem yeniden gönderilmiyor. Deneyim arayüzü, eski Başarısız kayıtların eşleşen kalıcı makbuzla uzlaştırılmasını açıyor. Depo işlem sırasında kanıtı yeniden denetliyor.
+
+Analiz ve öğrenme tek SQL anlık görüntüsünü geçici SQLite tablosuna alıyor ve 256 satırla sınırlı gruplar hâlinde tüketiyor. Disk ve paylaşımlı bellekte duraklatılmış okuma sırasında yazım ve önceki görünümün tutarlılığı sınandı. 2.400, 10.000 ve 100.000 deneyimde süreç zirvesi sırasıyla 29,70, 30,08 ve 30,19 MiB oldu. Süreler ve ölçüm yöntemi v2.8.0 sürüm notlarında yer alıyor.
+
+75 hedefli test 61,193 saniyede geçti. Bunlar altı yeniden oluşturulan sınır senaryosunu, önceki inceleme düzeltmelerini ve çevrimdışı Chromium güvenlik testlerini kapsıyor. Tam yerel regresyon 312,393 saniyede 618/618 geçti. Başarısız veya atlanan test yok. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’sinin ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
+## PR #2 • Bütünleşik inceleme düzeltmeleri
+
+`3daa3e0` temelinde bilinen yazım öncesi retler kalıcı korumayı atomik olarak bırakıyor. Makbuzlu ve belirsiz yazımlar korunuyor. Kalıcı makbuza aykırı kapanış engelleniyor. Doğrulanmış yeni ağırlıklar ayrı aday olarak bekliyor ve etkin sürüm kullanıcı onayıyla değişiyor.
+
+Gözlem girişleri ve kalıcı kayıt sınırı katalog ve bağlam kurallarını doğruluyor. Sonuç gözlemi güncel ve zamansal olarak sıralı olmalı. Güvenlik kesintisi hesap genelini durduruyor. Karar analizi yazım izni ile yürütme girişimini ayırıyor ve tutarlı SQLite anlık görüntüsünü tüketiciye vermeden önce okumayı kapatıyor.
+
+Tam yerel 612/612 test, buna dahil 19/19 özel OCR, bağımsız 17/17 inceleme ve 12/12 ek kaynak denetimi geçti. Deneyim SQLite şeması 1 olarak korundu. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
+## v2.8.0 • Öğrenme ve robot entegrasyonu
+
+Başlangıç `22fd0e1`, dal `v2.8.0-learning-integration`. Yerel robotun sonuç makbuzu deneyim ve karar analizine, yeterli yeni deneyim ise bağımsız uzun ufuk sınamasına bağlandı. Aktif sürüm ve geri dönüş aynı oturumda izlenebilir. Çoklu köyde kayıtlı makbuzla yeniden bağlanma ve kanıtsız gönderimi engelleme denetlendi.
+
+Dengeli gelişimin v2.7.0 adayı 24, 72 ve 168 saatte kültür puanı kaybı nedeniyle reddedildi. İki köylü ekonomi, savunma, saldırı ve yerleşim adayları sabit stratejiyle aynı sonuçları verdi. Bu çalışmada etkinleştirilen profil yok. [Sürüm notları](RELEASE_NOTES_v280.md)
+
+Yerel Chromium dâhil 601 regresyon testi ve 12 ek kaynak denetimi geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
+## v2.7.0 • Adaptif öğrenme
+
+Başlangıç `e3a0c75`, dal `v2.7.0-adaptive-learning`. Dinamik inşaat sıralaması, doğrulanmış deneyimler ve eğitimden ayrılmış sentetik başlangıçlarla sınanır. Etkinleştirme profil bazında ve kullanıcı denetimindedir.
+
+Sentetik Dengeli gelişim sınamasında karar puanı %22,52 arttı. Üretim artışı karşılığında daha uzun inşaat ve daha düşük KP/gün görüldü. Gerçek kayıtlar için kontrollü karşılaştırma ve uzun vadeli gelişim kanıtı açık. [Sürüm notları](RELEASE_NOTES_v270.md)
+
+593 benzersiz yerel regresyon testi ve 12 ek kaynak denetimi geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti.
+
+## v2.6.0 • Karar başarı ve hata analizi
+
+Başlangıç `ec145b7`, dal `v2.6.0-decision-analysis`. Beklenen ve doğrulanmış değerler kaynak, süre, kültür, üretim, asker ve rezerv ölçütleriyle karşılaştırılır. Yürütme başarısı ile karar kalitesi, farklı veri alanları ve örneklem büyüklükleri ayrı raporlanır.
+Robot Kontrol Merkezi filtrelenmiş istatistikleri ve sentetik inşaat tahminlerini arka planda hesaplar. Analiz sözleşmesi sürüm 1. Eski eksik ölçümlerin tamamlanması, diğer işlem türlerinin karşılaştırmalı simülasyonu, canlı bağlantı ve adaptif strateji açık. [Sürüm notları](RELEASE_NOTES_v260.md)
+Son hedefli 7/7, tam yerel 585/585 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. 100.000 sentetik kayıtta analiz ortancası 942,89 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
+## v2.5.0 • Deneyim veritabanı
+
+Başlangıç `40d7615`, dal `v2.5.0-experience-database`. Yerel robot, otomatik işlem ve çoklu köy akışları ortak deneyim şemasına bağlandı. Gözlem, karar, beklenti ve doğrulanmış makbuz ayrı alanlarda saklanıyor.
+Sentetik ve onaylı gerçek kayıt alanları, arka plan sorguları ve kayıtlı makbuzla yeniden başlatma uzlaştırması hazır. Canlı bağlantı, geçmiş günlüklerin otomatik aktarımı ve adaptif strateji açık. [Sürüm notları](RELEASE_NOTES_v250.md)
+Son hedefli 16/16, tam yerel 578/578 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. 100.000 sentetik kayıt 5,681 sn; filtreli sorgu ortancası 82,969 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
+## v2.4.0 • Çoklu köy otomasyonu
+
+Başlangıç `f420538`, dal `v2.4.0-multi-village-automation`. Mevcut hesap stratejisi, yerel gözlem ve sentetik işlem adaptörü korundu.
+1, 2, 5 ve 10 köy için dönüşümlü sıra, bağımsız köy saatleri, ortak KP, ortak kahraman, tüccar ve transfer kanıtı; Chromium köy kimliği ve kontrollü devam doğrulandı.
+Yerel hesap tablosu köy duraklatma, köy bazlı bekleme nedeni ve genel acil durdurmayı destekler. Canlı bağlantı, saha doğrulaması ve uygulama yeniden açıldıktan sonra uzlaştırma açık. [Sürüm notları](RELEASE_NOTES_v240.md)
+Son hedefli 8/8, tam yerel 570/570 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok. Bellek içi 10 köyde 32 işlem, yedi ölçümün ortancasında 126,33 ms. DB ve Travian200.exe özetleri eşleşti. SQLite `ok`, yabancı anahtar ihlali 0.
+
+## v2.3.0 • Yerel otomatik işlem
+
+Başlangıç `a8ae6a2` (v2.2.0 geliştirme zinciri), dal `v2.3.0-automatic-actions`.
+Öncelik ve bağımlılık kullanan 11 yerel işlem, makbuz doğrulaması, ayrı SQLite geçmişi ve Robot Kontrol Merkezi seçenekleri hazır.
+İlk hedefli 28/28, son otomatik işlem 8/8, tam yerel regresyon 562/562 ve ek kaynak denetimi 12/12. Başarısız veya atlanan test yok.
+Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+Mevcut Chromium yürütücüsü üç işlemi koruyor. Canlı adaptör, gerçek oyun zamanlaması ve saha doğrulaması açık. [Sürüm notları](RELEASE_NOTES_v230.md)
+
+## v2.2.0 • Yerel veri gözlemi
+
+Başlangıç `9c71f68` (v2.1.0 birleşmesi), geliştirme dalı `v2.2.0-data-observation`.
+Bağımsız işçi, 3 yerel kaynak, ortak zaman ve güven modeli, çelişki ve tekrar denetimi, ayrı SQLite geçmişi ve Robot Kontrol Merkezi seçenekleri hazır.
+İlk hedefli koşu 38/38, son gözlem koşusu 9/9, tam yerel regresyon 554/554 ve ek kaynak denetimi 12/12. Başarısız veya atlanan yok. v2.1.0'ın dört inceleme regresyonu geçti.
+Kullanıcı DB ve Travian200.exe SHA-256 özetleri eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+Canlı sunucu adaptörü, saha doğrulaması ve kapsamlı birlik/kahraman/görev OCR okumaları açık. [Sürüm notları](RELEASE_NOTES_v220.md)
+
 ## v2.1.0 • PR #1 ikinci inceleme
 
 Acil durdurma sinyali, yazım öncesi son sürüm denetimi ve simülatör yazımı aynı kilitle sıralanıyor. Katalog doğrulaması ve yeni stok hesabı kilit dışında hazırlanıyor. İşlemin son doğrulaması sırasında durdurma öne geçerse stok, kuyruk, makbuz ve günlük kullanım korunuyor. İşlem durumu `İptal edildi` olarak kaydediliyor.

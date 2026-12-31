@@ -3,7 +3,7 @@ from html import escape
 import json
 from .browser_control import BrowserError, LocalBrowser, Screen
 from .collector import ORIGIN
-from .executor import MockExecutor,Rejected
+from .executor import MockExecutor,NotWritten,Rejected
 from .operations import OperationKind, from_action
 from .schema import FIELDS
 from . import catalog
@@ -141,15 +141,15 @@ class LocalExecutor(MockExecutor):
 
     def execute(self,a,game,policy,plan,revision):
         if game is not self.game or self.stopped:
-            raise Rejected("Yerel yürütücü kapalı veya köy farklı.")
+            raise NotWritten("Yerel yürütücü kapalı veya köy farklı.")
         op = from_action(a)
         if op.kind not in self.supported:
-            raise Rejected("Bu işlem yerel tarayıcıda desteklenmiyor.")
+            raise NotWritten("Bu işlem yerel tarayıcıda desteklenmiyor.")
         try:
             game.check(a,policy,plan,revision)
             self.observe(op.identity)
         except ValueError as exc:
-            raise Rejected(str(exc)) from exc
+            raise NotWritten(str(exc)) from exc
         self.pending,self.result = (a,policy,plan,revision),None
         try:
             with self.control.interaction():
@@ -161,14 +161,14 @@ class LocalExecutor(MockExecutor):
                         or self.control.element("#queue").inner_text()!="Boş"
                         or self.control.element("#stock").inner_text()!=str(game.village().stock)
                         or self.page.locator("#revision").text_content()!=str(op.observation_version)):
-                    raise Rejected("Yerel sayfa işlemle uyuşmuyor veya eski.")
+                    raise NotWritten("Yerel sayfa işlemle uyuşmuyor veya eski.")
                 try:
                     self.control.submit(op.identity, f"#slot{a.position} button",
                                         ORIGIN+"build/"+op.action_id, self.arm)
                 except BrowserError as exc:
                     if a.action_id in game.receipts:
                         raise
-                    raise Rejected(str(exc)) from exc
+                    raise NotWritten(str(exc)) from exc
                 if isinstance(self.result,Rejected):
                     raise self.result
                 if (not self.result or self.receipt_element(a).inner_text()!=game.message

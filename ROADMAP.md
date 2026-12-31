@@ -1,5 +1,25 @@
 # Geliştirme yol haritası
 
+## v2.6.0 • Karar başarı ve hata analizi
+
+Doğrulanmış karar ölçütleri, ayrı yürütme oranı, hata nedenleri, karşılaştırmalı istatistikler ve sentetik inşaat tahmini eklendi. Analiz sözleşmesi hazır. Adaptif strateji ve canlı saha ölçümleri açık. [v2.6.0 sürüm notları](RELEASE_NOTES_v260.md)
+
+## v2.5.0 • Deneyim veritabanı
+
+Gözlem, karar, işlem ve sonuç kanıtı için sürümlü kalıcı kayıt, veri alanı ayrımı, filtreli sorgu ve güvenli makbuz uzlaştırması eklendi. Geçmişi analiz eden veya stratejiyi otomatik değiştiren motor açık. [v2.5.0 sürüm notları](RELEASE_NOTES_v250.md)
+
+## v2.4.0 • Yerel çoklu köy zamanlayıcısı
+
+Sentetik hesapta köy bazlı saat ve kaynaklar, dönüşümlü işlem dağıtımı, Chromium kimlik kapısı ve doğrulanmış makbuzla kontrollü devam eklendi. Canlı bağlantı ve saha doğrulaması açık. [v2.4.0 sürüm notları](RELEASE_NOTES_v240.md)
+
+## v2.3.0 • Yerel otomatik işlem
+
+11 işlem türü için sentetik durum geçişi, önkoşul ve makbuz doğrulaması eklendi. Yerel Chromium üç inşaat işlemini desteklemeye devam ediyor. Gerçek ortam bağlantısı ve saha doğrulaması açık. [v2.3.0 sürüm notları](RELEASE_NOTES_v230.md)
+
+## v2.2.0 • Yerel veri gözlemi
+
+Yerel simülatör, sentetik DOM ve sentetik OCR için ortak gözlem modeli, periyodik işçi ve ayrı SQLite geçmişi eklendi. Canlı adaptör, izin belgesi ve saha doğrulaması açık. [v2.2.0 sürüm notları](RELEASE_NOTES_v220.md)
+
 ## v2.1.0 • Yerel tarayıcı denetimi
 
 Kontrollü Chromium bağlamında dört çalışma modu, ortak işlem sözleşmesi, Robot Kontrol Merkezi durumu ve işlem kanıtı eklendi. Çalıştırılabilir tarayıcı işlemleri alan, bina ve türü belirlenmiş boş bina konumuyla sınırlı. Canlı bağlantı, gerçek oturum ve otomatik veri erişimi için işletmeci izni ve ayrı teknik değerlendirme açık. [v2.1.0 sürüm notları](RELEASE_NOTES_v210.md)

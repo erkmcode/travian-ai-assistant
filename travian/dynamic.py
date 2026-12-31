@@ -56,7 +56,7 @@ class Option:
 
 
 def evaluate(title, lane, action, cost, gold, wait, seconds, effects, benefit, weights,
-             rates, risks, priority=0):
+             rates, risks, priority=0, *, time_weight=100):
     # Bir kaynağı başka bir adaya yeniden ayırmak için gereken en uzun üretim süresi.
     recovery = max((ceil(F(x*3600,r)) for x,r in zip(cost,rates) if r>0), default=0)
     if any(x and r<=0 for x,r in zip(cost,rates)):
@@ -65,7 +65,7 @@ def evaluate(title, lane, action, cost, gold, wait, seconds, effects, benefit, w
     parts = [(name, w*x) for name,w,x in zip(FACTORS,weights,effects) if w*x]
     gain = sum(x for _,x in parts)+priority
     # Politika katsayıları oyun kuralı değildir. Bekleme, kuyruk ve altın ayrı cezalar.
-    penalty = 1+(wait+seconds)/3600+(recovery/14400 if recovery is not None else 6)+gold/10
+    penalty = 1+(wait+seconds)*time_weight/360000+(recovery/14400 if recovery is not None else 6)+gold/10
     score = round(gain/penalty, 4)
     why = ", ".join(f"{k} {v:+.1f}" for k,v in parts)
     if priority:
@@ -93,9 +93,8 @@ def construction_effects(kind, net, capacity, cp, stock, caps, rates, expansion,
     return (production,storage,expansion,0,0,cp*2,reward)
 
 
-def robot_options(e, state, policy, remaining, weights, trained, target=None, *, doctrine=None, training_roster=None):
-    """Yalnız yürütücünün kabul ettiği, izinli ve ufukta biten işlemler."""
-    options = []
+def construction_choices(e, state, policy, remaining, target=None):
+    """Dinamik strateji ve kontrollü tekrar için ortak inşaat adayları."""
     risks = risks_for(state.stock,state.caps,state.rates["net"])
     for choice in economy.candidates(e,state,policy.allows):
         i,job,price = choice
@@ -114,12 +113,43 @@ def robot_options(e, state, policy, remaining, weights, trained, target=None, *,
         priority = 100 if a.kind=="tarla" and state.rates["net"][3]<0 else 0
         if target and a.kind==target[0] and a.target<=target[1]:
             priority += 1000
-        option = evaluate(f"{a.kind} #{a.position} → {a.target}", "bina", a, a.cost, price,
+        yield (f"{a.kind} #{a.position} → {a.target}", "bina", a, a.cost, price,
             a.start,a.finish-a.start,effects,f"Net/saat {tuple(map(float,a.expected['net']))} • +{a.expected['cp']} KP/gün",
-            weights,state.rates["net"],risks,priority)
-        if option.score>0:
-            options.append(option)
+            state.rates["net"],risks,priority)
+
+
+def construction_option(choice, weights, building_priority=0, time_weight=100):
+    *operation, rates, risks, priority = choice
+    if operation[2].kind == "merkez":
+        priority += building_priority
+    return evaluate(*operation, weights, rates, risks, priority, time_weight=time_weight)
+
+
+def safe_construction_change(old, new, rates, goal):
+    if old is None or new is None:
+        return False
+    crop_before = rates[3]+old.action.expected["net"][3]
+    crop_after = rates[3]+new.action.expected["net"][3]
+    residences = ("köşk", "saray")
+    return (new.gold <= old.gold and crop_after >= min(0, crop_before)
+            and (goal != EXPAND or old.action.kind not in residences or new.action.kind in residences))
+
+
+def robot_options(e, state, policy, remaining, weights, trained, target=None, *, doctrine=None,
+                  training_roster=None, tuning=(0, 100), adaptive_goal=None):
+    """Yalnız yürütücünün kabul ettiği, izinli ve ufukta biten işlemler."""
+    choices = tuple(construction_choices(e, state, policy, remaining, target))
+    options = [construction_option(choice, weights, *tuning) for choice in choices]
+    options = [option for option in options if option.score > 0]
+    if adaptive_goal is not None:
+        fixed = [construction_option(choice, WEIGHTS[adaptive_goal]) for choice in choices]
+        fixed = [option for option in fixed if option.score > 0]
+        old = min(fixed, key=lambda x: x.order, default=None)
+        new = min(options, key=lambda x: x.order, default=None)
+        if not safe_construction_change(old, new, state.rates["net"], adaptive_goal):
+            options = fixed
     if policy.training:
+        risks = risks_for(state.stock,state.caps,state.rates["net"])
         if training_roster is None and not all(any(site.kind==kind and site.level>=n and not site.uncertain for site in state.sites)
                    for kind,n in (("merkez",3),("askeri üs",1))):
             raise ValueError("Sentetik kışla ön koşulları eksik.")
