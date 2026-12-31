@@ -185,3 +185,27 @@ class ExperienceTests(TestCase):
             self.assertIn("gözlem/1", control.text.get("1.0", "end"))
         finally:
             panel.close()
+
+    def test_experience_actions_fit_at_150_percent_scaling(self):
+        from tkinter import ttk
+
+        root = tk.Tk()
+        root.tk.call("tk", "scaling", 1.5 * 96 / 72)
+        root.withdraw()
+        panel = Panel(root, self.path)
+        try:
+            control = panel.robot.experience
+            control.open()
+            root.update()
+            actions = {child.cget("text"): child for frame in control.window.winfo_children()
+                       for child in frame.winfo_children() if isinstance(child, (tk.Button, ttk.Menubutton))}
+            for label in ("Ara", "Önceki", "Sonraki", "Kayıtlı makbuzla uzlaştır",
+                          "Karar analizi", "Alternatifleri simüle et", "Adaptif öğrenme"):
+                with self.subTest(label=label):
+                    widget = actions[label]
+                    self.assertTrue(widget.winfo_viewable())
+                    self.assertGreaterEqual(widget.winfo_width(), widget.winfo_reqwidth())
+            menu = actions["Adaptif öğrenme"].nametowidget(actions["Adaptif öğrenme"]["menu"])
+            self.assertEqual(menu.index("end"), 6)
+        finally:
+            panel.close()

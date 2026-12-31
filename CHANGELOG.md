@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## v3.0.0 • 1 Ocak 2027
+
+- Yerel gözlem, karar, yazım güvenliği, çoklu köy, deneyim analizi ve kontrollü öğrenme aynı sürümde birleştirildi.
+- Deneyim geçmişinde analiz ve adaptif öğrenme denetimleri ikinci satıra alındı. Denetimler %150 Windows ölçekleme altında görünür kalıyor.
+- Windows paketleme hedefi ayrı `dist/Travian300` dizinine alındı.
+
 ## v2.8.0 • 31 Aralık 2026
 
 - Yerel Chromium DOM doğrulamasına bir saniyelik sınır eklendi. İptal edilmiş bağlantının geç yanıtı yeni bir işlem başlatamıyor.

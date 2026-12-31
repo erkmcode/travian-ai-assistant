@@ -1,6 +1,18 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v3.0.0 • Nihai entegrasyon ve paket kabulü tamamlandı
+8ae1d93 temelinde v3.0.0-final-integration dalı açıldı.
+A • AGENTS.md, PR #2 inceleme kayıtları, paket altyapısı ve korunan dosyaların başlangıç özetleri kontrol edildi.
+D/E • İki halkta üç sanal gelişim ufku ve 10 köylü 168 saatlik koşular tamamlandı. Plan tahmini ve dinamik yerleşim varışı ölçüldü.
+C/H • %150 ölçeklemede kesilen adaptif öğrenme menüsü ikinci satıra alındı. Ölçekleme senaryosu regresyon testine eklendi.
+C/F • Robotun başlatma, duraklatma, sürdürme ve durdurma kontrolleri çalıştırıldı. Üç ufukta da kültür kaybeden öğrenme adayı reddedildi.
+B/G/H • Tam regresyon 625/625, özel OCR 19/19 ve PR #2 test modülü 23/23 geçti. 12 ek kaynak kontrolü ve Tk ölçekleme kabulü geçti.
+I • Travian300 Windows x64 paketi ayrı dist/Travian300 konumunda oluşturuldu. Açık ve koyu tema 12/12’şer paket kontrolü, robot/OCR başlangıcı ve normal açılış-kapanış geçti.
+J • Sürüm kayıtları tamamlandı. Kullanıcı DB’leri ve Travian200.exe bütünlüğü doğrulandı.
+Sıradaki görev GitHub sürüm dalının incelemesi.
+
+ÖNCEKİ AŞAMA
 v2.8.0 • PR #2 • Yanıtsız DOM düzeltmesi hedefli kabulü tamamlandı
 335a87d temelinde mevcut v2.8.0-learning-integration dalı.
 Yerel DOM okumalarına 1 saniyelik sürücü ve yerel yanıt sınırı eklendi. İptal edilmiş Chromium bağlantısı yeniden kurulmadan doğrulama yapamıyor.

@@ -56,15 +56,17 @@ class ExperienceControls:
         controls.pack(fill="x")
         for label, callback in (("Ara", self.search), ("Önceki", lambda: self.page(-1)),
                                 ("Sonraki", lambda: self.page(1)),
-                                ("Kayıtlı makbuzla uzlaştır", self.reconcile),
-                                ("Karar analizi", self.analyze),
-                                ("Alternatifleri simüle et", self.replay)):
+                                ("Kayıtlı makbuzla uzlaştır", self.reconcile)):
             button = self.panel.button(controls, label, callback, label == "Ara")
             button.pack(side="left", padx=3)
             if callback == self.reconcile:
                 self.reconcile_button = button
                 button.configure(state="disabled")
-        learning = ttk.Menubutton(controls, text="Adaptif öğrenme")
+        analysis = self.panel.frame(win)
+        analysis.pack(fill="x")
+        for label, callback in (("Karar analizi", self.analyze), ("Alternatifleri simüle et", self.replay)):
+            self.panel.button(analysis, label, callback, False).pack(side="left", padx=3)
+        learning = ttk.Menubutton(analysis, text="Adaptif öğrenme")
         menu = tk.Menu(learning, tearoff=False)
         for title, command in (("Durum", "status"), ("Kontrollü sınamayı çalıştır", "evaluate"),
                                ("Kontrollü testi aç", "test"), ("Doğrulanmış ağırlıkları aç", "active"),

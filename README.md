@@ -1,8 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v2.8.0
+## Kaynak sürümü v3.0.0
 
-Robot Kontrol Merkezi son gözlemi, plan gerekçesini, işlem sonucunu, makbuz analizini ve öğrenme sürümünü aynı oturum özetinde gösterir. Yerel robot, yeterli yeni doğrulanmış deneyim biriktiğinde kontrollü sınamayı çalıştırır. **Deneyim geçmişi → Adaptif öğrenme** menüsünde 24, 72 ve 168 saatlik sonuçları ve geri dönüş gerekçesini inceleyin. Etkin ağırlıklar köy ve izin profiline bağlıdır. [v2.8.0 sürüm notları](RELEASE_NOTES_v280.md)
+Robot Kontrol Merkezi son gözlemi, plan gerekçesini, işlem sonucunu, makbuz analizini ve öğrenme sürümünü aynı oturum özetinde gösterir. Yerel robot, yeterli yeni doğrulanmış deneyim biriktiğinde kontrollü sınamayı çalıştırır. **Deneyim geçmişi → Adaptif öğrenme** menüsünde 24, 72 ve 168 saatlik sonuçları ve geri dönüş gerekçesini inceleyin. Etkin ağırlıklar köy ve izin profiline bağlıdır. [v3.0.0 sürüm notları](RELEASE_NOTES_v300.md)
+
+Windows x64 paketini `dist/Travian300/Travian300.exe` ile açın. EXE ve `_internal` klasörünü birlikte taşıyın. `BASLAT.bat --exe` v3.0.0 paketini oluşturur. Normal açılış uygulamanın yerel verilerini `%LOCALAPPDATA%/TravianBeta` altında tutar.
 
 ## v2.7.0 adaptif öğrenme
 
@@ -36,7 +38,7 @@ Tarayıcıda hammadde alanı, mevcut bina ve türü önceden tanımlanmış boş
 
 Ekonomi, askerî strateji, ikinci köy, çoklu köy ve dinamik strateji çıktıları için ortak işlem tanımı `travian.operations` modülündedir. Kaynak, rezerv, süre, koşullar, altın ve beklenen sonuç ayrı alanlardır. Canlı erişim için proje kapsamı, işletmeci izni ve teknik değerlendirme gereklidir. [Sürüm notları](RELEASE_NOTES_v210.md)
 
-Mevcut Windows x64 dağıtımı `dist/Travian200/Travian200.exe`, v2.0.0 sürümüdür.
+v2.0.0 Windows x64 dağıtımının yolu `dist/Travian200/Travian200.exe` idi.
 
 ## v2.0.0 özellikleri
 

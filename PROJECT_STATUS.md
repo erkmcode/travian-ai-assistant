@@ -1,5 +1,15 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.0.0 • Nihai entegrasyon ve Windows paketi
+
+`v3.0.0-final-integration` dalı kabul edilen `8ae1d93` temelinden açıldı. Yerel gözlem, karar, işlem, çoklu köy, deneyim DB’si, analiz ve öğrenme senaryoları doğrulandı. Robot Kontrol Merkezi’nin %150 ölçeklemede kesilen öğrenme menüsü görünür hâle getirildi. Başlatma, duraklatma, sürdürme ve durdurma durumları yalıtılmış bir Tk oturumunda izlendi.
+
+24, 72 ve 168 saatlik sentetik gelişim, Roma/Galya ikinci köy planı ve 10 köylü 168 saatlik hesap koşuları tamamlandı. Adaptif öğrenme adayı üç ufukta da kültür korumasını geçemedi ve etkinleştirilmedi. 100.000 deneyimlik analiz 1,361 saniye sürdü ve süreç belleği 30,21 MiB’de zirve yaptı.
+
+625/625 tam yerel regresyon ve 12/12 ek kaynak kontrolü geçti. Tam koşuya 19 özel OCR ve 23 PR #2 testi dâhil. `dist/Travian300` paketi PyInstaller 6.22.3 ile ayrı çalışma konumunda oluşturuldu. Açık ve koyu temada 12/12’şer paket kontrolü, robot/OCR başlangıç denemeleri ve normal açılış-kapanış geçti. Kullanıcı DB’si pakete alınmadı. DB SQLite bütünlüğü, kullanıcı DB’leri ve iki Travian200.exe dosyasının SHA-256 özetleri doğrulandı.
+
+Chromium 3/11 işlem destekliyor. Gerçek oyun adaptörü, saha doğrulaması ve uzun vadeli adaptif öğrenme avantajı açık. Chromium ve Python süreçleri arasında atomiklik, sürücü veya işletim sistemi donduğunda zaman aşımı garanti edilmiyor. Ayrıntılar ve ölçümler [v3.0.0 sürüm notlarında](RELEASE_NOTES_v300.md).
+
 ## PR #2 • Yanıtsız DOM doğrulaması
 
 `335a87d` temelinde yerel ekran ve köy doğrulaması, bir saniye sınırı olan Playwright `wait_for_function` çağrısıyla yapılıyor. Sürücü yanıtı gecikirse yerel monoton saat de geçerli kanıtı reddediyor. Tek kullanımlık belirteçle doğrulanan sonuç aynı çağrıda dönüyor. Zaman aşımı veya protokol kesintisi eski bağlantının kanıtlarını geçersiz kılıyor. Açık kullanıcı komutuyla yeniden bağlantı, eskisini kapatıp yeni bir bağlam kuruyor.
