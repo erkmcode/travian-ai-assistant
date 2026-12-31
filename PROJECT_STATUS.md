@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • Kalan üç P2
+
+`0037b76` temelinde köy seçimi ve güvenlik denetimi yerel yazım sınırına bağlandı. Kesin yazım öncesi ret kalıcı izni kapatıyor, güvenlik kesintisi hesabı durduruyor ve belirsiz işlem yeniden gönderilmiyor. Deneyim arayüzü, eski Başarısız kayıtların eşleşen kalıcı makbuzla uzlaştırılmasını açıyor. Depo işlem sırasında kanıtı yeniden denetliyor.
+
+Analiz ve öğrenme tek SQL anlık görüntüsünü geçici SQLite tablosuna alıyor ve 256 satırla sınırlı gruplar hâlinde tüketiyor. Disk ve paylaşımlı bellekte duraklatılmış okuma sırasında yazım ve önceki görünümün tutarlılığı sınandı. 2.400, 10.000 ve 100.000 deneyimde süreç zirvesi sırasıyla 29,70, 30,08 ve 30,19 MiB oldu. Süreler ve ölçüm yöntemi v2.8.0 sürüm notlarında yer alıyor.
+
+75 hedefli test 61,193 saniyede geçti. Bunlar altı yeniden oluşturulan sınır senaryosunu, önceki inceleme düzeltmelerini ve çevrimdışı Chromium güvenlik testlerini kapsıyor. Tam yerel regresyon 312,393 saniyede 618/618 geçti. Başarısız veya atlanan test yok. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’sinin ve iki Travian200.exe kopyasının SHA-256 özetleri başlangıçla eşleşti.
+
 ## PR #2 • Bütünleşik inceleme düzeltmeleri
 
 `3daa3e0` temelinde bilinen yazım öncesi retler kalıcı korumayı atomik olarak bırakıyor. Makbuzlu ve belirsiz yazımlar korunuyor. Kalıcı makbuza aykırı kapanış engelleniyor. Doğrulanmış yeni ağırlıklar ayrı aday olarak bekliyor ve etkin sürüm kullanıcı onayıyla değişiyor.

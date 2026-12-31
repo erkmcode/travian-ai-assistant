@@ -5,6 +5,8 @@
 - Yerel robotun karar, işlem, makbuz analizi ve öğrenme durumu aynı oturum özetinde gösteriliyor.
 - Öğrenilen ağırlıklar 24, 72 ve 168 saatlik hedef kabulünden geçiyor. Güven veya hedef performansı gerilerse önceki uygun sürüme dönülüyor.
 - Çoklu köy oturumu yeniden bağlandığında kalıcı makbuzlar eşleştiriliyor. Belirsiz yazımlar yeniden gönderilmiyor.
+- Hesap zamanlayıcısı kalıcı izin sonrasında köyü ve güvenlik durumunu yerel yazım sınırında doğruluyor.
+- Deneyim geçmişi, doğrulanmış eski başarısız kayıtları makbuzla uzlaştırabiliyor. Analiz ve öğrenme tutarlı veri görünümünü sınırlı gruplarla okuyor.
 
 ## v2.7.0 • 31 Aralık 2026
 

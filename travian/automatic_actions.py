@@ -1,4 +1,5 @@
 """Çevrim dışı senaryo işlemleri. Maliyet ve süreler açık test tekliflerinden gelir."""
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -63,8 +64,12 @@ class Snapshot:
                 and self.observation().fresh(datetime.now(timezone.utc), max_age))
 
     def check_security(self):
-        if any(row.get("security_challenge") for row in self.villages.values()):
-            raise SecurityStop("Güvenlik doğrulaması görüldü. Oturum durduruldu.")
+        check_security(self.villages)
+
+
+def check_security(villages):
+    if any(row.get("security_challenge") for row in villages.values()):
+        raise SecurityStop("Güvenlik doğrulaması görüldü. Oturum durduruldu.")
 
 
 @dataclass(frozen=True)
@@ -370,7 +375,7 @@ class LocalOperationAdapter(MockExecutor):
             raise Rejected("Günlük işlem sınırı doldu.")
         return result
 
-    def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0):
+    def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0, write_guard=nullcontext):
         before = self.observe(operation.identity)
         if observed_version is not None and before.version != observed_version:
             raise NotWritten("Karar sonrası gözlem sürümü değişti.")
@@ -383,7 +388,8 @@ class LocalOperationAdapter(MockExecutor):
         villages = deepcopy(receipt.finished.villages)
         account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
         saved = deepcopy(receipt)
-        with self._commit_start():
+        with write_guard(), self._commit_start():
+            check_security(self._villages)
             if before.version != self.version or operation.action_id in self.receipts:
                 raise NotWritten("Yerel işlem durumu uygulamadan önce değişti.")
             if valid_until is not None and datetime.now(timezone.utc) >= valid_until:

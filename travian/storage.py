@@ -171,6 +171,10 @@ class AutomaticJournal:
 class ExperienceStore:
     """Sürümlü deneyim kaydı. Sorgular açıkça tek veri alanına bağlanır."""
 
+    ANALYSIS_BATCH_SIZE = 256
+    _MATCHED_RECEIPT = """e.guard=1 AND r.proof=e.expected_proof
+                          AND json_valid(r.proof) AND json_valid(r.observed_result)"""
+
     def __init__(self, path):
         self.path = path
         self.lock = path.experience_lock if isinstance(path, MemoryDatabase) else nullcontext()
@@ -372,11 +376,12 @@ class ExperienceStore:
             db.execute("BEGIN IMMEDIATE")
             if not self._installed(db):
                 raise ValueError("Uzlaştırılacak deneyim bulunamadı.")
-            row = db.execute("""SELECT r.proof,r.observed_result FROM experiences e
+            row = db.execute(f"""SELECT r.proof,r.observed_result FROM experiences e
                                 JOIN experience_verified_receipts r ON r.experience_id=e.id
-                                WHERE e.domain=? AND e.id=?""", (domain.value, row_id)).fetchone()
+                                WHERE e.domain=? AND e.id=? AND {self._MATCHED_RECEIPT}""",
+                             (domain.value, row_id)).fetchone()
             if row is None:
-                raise ValueError("Doğrulanmış yerel makbuz yok. İşlem belirsiz kaldı.")
+                raise ValueError("Deneyimle eşleşen doğrulanmış yerel makbuz yok.")
             self._finish(db, row_id, Outcome.SUCCESS, row[0], detail, json.loads(row[1]),
                          stamp(datetime.now(timezone.utc)))
 
@@ -418,6 +423,7 @@ class ExperienceStore:
         return " AND ".join(terms), values
 
     def query(self, filters, *, limit=50, offset=0, goal=None):
+        from .experience import Outcome
         if not 1 <= limit <= 200 or offset < 0:
             raise ValueError("Deneyim sayfası sınır dışında.")
         where, values = self._filter(filters)
@@ -430,15 +436,21 @@ class ExperienceStore:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             rows = db.execute(f"""SELECT id,server,player,village,tribe,speed,profile,goal,kind,decided,source,
-                                  confidence,outcome,reason FROM experiences WHERE {where}
+                                  confidence,outcome,reason,
+                                  outcome IN (?,?,?) AND EXISTS (
+                                      SELECT 1 FROM experience_verified_receipts r
+                                      WHERE r.experience_id=e.id AND {self._MATCHED_RECEIPT}
+                                  ) AS can_reconcile
+                                  FROM experiences e WHERE {where}
                                   ORDER BY decided DESC,id DESC LIMIT ? OFFSET ?""",
-                              (*values, limit, offset)).fetchall()
+                              (Outcome.UNCERTAIN, Outcome.FAILED, Outcome.CANCELLED,
+                               *values, limit, offset)).fetchall()
             counts = db.execute(f"SELECT outcome,COUNT(*) FROM experiences WHERE {where} GROUP BY outcome",
                                 values).fetchall()
         return tuple(map(dict, rows)), dict(counts)
 
     def analysis_rows(self, filters, cancel=None, *, goal=None, page=None, session=None, revision=None):
-        """Tutarlı SQL anlık görüntüsünü tüketiciden önce serbest bırakır."""
+        """Tek SQL anlık görüntüsünü geçici diske alır ve sınırlı gruplarla okur."""
         where, values = self._filter(filters)
         order = ""
         if goal is not None:
@@ -460,22 +472,39 @@ class ExperienceStore:
             order = "ORDER BY e.id DESC LIMIT 24"
         if cancel is not None and cancel.is_set():
             return
-        with self.lock, closing(_connect(self.path, timeout=2)) as db:
-            if not self._installed(db):
-                return
+        with closing(_connect(self.path, timeout=2)) as db:
+            with self.lock:
+                if not self._installed(db):
+                    return
+                db.execute("PRAGMA temp_store=FILE")
+                db.execute("PRAGMA temp.cache_size=-2048")
+                if cancel is not None:
+                    db.set_progress_handler(cancel.is_set, 1000)
+                try:
+                    db.execute(f"""CREATE TEMP TABLE analysis_snapshot AS
+                        SELECT e.id,session,domain,server,player,village,tribe,speed,profile,kind,outcome,
+                        source,confidence,action_id,guard,goal,detail,operation,expected,reason,
+                        observation,execution_observation,result,
+                        CASE WHEN json_valid(result) THEN json_extract(result,'$.attempted') END AS attempted,
+                        CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
+                             THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
+                        FROM experiences e LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id
+                        WHERE {where} {order}""", values)
+                except sqlite3.OperationalError as exc:
+                    if cancel is not None and cancel.is_set() and exc.sqlite_errorcode == sqlite3.SQLITE_INTERRUPT:
+                        return
+                    raise
+                finally:
+                    if cancel is not None:
+                        db.set_progress_handler(None, 0)
+            # Kaynak işlemi sona erdi. Okuyucu duraklasa da diğer bağlantılar yazabilir.
             db.row_factory = sqlite3.Row
-            rows = db.execute(f"""SELECT e.id,session,domain,server,player,village,tribe,speed,profile,kind,outcome,
-                  source,confidence,action_id,guard,goal,detail,operation,expected,reason,
-                  observation,execution_observation,result,
-                  CASE WHEN json_valid(result) THEN json_extract(result,'$.attempted') END AS attempted,
-                  CASE WHEN r.proof=e.expected_proof AND e.guard=1 AND json_valid(result) AND json_valid(r.proof)
-                       THEN json(json_extract(result,'$.proof'))=json(r.proof) ELSE 0 END AS verified
-                  FROM experiences e LEFT JOIN experience_verified_receipts r ON r.experience_id=e.id
-                  WHERE {where} {order}""", values).fetchall()
-        for row in rows:
-            if cancel is not None and cancel.is_set():
-                return
-            yield dict(row)
+            cursor = db.execute("SELECT * FROM temp.analysis_snapshot ORDER BY rowid")
+            while batch := cursor.fetchmany(self.ANALYSIS_BATCH_SIZE):
+                for row in batch:
+                    if cancel is not None and cancel.is_set():
+                        return
+                    yield dict(row)
 
     def learning_rows(self, filters, goal, cancel=None):
         """Eğitim ve bağımsız sınama için aynı kanıt anlık görüntüsünü kullanır."""

@@ -1,5 +1,30 @@
 # v2.8.0 sürüm notları • 31 Aralık 2026
 
+## PR #2 • Kalan üç P2
+
+- **C03** • Köy ve tarayıcı güvenliği kalıcı izinden sonra, yerel yazım sınırında tekrar doğrulanır. Köy seçimi yazım bitene kadar kilitli kalır. Sentetik hesap güvenliği yazım kilidinde denetlenir. Güvenlik uyarısı hesabı durdurur. Kesin yazım öncesi ret kalıcı izni kapatır, belirsiz yazım koruması sürer.
+- **D02** • Deneyim geçmişinde eşleşen kalıcı makbuzu bulunan eski Başarısız kayıtlar uzlaştırılabilir. Düğme uygunluğunu depo belirler ve yazma işlemi aynı kanıtı yeniden denetler. Yinelenen uzlaştırma kapanışı değiştirmez.
+- **Bellek** • Analiz ve öğrenme bir SQL anlık görüntüsünü geçici SQLite tablosuna taşır ve 256 satırlık gruplarla okur. İlk satır tüketilmeden kaynak okuması sona erer. Duraklatılan okuyucu varken yazım ve anlık görüntü tutarlılığı disk ve paylaşımlı bellek SQLite’ta sınandı.
+
+Ölçüm, geçici disk veritabanlarında 128 yürütme örneği içeren sentetik verilerle yapıldı. Her boyut ayrı bir Python sürecinde ölçüldü. Süreye anlık görüntü kurulumu ve karar özeti dâhil. Python zirvesi, ayrı izlemeli okumada ölçülen tahsisleri gösterir.
+
+| Deneyim | Analiz (ms) | Süreç zirvesi (MiB) | Python tahsis zirvesi (MiB) |
+|---:|---:|---:|---:|
+| 2.400 | 41,38 | 29,70 | 1,05 |
+| 10.000 | 141,73 | 30,08 | 1,05 |
+| 100.000 | 1.317,91 | 30,19 | 1,05 |
+
+Geçici disk kullanımı seçilen satırların boyutuyla artar. Karar özeti, farklı köy ve diğer rapor grupları için sayaç tutar.
+
+Son incelemenin ayrı sınır testi dosyası bulunamadığı için altı senaryo yeniden oluşturuldu. Altı senaryo dâhil 75 hedefli test 61,193 saniyede geçti. Chromium ve Windows OCR dâhil tam yerel regresyon 312,393 saniyede 618/618 geçti. Başarısız veya atlanan test yok.
+
+Son bütünlük kontrolünde SQLite sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve her iki yerel EXE kopyası başlangıçtaki SHA-256 değerleriyle eşleşti.
+
+| Dosya | SHA-256 |
+|---|---|
+| Kullanıcı panel.sqlite3 | `b81ae799309108679dc188acb9acdb0010bec18cac36105be0de5b8b66fc26f9` |
+| Travian200.exe (build ve dist) | `29cd849b466dbf24a0bab54cd52a56bd53b9ae715efc7a26dd6c4ba95749d42d` |
+
 ## PR #2 inceleme düzeltmeleri
 
 | Bulgu | Davranış |

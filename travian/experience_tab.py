@@ -1,4 +1,4 @@
-"""Robot Kontrol Merkezi'nin salt okunur deneyim tarayıcısı."""
+"""Robot Kontrol Merkezi'nin deneyim ve kalıcı makbuz tarayıcısı."""
 from datetime import date, datetime, time, timezone
 import json
 from threading import Event
@@ -59,7 +59,11 @@ class ExperienceControls:
                                 ("Kayıtlı makbuzla uzlaştır", self.reconcile),
                                 ("Karar analizi", self.analyze),
                                 ("Alternatifleri simüle et", self.replay)):
-            self.panel.button(controls, label, callback, label == "Ara").pack(side="left", padx=3)
+            button = self.panel.button(controls, label, callback, label == "Ara")
+            button.pack(side="left", padx=3)
+            if callback == self.reconcile:
+                self.reconcile_button = button
+                button.configure(state="disabled")
         learning = ttk.Menubutton(controls, text="Adaptif öğrenme")
         menu = tk.Menu(learning, tearoff=False)
         for title, command in (("Durum", "status"), ("Kontrollü sınamayı çalıştır", "evaluate"),
@@ -121,12 +125,14 @@ class ExperienceControls:
         self.note.configure(text="Deneyimler okunuyor…")
         self.detail_task = None
         self.rows = ()
+        self.update_reconcile_button()
         ui.fill_table(self.table, [])
         self.show_detail("")
         self.query_task = self.panel.pool.submit(self.store.query, self.filters, limit=self.PAGE_SIZE,
                                                  offset=self.offset)
 
     def selection(self, _event=None):
+        self.update_reconcile_button()
         selected = self.table.selection()
         if not self.rows or len(selected) != 1:
             return
@@ -136,15 +142,22 @@ class ExperienceControls:
             self.detail_task.cancel()
         self.detail_task = self.panel.pool.submit(self.store.detail, self.filters.domain, row_id)
 
-    def reconcile(self):
+    def reconcilable_row(self):
         selected = self.table.selection()
         if self.reconcile_task or len(selected) != 1 or not self.rows:
-            return
+            return None
         row = self.rows[self.table.index(selected[0])]
-        if row["outcome"] != Outcome.UNCERTAIN:
-            self.note.configure(text="Uzlaştırma için belirsiz bir kayıt seçin.")
+        return row if row["can_reconcile"] else None
+
+    def update_reconcile_button(self):
+        self.reconcile_button.configure(state="normal" if self.reconcilable_row() else "disabled")
+
+    def reconcile(self):
+        row = self.reconcilable_row()
+        if row is None:
             return
         self.reconcile_task = self.panel.pool.submit(self.store.reconcile, self.filters.domain, row["id"])
+        self.update_reconcile_button()
 
     def cancel_analysis(self):
         if self.analysis_cancel:
@@ -300,6 +313,7 @@ class ExperienceControls:
                 self.note.configure(text="Deneyim uzlaştırması kaydedilemedi.")
             else:
                 self.submit()
+            self.update_reconcile_button()
         if self.analysis_task and self.analysis_task.done():
             task, self.analysis_task = self.analysis_task, None
             try:

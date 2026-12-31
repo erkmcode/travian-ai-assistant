@@ -187,6 +187,7 @@ class AccountScheduler:
         self.state, v.state, v.pending = "Çalışıyor", "Doğrulanıyor", choice
         before = expected = receipt = None
         attempted = False
+        permission_saved = False
         earliest = self._ready(choice)
         alternatives = tuple(c for q in self.villages.values() if not q.blocked and not q.paused
                              for c in q.candidates if set(c.dependencies) <= self.finished.keys())
@@ -198,9 +199,11 @@ class AccountScheduler:
             self.selector.verify(v.identity)
             if self.experiences:
                 self.experiences.begin(choice, before, expected, alternatives)
+                permission_saved = True
             attempted = True
             receipt = self.adapter.apply(op, observed_version=before.version, earliest=earliest,
-                                         valid_until=before.observed + timedelta(seconds=self.max_age))
+                                         valid_until=before.observed + timedelta(seconds=self.max_age),
+                                         write_guard=lambda: self.selector.write_guard(v.identity))
             self.selector.verify(v.identity)
             after = self._observe(v.identity)
             if not after.confirms_time(before, self.max_age) or receipt.at(before.observed) != expected or not self.adapter.verify_result(
@@ -223,9 +226,10 @@ class AccountScheduler:
             elif uncertain or isinstance(exc, BrowserError):
                 data = (choice, before, expected, earliest) if uncertain else None
                 self._hold(v, reason, data)
-                if not uncertain:
+                if no_write and not permission_saved:
                     return
-                entry = History(choice, "Belirsiz", reason, before, receipt, True if written else None)
+                entry = History(choice, "Reddedildi" if no_write else "Belirsiz", reason, before, receipt,
+                                False if no_write else True if written else None)
             else:
                 v.blocked, v.state, v.reason = True, "Bekliyor", reason
                 entry = History(choice, "Reddedildi", reason, before, attempted=False)

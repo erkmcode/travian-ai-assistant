@@ -6,6 +6,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
+from threading import Event
+import tkinter as tk
+import tracemalloc
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -15,10 +18,12 @@ from travian import dynamic
 from travian.account_example import example_scheduler
 from travian.action_example import example_session
 from travian.adaptive_learning import Performance, Profile, Report, defaults
+from travian.browser_control import BrowserSecurityStop
 from travian.decision_analysis import assess
 from travian.executor import SecurityStop
 from travian.experience import Domain, ExperienceFilter, Outcome, Proof, receipt_proof
 from travian.experience_recording import SessionExperiences
+from travian.gui import Panel
 from travian.learning_integration import IntegratedLearning
 from travian.learning_validation import CONTRACT, HORIZONS, Qualification, Result, policy_key, summarize
 from travian.observation import Observation, Origin
@@ -30,6 +35,171 @@ FILTER = ExperienceFilter(Domain.SYNTHETIC)
 
 
 class ReviewFixTests(TestCase):
+    def recorded_scheduler(self):
+        path = MemoryDatabase()
+        self.addCleanup(path.close)
+        scheduler = example_scheduler(2)
+        store = ExperienceStore(path)
+        scheduler.attach_experiences(SessionExperiences(store, profile="Ekonomi", goal="Gelişim"))
+        return scheduler, store
+
+    def test_C03_browser_challenge_after_permission_stops_account_and_closes_guard(self):
+        scheduler, store = self.recorded_scheduler()
+        first, second = scheduler.villages
+        recorder = scheduler.experiences
+        begin = recorder.begin
+        verify = scheduler.selector.verify
+
+        def persist(*args):
+            begin(*args)
+            verify_mock.side_effect = BrowserSecurityStop("Sentetik güvenlik uyarısı")
+
+        with patch.object(scheduler.selector, "verify", wraps=verify) as verify_mock:
+            with patch.object(recorder, "begin", side_effect=persist):
+                scheduler.step()
+        scheduler.resume_village(second)
+        scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.CANCELLED, 0, 0))
+        self.assertTrue(scheduler.adapter.stopped)
+        self.assertEqual(scheduler.selector.selected, first)
+        self.assertFalse(scheduler.adapter.receipts)
+
+    def test_C03_village_change_during_preparation_prevents_write_and_closes_guard(self):
+        scheduler, store = self.recorded_scheduler()
+        first, second = scheduler.villages
+        prepare = scheduler.adapter.prepare
+
+        def switch_after_prepare(op, before, **kwargs):
+            expected = prepare(op, before, **kwargs)
+            if scheduler.experiences.pending:
+                scheduler.selector.select(second)
+            return expected
+
+        with patch.object(scheduler.adapter, "prepare", side_effect=switch_after_prepare):
+            scheduler.step()
+        scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.FAILED, 0, 0))
+        self.assertEqual(scheduler.recovery, (first, None))
+        self.assertFalse(scheduler.adapter.receipts)
+        self.assertTrue(scheduler.recover())
+        scheduler.step()
+        scheduler.step()
+        self.assertEqual({r.identity for r in scheduler.adapter.receipts.values()}, {first, second})
+
+    def test_C03_late_security_change_in_another_village_stops_before_commit(self):
+        scheduler, store = self.recorded_scheduler()
+        first, second = scheduler.villages
+        verify = scheduler.selector.verify
+
+        def verify_and_raise_challenge(identity):
+            verify(identity)
+            if scheduler.experiences.pending:
+                with scheduler.adapter._start_lock:
+                    scheduler.adapter._villages[second]["security_challenge"] = True
+
+        with patch.object(scheduler.selector, "verify", side_effect=verify_and_raise_challenge):
+            scheduler.step()
+        scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.CANCELLED, 0, 0))
+        self.assertEqual(scheduler.selector.selected, first)
+        self.assertEqual(scheduler.adapter.version, 0)
+        self.assertTrue(scheduler.adapter.stopped)
+
+    def test_D02_panel_reconciles_legacy_failed_with_verified_receipt_only(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "panel.sqlite3"
+            store = ExperienceStore(path)
+            item = decision(1)
+            proof = Proof(item.observation.identity, item.action_id, {"sentetik": True})
+            key = store.start(item, proof)
+            store.record_receipt(item, proof)
+            no_receipt = store.start(decision(2))
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE experiences SET outcome=?", (Outcome.FAILED,))
+            root = tk.Tk()
+            root.withdraw()
+            panel = Panel(root, path)
+            try:
+                controls = panel.robot.experience
+                controls.open()
+                controls.query_task.result(timeout=3)
+                controls.poll()
+                children = controls.table.get_children()
+                self.assertEqual([r["id"] for r in controls.rows], [no_receipt, key])
+                controls.table.selection_set(children[0])
+                controls.selection()
+                self.assertEqual(str(controls.reconcile_button["state"]), "disabled")
+                controls.reconcile()
+                self.assertIsNone(controls.reconcile_task)
+                controls.table.selection_set(children[1])
+                controls.selection()
+                self.assertEqual(str(controls.reconcile_button["state"]), "normal")
+                controls.reconcile_button.invoke()
+                controls.reconcile_task.result(timeout=3)
+                controls.poll()
+                controls.query_task.result(timeout=3)
+                controls.poll()
+                closed = store.detail(Domain.SYNTHETIC, key)
+                self.assertEqual(closed["outcome"], Outcome.SUCCESS)
+                self.assertEqual(store.detail(Domain.SYNTHETIC, no_receipt)["outcome"], Outcome.FAILED)
+                store.reconcile(Domain.SYNTHETIC, key)
+                self.assertEqual(store.detail(Domain.SYNTHETIC, key), closed)
+            finally:
+                panel.close()
+
+    def test_D02_rechecks_stale_eligibility_and_rejects_wrong_domain(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "review.sqlite3"
+            store = ExperienceStore(path)
+            item = decision(1)
+            proof = Proof(item.observation.identity, item.action_id, {"sentetik": True})
+            key = store.start(item, proof)
+            store.record_receipt(item, proof)
+            rows, _ = store.query(FILTER)
+            self.assertTrue(rows[0]["can_reconcile"])
+            with self.assertRaises(ValueError):
+                store.reconcile(Domain.APPROVED, key)
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE experience_verified_receipts SET proof='{}' WHERE experience_id=?", (key,))
+            with self.assertRaises(ValueError):
+                store.reconcile(Domain.SYNTHETIC, key)
+            rows, _ = store.query(FILTER)
+            self.assertFalse(rows[0]["can_reconcile"])
+            self.assertEqual(rows[0]["outcome"], Outcome.UNCERTAIN)
+
+    def test_H01_analysis_and_learning_are_bounded_across_batches(self):
+        with TemporaryDirectory() as directory, closing(MemoryDatabase()) as memory:
+            for path in (Path(directory) / "review.sqlite3", memory):
+                with self.subTest(memory=path is memory):
+                    store = ExperienceStore(path)
+                    items = [replace(decision(i), reason="s" * 32768) for i in range(40)]
+                    store.record_many(items)
+                    with patch.object(store, "ANALYSIS_BATCH_SIZE", 8), ThreadPoolExecutor(max_workers=1) as pool:
+                        cancel = Event()
+                        with closing(store.learning_rows(FILTER, items[0].goal, cancel)) as rows:
+                            self.assertEqual(next(rows)["id"], 1)
+
+                            def write():
+                                store.finish(items[-1], Outcome.CANCELLED)
+                                store.record(decision(40))
+
+                            pool.submit(write).result(timeout=3)
+                            self.assertEqual(sum(r["outcome"] == Outcome.UNAPPLIED for r in rows), 39)
+                        with closing(store.analysis_rows(FILTER, cancel)) as rows:
+                            next(rows)
+                            cancel.set()
+                            self.assertIsNone(next(rows, None))
+                        tracemalloc.start()
+                        try:
+                            self.assertEqual(sum(1 for _ in store.analysis_rows(FILTER)), 41)
+                            peak = tracemalloc.get_traced_memory()[1]
+                        finally:
+                            tracemalloc.stop()
+                        self.assertLess(peak, 1024 * 1024)
+
     def test_A01_building_catalog_positions_and_missing_levels(self):
         observed = Observation(("Sentetik", "Ada", "Kuzey"), Origin.MODEL,
                                datetime.now(timezone.utc), {"buildings": {"22": {"kind": "köşk"}}})
