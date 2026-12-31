@@ -2,6 +2,7 @@
 
 ## v2.8.0 • 31 Aralık 2026
 
+- 1 Ocak 2027 PR #2 doğrulamasında yerel tarayıcı denetimi yazım sınırına alındı. Güvenlik uyarısı sürüm uyuşmazlığından önce hesabı durduruyor.
 - Yerel robotun karar, işlem, makbuz analizi ve öğrenme durumu aynı oturum özetinde gösteriliyor.
 - Öğrenilen ağırlıklar 24, 72 ve 168 saatlik hedef kabulünden geçiyor. Güven veya hedef performansı gerilerse önceki uygun sürüme dönülüyor.
 - Çoklu köy oturumu yeniden bağlandığında kalıcı makbuzlar eşleştiriliyor. Belirsiz yazımlar yeniden gönderilmiyor.

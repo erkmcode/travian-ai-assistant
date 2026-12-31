@@ -1,5 +1,11 @@
 # v2.8.0 sürüm notları • 31 Aralık 2026
 
+## PR #2 • C03 yazım sınırı düzeltmesi • 1 Ocak 2027
+
+Yerel tarayıcı köyü ve güvenlik durumu, yazım sınırı açıldıktan sonra doğrulanır. Simülatör güvenlik uyarısını sürüm uyuşmazlığından ve diğer retlerden önce değerlendirir. Güvenlik uyarısı tüm hesabı durdurur. Acil durdurma tarayıcı doğrulaması sürerken işlenebilir. Kesin yazım öncesi ret kaydın yazım iznini kapatır. Belirsiz kayıt yeniden gönderilmez.
+
+Her iki C03 yarış senaryosu ve son doğrulamadaki acil durdurma dâhil 78 hedefli test geçti. Kullanıcı DB’si ve Travian200.exe SHA-256 özetleri eşleşti. Tam yerel regresyon nihai sürüm kabulünde çalıştırılacak.
+
 ## PR #2 • Kalan üç P2
 
 - **C03** • Köy ve tarayıcı güvenliği kalıcı izinden sonra, yerel yazım sınırında tekrar doğrulanır. Köy seçimi yazım bitene kadar kilitli kalır. Sentetik hesap güvenliği yazım kilidinde denetlenir. Güvenlik uyarısı hesabı durdurur. Kesin yazım öncesi ret kalıcı izni kapatır, belirsiz yazım koruması sürer.

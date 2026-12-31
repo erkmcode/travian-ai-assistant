@@ -1,12 +1,18 @@
-TRAVIAN AI ASİSTAN — 31 Aralık 2026
+TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
-v2.8.0 • PR #2 son inceleme • Kalan üç P2 yerel kabulü tamamlandı
+v2.8.0 • PR #2 bağımsız doğrulama • C03 hedefli kabulü tamamlandı
+21f767b temelinde mevcut v2.8.0-learning-integration dalı.
+Tarayıcı doğrulaması yerel yazım sınırının içine alındı. Güvenlik uyarısına sürüm uyuşmazlığına ve diğer retlere göre öncelik verildi. İki sınır senaryosu ve doğrulama sırasında acil durdurma için test eklendi.
+D02 ve bellek düzeltmeleri bağımsız doğrulamada kapandı. 78 hedefli test geçti. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
+Sıradaki görev nihai sürüm kabulü ve tam yerel regresyon.
+
+ÖNCEKİ AŞAMA
+v2.8.0 • PR #2 son inceleme • İlk üç P2 düzeltmesinin yerel kabulü
 0037b76 temelinde mevcut v2.8.0-learning-integration dalı.
 C03 yerel yazım sınırında köy ve güvenlik denetimi, D02 eski makbuzlu kaydın arayüzden uzlaştırılması ve analiz ile öğrenmede 256 satırlık okuma eklendi.
 Disk ve paylaşımlı bellek SQLite sınırları doğrulandı. 2.400, 10.000 ve 100.000 sentetik deneyim ölçüldü.
 75 hedefli ve 618 tam regresyon testi geçti. Başarısız veya atlanan test yok. SQLite bütünlüğü ve DB/EXE SHA-256 özetleri doğrulandı.
-Sıradaki görev PR #2 GitHub incelemesi.
 
 ÖNCEKİ AŞAMA
 v2.8.0 • PR #2 bütünleşik inceleme • On bulgu kapatıldı

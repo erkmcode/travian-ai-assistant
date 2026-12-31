@@ -1,15 +1,16 @@
 """PR #2 sınır durumları, geçici SQLite ve yerel sentetik makbuzlar."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Event, Thread
 import tkinter as tk
 import tracemalloc
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from test_experience import decision
@@ -35,13 +36,86 @@ FILTER = ExperienceFilter(Domain.SYNTHETIC)
 
 
 class ReviewFixTests(TestCase):
-    def recorded_scheduler(self):
+    def recorded_scheduler(self, *, chromium=False):
         path = MemoryDatabase()
         self.addCleanup(path.close)
-        scheduler = example_scheduler(2)
+        scheduler = example_scheduler(2, chromium=chromium)
+        self.addCleanup(scheduler.selector.close)
         store = ExperienceStore(path)
         scheduler.attach_experiences(SessionExperiences(store, profile="Ekonomi", goal="Gelişim"))
         return scheduler, store
+
+    @skipUnless(os.getenv("TRAVIAN_BROWSER_TEST") == "1", "Yerel Chromium ayrıca etkinleştirilir")
+    def test_C03_chromium_challenge_at_write_entry_prevents_commit(self):
+        scheduler, store = self.recorded_scheduler(chromium=True)
+        first, second = scheduler.villages
+        adapter = scheduler.adapter
+        commit = adapter._commit_start
+
+        @contextmanager
+        def challenge_at_entry():
+            with commit():
+                page = scheduler.selector.control.page
+                page.locator("body").evaluate("body => body.setAttribute('data-security-check', 'true')")
+                yield
+
+        with patch.object(adapter, "_commit_start", challenge_at_entry):
+            scheduler.step()
+        scheduler.resume_village(second)
+        scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.CANCELLED, 0, 0))
+        self.assertIn("Güvenlik", row["detail"])
+        self.assertTrue(adapter.stopped)
+        self.assertEqual(scheduler.selector.selected, first)
+        self.assertEqual(adapter.version, 0)
+        self.assertFalse(adapter.receipts)
+
+    def test_C03_security_warning_takes_priority_over_stale_version(self):
+        scheduler, store = self.recorded_scheduler()
+        first, second = scheduler.villages
+        adapter = scheduler.adapter
+        recorder = scheduler.experiences
+        begin = recorder.begin
+
+        def challenge_after_permission(*args):
+            begin(*args)
+            with adapter._start_lock:
+                adapter._villages[second]["security_challenge"] = True
+                adapter.version += 1
+
+        with patch.object(recorder, "begin", side_effect=challenge_after_permission):
+            scheduler.step()
+        self.assertTrue(adapter.stopped)
+        scheduler.resume_village(second)
+        scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.CANCELLED, 0, 0))
+        self.assertIn("Güvenlik", row["detail"])
+        self.assertEqual(scheduler.selector.selected, first)
+        self.assertEqual(adapter.version, 1)
+        self.assertFalse(adapter.receipts)
+
+    def test_C03_emergency_stop_during_final_verification_prevents_commit(self):
+        scheduler, store = self.recorded_scheduler()
+        verify = scheduler.selector.verify
+        stopped = []
+
+        def stop_during_verification(identity):
+            verify(identity)
+            if scheduler.experiences.pending:
+                stopper = Thread(target=scheduler.stop, kwargs={"emergency": True})
+                stopper.start()
+                stopper.join(2)
+                stopped.append(not stopper.is_alive())
+
+        with patch.object(scheduler.selector, "verify", side_effect=stop_during_verification):
+            scheduler.step()
+        row, = store.analysis_rows(FILTER)
+        self.assertEqual(stopped, [True])
+        self.assertEqual(scheduler.state, "Acil durduruldu")
+        self.assertEqual((row["outcome"], row["guard"], row["attempted"]), (Outcome.CANCELLED, 0, 0))
+        self.assertFalse(scheduler.adapter.receipts)
 
     def test_C03_browser_challenge_after_permission_stops_account_and_closes_guard(self):
         scheduler, store = self.recorded_scheduler()

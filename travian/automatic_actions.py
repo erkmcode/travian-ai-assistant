@@ -1,5 +1,5 @@
 """Çevrim dışı senaryo işlemleri. Maliyet ve süreler açık test tekliflerinden gelir."""
-from contextlib import nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -343,6 +343,7 @@ class LocalOperationAdapter(MockExecutor):
         self.village_policies = dict(village_policies or {})
         self._account = deepcopy(account)
         self._clocks = {key: 0 for key in villages} if account is not None else None
+        self._write_lock = Lock()
         self.clock = self.version = 0
         self.receipts = {}
 
@@ -375,29 +376,53 @@ class LocalOperationAdapter(MockExecutor):
             raise Rejected("Günlük işlem sınırı doldu.")
         return result
 
+    @contextmanager
+    def _commit_start(self):
+        # Tarayıcı doğrulanırken durdurma, modelin kısa yazım kilidini alabilir.
+        with self._write_lock:
+            yield
+
     def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0, write_guard=nullcontext):
-        before = self.observe(operation.identity)
-        if observed_version is not None and before.version != observed_version:
-            raise NotWritten("Karar sonrası gözlem sürümü değişti.")
+        rejection = None
         try:
+            before = self.observe(operation.identity)
+            before.check_security()
+            if observed_version is not None and before.version != observed_version:
+                raise NotWritten("Karar sonrası gözlem sürümü değişti.")
             receipt = self.prepare(operation, before, earliest=earliest)
-        except SecurityStop:
-            raise
         except Rejected as exc:
-            raise NotWritten(str(exc)) from exc
-        villages = deepcopy(receipt.finished.villages)
-        account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
-        saved = deepcopy(receipt)
-        with write_guard(), self._commit_start():
-            check_security(self._villages)
-            if before.version != self.version or operation.action_id in self.receipts:
-                raise NotWritten("Yerel işlem durumu uygulamadan önce değişti.")
-            if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
-                raise NotWritten("İşlem yazılmadan önce gözlem eskidi.")
-            self._villages = villages
-            self._account, self._clocks = account, clocks
-            self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
-            self.receipts[operation.action_id] = saved
+            rejection = exc
+        else:
+            villages = deepcopy(receipt.finished.villages)
+            account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
+            saved = deepcopy(receipt)
+        with self._commit_start(), ExitStack() as browser:
+            try:
+                if isinstance(rejection, SecurityStop):
+                    raise rejection
+                try:
+                    browser.enter_context(write_guard())
+                except NotWritten as exc:
+                    rejection = exc
+                with self._start_lock:
+                    check_security(self._villages)
+                    if self.stopped:
+                        raise NotWritten("Yürütücü durduruldu.")
+                    if isinstance(rejection, NotWritten):
+                        raise rejection
+                    if rejection is not None:
+                        raise NotWritten(str(rejection)) from rejection
+                    if before.version != self.version or operation.action_id in self.receipts:
+                        raise NotWritten("Yerel işlem durumu uygulamadan önce değişti.")
+                    if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
+                        raise NotWritten("İşlem yazılmadan önce gözlem eskidi.")
+                    self._villages = villages
+                    self._account, self._clocks = account, clocks
+                    self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
+                    self.receipts[operation.action_id] = saved
+            except SecurityStop:
+                self.stop()
+                raise
         return receipt
 
     def verify_result(self, operation, before, after, *, earliest=0):

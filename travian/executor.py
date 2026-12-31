@@ -45,7 +45,7 @@ class MockExecutor:
             self.stop_signal.set()
 
     @contextmanager
-    def _commit_start(self):
+    def _commit_game_start(self):
         with self._start_lock:
             if self.stopped:
                 raise NotWritten("Yürütücü durduruldu.")
@@ -66,7 +66,7 @@ class MockExecutor:
             self.verify(action,game.village(),game.time)
             if self.stopped:
                 raise ValueError("Yürütücü durduruldu.")
-            return game.start(action,policy,plan,revision,commit_guard=self._commit_start)
+            return game.start(action,policy,plan,revision,commit_guard=self._commit_game_start)
         except ValueError as exc:
             game.message = "İşlem başarısız • "+str(exc)
             if game.state is state and game.version == version and action.action_id not in game.receipts:

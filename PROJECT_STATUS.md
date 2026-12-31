@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## PR #2 • C03 bağımsız doğrulama
+
+`21f767b` sürümünde tarayıcı denetimi yerel yazım sınırı açılmadan yapılıyordu. Eşzamanlı güvenlik uyarısı ve sürüm değişiminde ise sürüm reddi güvenlik duruşundan önce dönüyordu.
+
+Yerel yazım sınırı, köy seçimini ve tarayıcı denetimini seri tutuyor. Simülatörün kısa model kilidinde güvenlik, durdurma, sürüm ve yazım koşulları sırasıyla doğrulanıyor. Acil durdurma tarayıcı doğrulamasının bitmesini beklemiyor. Güvenlik uyarısı hesabı durduruyor ve kesin yazım öncesi ret kalıcı izni kapatıyor.
+
+İki C03 yarış senaryosu ve son doğrulama sırasındaki acil durdurma dâhil 78 hedefli test 48,698 saniyede geçti. Başarısız veya atlanan test yok. D02 makbuz uzlaştırması ve disk ile paylaşımlı bellek SQLite okuma sınırları hedefli koşuda geçti. SQLite bütünlük sonucu `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’si ve iki EXE kopyasının SHA-256 özetleri başlangıçla eşleşti. Tam regresyon nihai sürüm kabulünde çalıştırılacak.
+
 ## PR #2 • Kalan üç P2
 
 `0037b76` temelinde köy seçimi ve güvenlik denetimi yerel yazım sınırına bağlandı. Kesin yazım öncesi ret kalıcı izni kapatıyor, güvenlik kesintisi hesabı durduruyor ve belirsiz işlem yeniden gönderilmiyor. Deneyim arayüzü, eski Başarısız kayıtların eşleşen kalıcı makbuzla uzlaştırılmasını açıyor. Depo işlem sırasında kanıtı yeniden denetliyor.
