@@ -119,6 +119,7 @@ def open_local(playwright, headless, *, simulator=None):
     except Exception:
         browser.close()
         raise
+
     return browser, page
 
 

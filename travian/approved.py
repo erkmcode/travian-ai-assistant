@@ -83,10 +83,11 @@ def orders(state):
         return []
     result = []
     for name,target,seconds in rows.value:
-        kind = NAMES.get(clean(name))
+        kind = name if name in FIELDS else NAMES.get(clean(name))
         if not kind or type(seconds)!=int or seconds<=0:
             raise ValueError("İnşaat adını ve süreyi doğrulayın.")
-        check_level(kind,target)
+        capital = state.fields.get("capital")
+        check_level(kind,target,capital=bool(capital and capital.value is True))
         result.append((kind,target,seconds))
     return result
 
@@ -112,9 +113,13 @@ def records(state):
             result.pop(k,None)
         if "construction_rows" not in state.conflicts:
             try:
-                kind,_,seconds = orders(state)[0]
-            except (ValueError,IndexError):
+                jobs = orders(state)
+            except ValueError:
                 return result
+            if not jobs:
+                result.update(job=("Yok", rows.observed), build=("0", rows.observed))
+                return result
+            kind,_,seconds = jobs[0]
             if kind in IDS:
                 result.update(job=(kind,rows.observed),build=(str(seconds),rows.observed))
     return result
@@ -153,10 +158,19 @@ def active(state, now):
         require(state,("construction_rows",),now)
         jobs = orders(state)
         if not jobs:
-            raise ValueError("İnşaat kuyruğunu doğrulayın.")
+            return "Yok", None, 0, rows.observed
         kind,target,seconds = jobs[0]
         if kind not in FIELDS:
             check_position(state,now,kind,target)
+        elif rows.source in ("Kayıtlı HTML", "HTML Sentetik"):
+            field = state.fields.get("active_field")
+            if not field or (field.frame,field.observed)!=(rows.frame,rows.observed):
+                raise ValueError("Etkin alanın konum kanıtını yenileyin.")
+            data = require(state,["active_field", "plots", kind],now)
+            levels = [level for name,level,*_ in data["plots"] if name == kind]
+            index = int(data["active_field"])-1
+            if not 0<=index<len(levels) or levels[index]+1!=target:
+                raise ValueError("Etkin alan ve inşaat hedefi uyuşmuyor.")
         return kind,target,seconds,rows.observed
     d = require(state,("job","build"),now)
     a,b = (state.fields[k] for k in ("job","build"))
@@ -251,7 +265,7 @@ def basis(state,engine,*,fields=True,culture=False):
     if fields:
         keys.update((*FIELDS,"plots"))
     if structured(state):
-        keys.add("construction_rows")
+        keys.update(("construction_rows","active_field"))
         if len(orders(state))>1:
             keys.add("queue_timing")
     else:
@@ -264,6 +278,7 @@ def basis(state,engine,*,fields=True,culture=False):
     if engine=="Ordu":
         from .vision import TROOP_KEYS
         keys.update(k for group in TROOP_KEYS.values() for k in group)
+        keys.update(k for k in state.fields if k.startswith("troop."))
     return replace(state,fields={k:f for k,f in state.fields.items() if k in keys or k.startswith("site.")})
 
 

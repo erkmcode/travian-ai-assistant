@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 from test_adaptive_learning import cohort
+from travian import __version__
 from travian.adaptive_learning import Profile
 from travian.automatic_actions import project
 from travian.gui import Panel
@@ -134,7 +135,7 @@ class GuiAcceptance(unittest.TestCase):
         return experience
 
     def test_01_gui_start(self):
-        self.assertIn("v3.0.1", self.root.title())
+        self.assertIn(f"v{__version__}", self.root.title())
         self.assertTrue(self.panel.pages[0].winfo_viewable())
         self.assertTrue(self.root.winfo_exists())
 

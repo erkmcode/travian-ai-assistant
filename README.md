@@ -1,10 +1,14 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v3.0.1
+## Kaynak sürümü v3.1.0
+
+Görüntü Merkezi’nde köyü açın. Kullanıcının sağladığı ekranı OCR ile veya şeması açık yerel HTML’i **HTML gözlemi** ile okuyun. Kaynağı, etkin köyü, gözlem zamanını ve eksik alanları gözden geçirip taslağı onaylayın. **Planlara aktar** ile doğrulanmış profili seçin. [HTML sözleşmesi ve v3.1.0 sürüm notları](RELEASE_NOTES_v310.md)
+
+## v3.0.1 Windows paketi
 
 Robot Kontrol Merkezi’nde durum kartları, temel kontroller ve acil durdurma sabit üst bölümde bulunur. Robot ayarları, oturum sonucu, gözlem, işlem motoru, çoklu köy ve deneyim ayrı sekmelerde açılır. **Deneyim ve öğrenme → Deneyim geçmişini aç → Adaptif öğrenme** yoluyla kontrollü sınamayı çalıştırın ve 24, 72 ve 168 saatlik sonuçları inceleyin. Doğrulanmış aday ağırlıkları etkinleştirmek için ayrı onay gerekir. [v3.0.1 sürüm notları](RELEASE_NOTES_v301.md)
 
-Windows x64 paketini `dist/Travian301/Travian301.exe` ile açın. EXE ve `_internal` klasörünü birlikte taşıyın. `BASLAT.bat --exe` v3.0.1 paketini oluşturur. Normal açılış uygulamanın yerel verilerini `%LOCALAPPDATA%/TravianBeta` altında tutar.
+Windows x64 paketini `dist/Travian301/Travian301.exe` ile açın. EXE ve `_internal` klasörünü birlikte taşıyın. Normal açılış uygulamanın yerel verilerini `%LOCALAPPDATA%/TravianBeta` altında tutar.
 
 ## v2.7.0 adaptif öğrenme
 

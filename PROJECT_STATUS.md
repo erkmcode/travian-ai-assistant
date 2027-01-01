@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.1.0 • Yerel oyun verisi gözlemi
+
+`v3.1.0-game-observation` dalı `dae63a4` tabanından açıldı. Görüntü Merkezi, etiketli yerel HTML’i önizler ve kullanıcı onayından sonra mevcut köy durumuna işler. Kaynak alanı ayrımı, etkin köy, kanıt zamanı, eşzamanlı güncelleme ve alan kapsamı denetlenir. Dosya, OCR ve çevrimdışı DOM okumalarında güvenlik ekranları işlemi durdurur.
+
+İkinci köy, ekonomi ve askerî planlama mevcut köy durumu üzerinden veri alır. Robot yalnız sentetik kopyada çalışır. Canlı sunucu erişimi ve doğrulanmamış sunucu HTML yapılarına yönelik bağlayıcılar açık. [v3.1.0 sürüm notları](RELEASE_NOTES_v310.md)
+
+Çevrimdışı Chromium, kayıtlı gerçek ekran OCR senaryoları ve 10 adaptör testi dâhil tam regresyon 643/643 geçti. Tam koşu 268,466 saniye sürdü. İki kullanıcı DB’sinde SQLite bütünlüğü `ok` ve yabancı anahtar ihlali 0. İki DB ve altı EXE sürüm başındaki SHA-256 kayıtlarıyla, 26 uygulama EXE’si son regresyon öncesi kayıtlarıyla eşleşti.
+
 ## v3.0.1 • Arayüz ve Windows kabulü
 
 `v3.0.1-interface` dalı `2a3ce87` tabanından açıldı. Merkezi açık/koyu tasarım, ikonlu sol menü, ortak kontroller, altı robot sekmesi ve sabit acil durdurma uygulandı. Deneyim geçmişi öğrenme profilini ve sınama durumunu gösteriyor. Etkinleştirme ayrı kullanıcı onayı gerektiriyor.

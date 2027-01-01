@@ -9,7 +9,7 @@ from .frames import Page, Scan, Source, queue_details
 from .observation import Observation, Origin
 from .schema import FIELDS, IDS
 from .simulator import Simulator
-from .vision import HERO_FIELDS, UNITS, clean
+from .vision import HERO_FIELDS, UNITS
 from .vision_providers import Providers
 
 
@@ -101,10 +101,8 @@ class OCRReader:
         frame = self.scan.read(Source("Sentetik", 1280), self.identity, Providers())
         if frame is None or frame.page in (Page.UNKNOWN, Page.VILLAGE_LIST):
             raise ValueError("Sentetik OCR ekranı tanımlanamadı.")
-        lines = frame.ocr["lines"]
-        if any(marker in clean(line) for line in lines
-               for marker in ("captcha", "güvenlik doğrulaması", "security check")):
-            raise ValueError("Güvenlik doğrulaması görüldü. Oturumu inceleyin.")
+        from .game_observation import check_frame
+        check_frame(frame)
         values, bad, _ = frame.analysis
         if bad or identity_evidence(frame.ocr, self.identity).conflicts:
             raise ValueError("OCR gözlemi çelişkili.")

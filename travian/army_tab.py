@@ -275,13 +275,17 @@ class ArmyTab:
                     if key not in counts:
                         raise ValueError("Seçili Roma birliğinin onaylı evdeki adedi gerekli.")
                     timer=basis.fields.get("training_end")
-                    if not timer or not mixed and timer.value.get("lane")!=unit(key)["gid"]:
+                    html_queue = basis.fields.get("queues")
+                    complete_html = html_queue and html_queue.source in ("Kayıtlı HTML", "HTML Sentetik")
+                    if not complete_html and (not timer or not mixed and timer.value.get("lane")!=unit(key)["gid"]):
                         raise ValueError("Seçili Roma birliğinin eğitim binasında kuyruğu doğrulayın.")
                 if mixed:
                     timer=basis.fields.get("training_end")
-                    if not timer:
+                    html_queue = basis.fields.get("queues")
+                    if not timer and not (html_queue and html_queue.source in ("Kayıtlı HTML", "HTML Sentetik")):
                         raise ValueError("Planlanacak eğitim binasının onaylı kuyruğu gerekli.")
-                    lanes=(timer.value["lane"],)
+                    if timer:
+                        lanes=(timer.value["lane"],)
                 if counts.keys()-{f.unit for f in forces}:
                     raise ValueError("Okunan tüm birliklerin dış, destek ve araştırma bilgilerini tamamlayın.")
                 army=replace(army,forces=tuple(replace(f,home=int(counts[f.unit].value),

@@ -88,6 +88,16 @@ def _buildings(values):
                 raise ValueError("Bina köy bağlamıyla uyuşmuyor.")
 
 
+def validate_tasks(rows):
+    tasks = set()
+    for task in rows:
+        scope, name, status = (task.get(key) for key in ("scope", "id", "status"))
+        if (scope not in ("hesap", "köy") or not isinstance(name, str) or not name.strip()
+                or (scope, name.strip()) in tasks or status not in ("bekliyor", "tamamlandı", "alındı")):
+            raise ValueError("Görev gözlemi çelişkili veya eksik.")
+        tasks.add((scope, name.strip()))
+
+
 @dataclass(frozen=True)
 class Observation:
     identity: tuple
@@ -141,13 +151,7 @@ class Observation:
                 raise ValueError("Tarla seviyesi gözlemi geçersiz.")
             for level in rows:
                 check_level(kind, level, capital=values.get("capital", True))
-        tasks = set()
-        for task in values.get("tasks", []):
-            scope, name, status = (task.get(key) for key in ("scope", "id", "status"))
-            if (scope not in ("hesap", "köy") or not isinstance(name, str) or not name.strip()
-                    or (scope, name.strip()) in tasks or status not in ("bekliyor", "tamamlandı", "alındı")):
-                raise ValueError("Görev gözlemi çelişkili veya eksik.")
-            tasks.add((scope, name.strip()))
+        validate_tasks(values.get("tasks", []))
         object.__setattr__(self, "identity", identity)
         object.__setattr__(self, "observed", self.observed.astimezone(timezone.utc))
         object.__setattr__(self, "fields", _freeze(values))

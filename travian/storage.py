@@ -981,9 +981,33 @@ def confirm_profile(path, identity, capital, *, tribe="Galya"):
         _observe(db,identity,changes,None,False,(),profile=True)
 
 
+def save_game_observation(path, draft, *, confirmed=False):
+    """HTML taslağını yalnız açık onay ve işlem içi tekrar doğrulamayla yayımlar."""
+    from datetime import datetime, timezone
+    from uuid import uuid4
+    from .game_observation import GameDraft
+    from .village_state import Fact
+    if not isinstance(draft, GameDraft) or confirmed is not True:
+        raise ValueError("HTML gözlemini önce doğrulayın ve onaylayın.")
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        state = _state(db, draft.identity)
+        draft.check_against(state, datetime.now(timezone.utc))
+        frame = uuid4().hex
+        facts = {key: Fact(value, draft.observed, draft.source, frame) for key, value in draft.fields.items()}
+        version = state.version
+        events = state.merge(draft.identity, facts)
+        if state.version != version:
+            meta = dict(id=frame, identity=draft.identity, source=draft.source, observed=draft.observed,
+                        digest=draft.digest, status="Onaylı", page="Kayıtlı HTML")
+            db.execute("INSERT INTO vision_frames VALUES(?,?,?,NULL)", (frame, _json(draft.identity), _json(meta)))
+            _persist_observation(db, state, facts, events)
+        return state
+
+
 def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=False, identity_confirmed=False, training_confirmation=None):
     from datetime import datetime, timezone
-    from .village_state import Fact, group
+    from .village_state import Fact
     from .frames import Page, permitted, identify, check_observation
     from dataclasses import replace, asdict
     if frame and identify(frame.ocr["lines"],frame.ocr.get("regions"))!=frame.page:
@@ -1025,8 +1049,8 @@ def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=Fals
             previous = source_kind(f.origin or f.source)
             if previous in ("Gerçek","Sentetik") and previous!=kind:
                 raise ValueError("Sentetik ekranları gerçek köyle birleştirmeyin. Ayrı test profili seçin.")
-        from .center import identity_evidence
-        evidence = identity_evidence(frame.ocr, identity)
+        from .game_observation import check_frame
+        evidence = check_frame(frame)
         evidence.check(kind == "Sentetik" or identity_confirmed is True)
         check_observation(frame.observed)
     old = state.version
@@ -1035,6 +1059,13 @@ def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=Fals
                     origin=frame.source if frame and k in overrides else
                            context if not frame and not profile and context in ("Gerçek","Sentetik") else None)
              for k,(x,t) in changes.items()}
+    if frame:
+        from .game_observation import ocr_context
+        for k, value in ocr_context(frame).items():
+            prior = state.fields.get(k)
+            if k in ("tribe", "speed") and prior and str(prior.value) != value:
+                raise ValueError("Görüntüdeki profil önceki kayıtla uyuşmuyor • " + k)
+            facts[k] = Fact(value, frame.observed, frame.source, frame.id)
     issue = None
     if frame and frame.page == Page.RESOURCE_FIELDS and frame.ocr.get("regions"):
         from .regional import analyze, is_resources
@@ -1106,6 +1137,14 @@ def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=Fals
         meta["page"] = frame.page.name
         db.execute("INSERT INTO vision_frames VALUES(?,?,?,?)",
                    (frame.id,key,_json(meta),_json(frame.ocr["lines"]) if keep_text else None))
+    _persist_observation(db, state, facts, events)
+    return {k:v for k,v in changes.items() if k in facts and k not in state.conflicts and state.fields[k]==facts[k]}
+
+
+def _persist_observation(db, state, facts, events):
+    from .village_state import group
+    identity = state.identity
+    key = _json(identity)
     _invalidate(db,identity)
     db.execute("UPDATE vision_advice SET valid=0 WHERE village=?",(key,))
     db.execute("INSERT INTO vision_states VALUES(?,?,?)",(key,state.version,_json(state)))
@@ -1114,7 +1153,6 @@ def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=Fals
         db.execute("INSERT INTO vision_facts VALUES(?,?,?,?,?)",(key,state.version,category,k,_json(f)))
     for event in events:
         db.execute("INSERT INTO vision_changes VALUES(?,?,?)",(key,state.version,_json(event)))
-    return {k:v for k,v in changes.items() if k in facts and k not in state.conflicts and state.fields[k]==facts[k]}
 
 
 def _advice(db, state, engine, reference):

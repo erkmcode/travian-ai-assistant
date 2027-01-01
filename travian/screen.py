@@ -24,6 +24,8 @@ from .vision import PAGES, UNITS, status, inputs, validate
 from .vision_providers import Providers
 from .preview import Preview
 from .planning import calculate, priority, day_text, alternatives, clock
+from .game_observation import SafetyStop, ocr_context
+from .game_observation_tab import HtmlImport
 
 from .ui import (CARD as BG, FG, ACCENT, BG as DARK, WARNING, ActionRow, Viewport,
                  wrap_label, scroll_table, fit_columns)
@@ -38,6 +40,7 @@ class Screen:
         self.panel = panel
         self.providers = Providers()
         self.hotkey = Hotkey()
+        self.html_import = HtmlImport(self)
         self.window = None
         self.key = "F8"
 
@@ -186,7 +189,7 @@ class Screen:
         self.source.bind("<<ComboboxSelected>>",lambda _:self.update_source(Source("Pencere",self.source.get())))
         bar = ActionRow(view)
         bar.pack(fill="x")
-        for title,cmd in (("PNG / JPEG",self.open_image),("Test dizisi",self.select_files),
+        for title,cmd in (("PNG / JPEG",self.open_image),("HTML gözlemi",self.html_import.open),("Test dizisi",self.select_files),
                           ("Sentetik",self.synthetic),("Tekrar oynat",self.replay),
                           ("Profili kaydet",self.save_symbols),("Profili sil",lambda:self.save_symbols(True))):
             self.panel.capture_button(bar,title,cmd)
@@ -271,6 +274,14 @@ class Screen:
                 or known and known.value!=tribe):
             self.info.set("Kayıtlı halk uyuşmuyor. Köy profilini doğrulayın.")
             return
+        if any(f.source in ("Kayıtlı HTML", "HTML Sentetik") for f in state.fields.values()):
+            try:
+                state.require(("speed", "tribe", "capital"), now())
+            except ValueError as exc:
+                self.info.set(str(exc))
+                return
+            self.activate_plan_profile(state, tribe)
+            return
         if not messagebox.askyesno("Profili doğrula"," / ".join(self.identity)+
                 f" • {tribe} 3× profilini doğrulayıp planlarda kullanmak istiyor musunuz?",parent=self.window):
             return
@@ -284,6 +295,9 @@ class Screen:
             self.info.set(str(exc))
             return
         self.records=screen_records(self.panel.db,self.identity)
+        self.activate_plan_profile(village_state(self.panel.db,self.identity), tribe)
+
+    def activate_plan_profile(self, state, tribe):
         b=self.panel.building
         b.screen_identity=self.identity
         eco=self.panel.economic
@@ -292,10 +306,9 @@ class Screen:
         eco.reset()
         self.panel.army.vars["Halk"].set(tribe)
         self.panel.army.reset()
-        state=b.observations()
         for key,name in (("population","Nüfus"),("gold","Bakiye")):
             f=state.fields.get(key)
-            eco.inputs[name].set(str(f.value) if f and key not in state.conflicts else "")
+            eco.inputs[name].set(str(f.value) if f and key not in state.conflicts and key not in state.stale(now()) else "")
         self.show_state()
         self.draw()
         self.compute()
@@ -538,6 +551,7 @@ class Screen:
                 self.info.set("Aynı kare • OCR atlandı, veri zamanı değiştirilmedi.")
                 return
             check_observation(result.observed)
+            ocr_context(result)
             self.frame = result
             self.frame_time = result.observed
             self.display_frame()
@@ -552,6 +566,11 @@ class Screen:
             self.stats.finish(scan,error=True)
             self.discard()
             self.info.set(str(exc) if isinstance(exc,ValueError) else "Yerel görüntü okunamadı. Dosyayı ve OCR ayarlarını kontrol edin.")
+            if isinstance(exc, SafetyStop):
+                self.monitor.stop()
+                self.last_status = "Güvenlik duruşu"
+                self.update_history()
+                return
             self.last_status = "Okuma başarısız"
             self.update_history()
             if self.keep.get():
@@ -959,8 +978,14 @@ class Screen:
         if self.frame and self.detail_error:
             self.info.set(self.detail_error)
             return
+        try:
+            context = ocr_context(self.frame) if self.frame else {}
+        except ValueError as exc:
+            self.monitor.stop()
+            self.info.set(str(exc))
+            return
         sites = self.frame and self.frame.page==Page.VILLAGE_CENTER and building_sites(center_lines(self.frame.ocr))
-        if not (self.pending or sites or self.frame and queue_details(self.frame)) or self.profile() != self.identity or self.capture_task:
+        if not (self.pending or sites or context or self.frame and queue_details(self.frame)) or self.profile() != self.identity or self.capture_task:
             self.info.set("Açık köye ait yeni değer yok veya köy adı değişti.")
             return
         if self.rejected & self.records.keys():
@@ -1016,19 +1041,13 @@ class Screen:
                                           source_confirmed=source_confirmed, identity_confirmed=identity_confirmed,
                                           training_confirmation=training_confirmation)
             state = village_state(self.panel.db,self.identity)
-            self.panel.building.reset()
-            self.panel.economic.reset()
-            self.panel.army.reset()
-            self.panel.alerts.clear()
         except ValueError as exc:
             self.info.set(str(exc))
             return
         except sqlite3.Error:
             self.info.set("SQLite kaydı başarısız. Taslak korundu.")
             return
-        self.panel.cards.identity = self.identity
-        self.panel.switch_source(True)
-        self.displayed_state = state
+        self.refresh_observation(state)
         if self.frame:
             self.last_status = ("Çelişkili" if state.conflicts else
                                 "Eski veya yinelenen" if before==state.version else "Onaylı")
@@ -1041,6 +1060,28 @@ class Screen:
                   "Eski veya yinelenen gözlem" if state.version==before else
                   "Kaydedildi • Planları yeniden hesaplayın")
         self.info.set(result+" • "+" / ".join(self.identity))
+        self.compute()
+
+    def refresh_observation(self, state):
+        self.panel.building.reset()
+        self.panel.economic.reset()
+        self.panel.army.reset()
+        self.panel.alerts.clear()
+        self.panel.cards.identity = state.identity
+        self.panel.switch_source(True)
+        self.displayed_state = state
+
+    def accept_html(self, state, draft):
+        self.records = approved.records(state)
+        self.refresh_observation(state)
+        self.source_name = draft.source + " • Çevrimdışı dosya"
+        self.last_image = draft.observed.astimezone().strftime("%d.%m %H:%M:%S")
+        self.last_page = "Kayıtlı HTML"
+        self.last_status = f"Onaylı • {len(draft.missing)} eksik alan"
+        self.update_history()
+        self.profiles()
+        self.show_state()
+        self.info.set(f"{self.last_status} • {' / '.join(state.identity)}")
         self.compute()
 
     def compute(self):
@@ -1074,6 +1115,7 @@ class Screen:
 
     def close(self):
         if self.window:
+            self.html_import.close()
             self.hotkey.close()
             self.window.after_cancel(self.timer)
             self.window.after_cancel(self.tick)

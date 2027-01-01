@@ -108,8 +108,6 @@ def observed(state, now, *, reference=None):
     if rows:
         approved.active(state,now)
         jobs = approved.orders(state)
-        if not jobs:
-            raise ValueError("Boş inşaat kuyruğunu doğrulayın.")
         cumulative = False
         if len(jobs)>1:
             mode = state.require(["queue_timing"],now)["queue_timing"]

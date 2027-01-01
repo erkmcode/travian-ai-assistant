@@ -17,9 +17,9 @@ def group(key):
         return "queue"
     if key in ("construction_rows","queue_timing","construction_read"):
         return "queue"
-    if key == "animals" or key in UNITS or key.startswith("force."):
+    if key == "animals" or key in UNITS or key.startswith(("force.", "troop.")):
         return "troop"
-    if key in ("free","gold","silver","selected","villages") or key in DYNAMIC or key in ("soldiers", "population", "expiry", "premium", "hero") or key.startswith("gross"):
+    if key in ("free","gold","silver","selected","villages","active_village","tasks") or key in DYNAMIC or key in ("soldiers", "population", "expiry", "premium", "hero") or key.startswith("gross"):
         return "dynamic"
     return "static"
 
@@ -53,7 +53,7 @@ def source_kind(source):
     source = source.removeprefix("Elle düzeltilen ")
     if source.endswith("Sentetik") or source in ("Dizi","Tekrar"):
         return "Sentetik"
-    if source in ("Gerçek","Pencere","Dosya"):
+    if source in ("Gerçek","Pencere","Dosya","Kayıtlı HTML"):
         return "Gerçek"
     if source in ("Manuel","Onay"):
         return "Manuel"
@@ -399,6 +399,14 @@ class VillageState:
 
 def troop_counts(state, keys, tribe):
     counts = {}
+    from .catalog import KNOW
+    for key in keys:
+        if key.startswith("troop."):
+            code = key.removeprefix("troop.")
+            fact = state.fields[key]
+            if KNOW["units"].get(code, {}).get("tribe") != tribe or fact.status != "Onaylı":
+                raise ValueError("Birlik sayısı veya kayıtlı halk doğrulanamadı • "+code)
+            counts[code] = fact
     for owner, group in TROOP_KEYS.items():
         for name,code in group.items():
             if name not in keys:

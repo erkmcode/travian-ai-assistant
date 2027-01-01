@@ -163,7 +163,7 @@ class PeriodicTests(TestCase):
             screen.scan = Scan(self.prior)
             screen.capture_task = Future()
             screen.capture_task.set_result(Frame(ID, "Sentetik", T, (1280, 720), None, "a",
-                                                 Page.RESOURCE_FIELDS, 1, {},
+                                                 Page.RESOURCE_FIELDS, 1, {"lines": [Page.RESOURCE_FIELDS.value]},
                                                  analysis=({}, {"stock0"}, [])))
             Screen.finish_scan(screen)
         self.assertEqual(screen.monitor.state, "Durdu")

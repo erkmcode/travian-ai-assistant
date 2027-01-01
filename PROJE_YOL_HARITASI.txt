@@ -1,6 +1,16 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v3.1.0 • Yerel oyun verisi gözlemi ve kaynak sürüm kabulü tamamlandı
+A/B • dae63a4 temelinde v3.1.0-game-observation dalı açıldı. OCR, etiketli yerel HTML ve çevrimdışı Chromium için ortak kanıt kuralları uygulandı.
+C–F • Köy ve hesap kimliği, ekonomi, yerleşim, kahraman, görev, kültür ve birlik verileri kaynak kanıtına göre işlendi. Eksik, eski ve çelişkili değerlerle güvenlik duruşu denetlendi.
+G/H • Onaylı gözlem planlama girdilerine bağlandı. Robot sentetik kopyayla çalışır. Görüntü Merkezi kaynak, zaman, durum ve eksikleri gösterir.
+I • 10/10 adaptör testi ve 643/643 tam regresyon geçti. Kayıtlı gerçek ekran OCR ve çevrimdışı Chromium sınamaları tam koşuya dâhil.
+J • Sürüm kayıtları güncellendi. İki DB’de SQLite bütünlüğü ok, yabancı anahtar ihlali 0. İki DB ve altı EXE sürüm başındaki SHA-256 özetleriyle, 26 EXE son koşu öncesi özetleriyle eşleşti.
+Açık kapsam • Etiketsiz Travian HTML’i, farklı sunucu arayüzleri ve canlı ortamda yetkili bağlantı doğrulaması.
+Sıradaki görev • v3.1.0 kaynak sürüm dalının incelemesi.
+
+ÖNCEKİ AŞAMA
 v3.0.1 • Profesyonel arayüz ve yerel paket kabulü tamamlandı
 v3.0.0 tabanı üzerinde v3.0.1-interface dalı açıldı.
 Ortak açık/koyu tema, ikonlu menü, robot bölümleri, sabit acil durdurma ve öğrenme onayı uygulandı.

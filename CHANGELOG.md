@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## v3.1.0 • 1 Ocak 2027
+
+- Görüntü Merkezi’ne kullanıcı onaylı yerel HTML gözlemi eklendi. Kaynak, etkin köy, gözlem zamanı ve eksik alanlar taslakta görünür.
+- HTML, yerel DOM ve OCR için güvenlik duruşu ile kimlik, güncellik ve tutarlılık denetimleri güçlendirildi.
+- Onaylı HTML gözlemleri mevcut planlama girdilerine bağlandı. Gerçek ve sentetik profiller ayrı kalır.
+
 ## v3.0.1 • 1 Ocak 2027
 
 - Sekiz ana ekrana ortak açık/koyu tema, Segoe UI, ikonlu gezinme ve durumlara duyarlı kontroller uygulandı.
