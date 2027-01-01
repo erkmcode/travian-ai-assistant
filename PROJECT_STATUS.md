@@ -1,5 +1,11 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.2.0 • Yerel Chromium işlem entegrasyonu
+
+`v3.2.0-browser-actions` dalı `920f34a` temelinden açıldı. Ortak işlem motoru ve çoklu köy zamanlayıcısı, tek kullanımlık yerel Chromium formu ve yeni tarayıcı sonuç gözlemi kullanabiliyor. Doğrulanmış sonuçlar mevcut deneyim ve öğrenme akışına sentetik kökenle giriyor. Canlı Travian erişimi ve farklı üretim DOM yapıları açık kapsamda. [v3.2.0 sürüm notları](RELEASE_NOTES_v320.md)
+
+Robot Kontrol ekranı 11/11 işlemi tamamladı. On köylü ayrı Chromium koşusunda 32/32 makbuz doğrulandı. Tam regresyon 296,162 saniyede 649/649 geçti. İki kullanıcı DB’sinin ve 26 EXE’nin SHA-256 özetleri eşleşti. İki DB’de SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+
 ## v3.1.0 • Yerel oyun verisi gözlemi
 
 `v3.1.0-game-observation` dalı `dae63a4` tabanından açıldı. Görüntü Merkezi, etiketli yerel HTML’i önizler ve kullanıcı onayından sonra mevcut köy durumuna işler. Kaynak alanı ayrımı, etkin köy, kanıt zamanı, eşzamanlı güncelleme ve alan kapsamı denetlenir. Dosya, OCR ve çevrimdışı DOM okumalarında güvenlik ekranları işlemi durdurur.

@@ -1,5 +1,9 @@
 # Travian AI Assistant
 
+## Kaynak sürümü v3.2.0
+
+Robot Kontrol Merkezi’nin **İşlem Motoru** sekmesinde **Yerel Chromium** seçeneğini açın. **Çoklu Köy** sekmesindeki **Yerel Chromium işlemleri** seçeneği sentetik hesap zamanlayıcısında aynı doğrulama akışını kullanır. İşlem hedefi, sonuç ve doğrulanmış sayım ekranda görünür. [İşlem kapsamı, makbuz ve ortam sınırları](RELEASE_NOTES_v320.md)
+
 ## Kaynak sürümü v3.1.0
 
 Görüntü Merkezi’nde köyü açın. Kullanıcının sağladığı ekranı OCR ile veya şeması açık yerel HTML’i **HTML gözlemi** ile okuyun. Kaynağı, etkin köyü, gözlem zamanını ve eksik alanları gözden geçirip taslağı onaylayın. **Planlara aktar** ile doğrulanmış profili seçin. [HTML sözleşmesi ve v3.1.0 sürüm notları](RELEASE_NOTES_v310.md)

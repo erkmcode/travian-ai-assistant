@@ -12,6 +12,7 @@ from .dashboard import clock
 from .experience import Domain
 from .experience_recording import SessionExperiences
 from .learning_integration import IntegratedLearning
+from .operations import target_text
 from .storage import ExperienceStore
 
 
@@ -33,7 +34,7 @@ class AccountAutomationControls:
         self.count.set(2)
         panel.label(row, "köy")
         self.chromium = tk.BooleanVar(page)
-        ttk.Checkbutton(row, text="Chromium köy doğrulaması", variable=self.chromium)
+        ttk.Checkbutton(row, text="Yerel Chromium işlemleri", variable=self.chromium)
         panel.button(row, "Başlat", self.start, True)
         row = ui.ActionRow(page)
         row.pack(fill="x")
@@ -44,7 +45,7 @@ class AccountAutomationControls:
         self.note = panel.label(page, self.view[0])
         self.note.pack(fill="x", padx=6, pady=6)
         ui.wrap_label(self.note, page, 12)
-        self.table = ui.result_table(page, ("Köy", "Rol", "Durum", "Sıradaki", "Neden / Gerekçe",
+        self.table = ui.result_table(page, ("Köy", "Rol", "Durum", "Sıradaki", "Hedef / Durum ayrıntısı",
                                            "Son gözlem", "Köy saati"), 3)
 
     def start(self):
@@ -120,7 +121,7 @@ class AccountAutomationControls:
             choice = v.pending or scheduler.next_candidate(v)
             seen = v.latest.observed.astimezone().strftime("%H:%M:%S") if v.latest else "—"
             rows.append((v.identity[2], v.role.name, v.state, choice.operation.kind.value if choice else "—",
-                         v.reason or (choice.reason if choice else "—"), seen,
+                         v.reason or (f"{target_text(choice.operation)} • {choice.reason}" if choice else "—"), seen,
                          clock(v.latest.clock) if v.latest else "—"))
         last = scheduler.history[-1] if scheduler.history else None
         if last and last.before and self.analysis[0] != len(scheduler.history):

@@ -1,6 +1,15 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v3.2.0 • Yerel tarayıcı işlem entegrasyonu ve kaynak sürüm kabulü tamamlandı
+A/B • 920f34a tabanında v3.2.0-browser-actions dalı açıldı. 11 ortak sentetik işlem sözleşmesi çevrimdışı Chromium formuna bağlandı.
+C–F • Ön koşul ve kimlik denetimi, tek kullanımlık tarayıcı onayı, yazım sonu gözlemi ve makbuz doğrulaması mevcut sentetik işlem motoruna bağlandı.
+G/H • Yerel Chromium’da 11/11 işlem, Robot Kontrol arayüzünde sonuç sayımı ve on köylü hesapta 32/32 işlem makbuzu doğrulandı.
+I/J • Tam regresyon 649/649 geçti. İki kullanıcı DB’sinde SQLite bütünlüğü ok ve yabancı anahtar ihlali 0. İki DB ile 26 EXE’nin SHA-256 özetleri başlangıçla eşleşti. Sürüm notları ve proje durumu güncellendi.
+Açık kapsam • Canlı oyun için yetkili bağlantı ve üretim arayüzleri. Sentetik hesap zamanlayıcısının başlangıç köy listesi oturum boyunca sabit.
+Sıradaki görev • v3.2.0 kaynak sürüm dalının incelemesi.
+
+ÖNCEKİ AŞAMA
 v3.1.0 • Yerel oyun verisi gözlemi ve kaynak sürüm kabulü tamamlandı
 A/B • dae63a4 temelinde v3.1.0-game-observation dalı açıldı. OCR, etiketli yerel HTML ve çevrimdışı Chromium için ortak kanıt kuralları uygulandı.
 C–F • Köy ve hesap kimliği, ekonomi, yerleşim, kahraman, görev, kültür ve birlik verileri kaynak kanıtına göre işlendi. Eksik, eski ve çelişkili değerlerle güvenlik duruşu denetlendi.

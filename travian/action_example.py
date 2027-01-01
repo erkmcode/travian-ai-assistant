@@ -77,8 +77,11 @@ def example_villages():
     }
 
 
-def example_session(*, mode=WorkMode.AUTHORIZED):
+def example_session(*, mode=WorkMode.AUTHORIZED, chromium=False):
+    from .browser_operations import BrowserOperationAdapter
+
     candidates = example_candidates()
-    adapter = LocalOperationAdapter(example_villages(), (c.operation for c in candidates),
-                                    Permissions(training=True, reserve=RESERVE))
+    adapter_type = BrowserOperationAdapter if chromium else LocalOperationAdapter
+    adapter = adapter_type(example_villages(), (c.operation for c in candidates),
+                           policy=Permissions(training=True, reserve=RESERVE))
     return AutomaticSession(adapter, candidates, mode=mode)

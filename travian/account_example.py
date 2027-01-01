@@ -6,6 +6,7 @@ from .account_automation import AccountScheduler, VillageQueue
 from .account_browser import BrowserSelector, MemorySelector
 from .army import Force, Order
 from .automatic_actions import Candidate, LocalOperationAdapter
+from .browser_operations import BrowserOperationAdapter
 from .operations import OperationKind, PlanStep, from_action, from_order, from_steps, from_transfer
 from .simulator import Permissions, sample_economy
 
@@ -85,7 +86,10 @@ def example_scheduler(count, *, chromium=False):
         first.candidates.append(Candidate(transfer, shipment.reason, 500, (reward.action_id,)))
     account = dict(kp=sum(v["kp"] for v in villages.values()), hero_owner=first.identity,
                    shared_at=0, claimed=())
-    adapter = LocalOperationAdapter(villages, (c.operation for v in queues for c in v.candidates),
-                                    village_policies=policies, account=account)
     selector = (BrowserSelector if chromium else MemorySelector)(villages)
+    options = dict(village_policies=policies, account=account)
+    adapter = BrowserOperationAdapter if chromium else LocalOperationAdapter
+    if chromium:
+        options["selector"] = selector
+    adapter = adapter(villages, (c.operation for v in queues for c in v.candidates), **options)
     return AccountScheduler(adapter, selector, queues)

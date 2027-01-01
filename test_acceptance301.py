@@ -2,6 +2,7 @@
 from contextlib import closing
 from dataclasses import replace
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -17,6 +18,7 @@ from test_adaptive_learning import cohort
 from travian import __version__
 from travian.adaptive_learning import Profile
 from travian.automatic_actions import project
+from travian.browser_operations import BrowserOperationAdapter
 from travian.gui import Panel
 from travian.learning_session import LearningSession
 from travian.learning_validation import CONTRACT, HORIZONS, Qualification, Result, policy_key, summarize
@@ -117,9 +119,12 @@ class GuiAcceptance(unittest.TestCase):
         self.click(self.panel.tabs[4])
         self.select_tab(section)
 
-    def automatic(self, *, approval=False):
+    def automatic(self, *, approval=False, chromium=False):
         self.open_robot("automatic")
         engine = self.robot.automatic
+        if chromium:
+            self.click(engine.browser_option)
+            self.assertTrue(engine.chromium.get())
         if approval:
             engine.mode.current(1)
             engine.mode.event_generate("<<ComboboxSelected>>")
@@ -150,7 +155,10 @@ class GuiAcceptance(unittest.TestCase):
         self.wait_for(lambda: not self.robot.thread.is_alive())
 
     def test_03_automatic_11_of_11(self):
-        engine = self.automatic()
+        chromium = os.getenv("TRAVIAN_BROWSER_TEST") == "1"
+        engine = self.automatic(chromium=chromium)
+        if chromium:
+            self.assertIsInstance(engine.session.adapter, BrowserOperationAdapter)
         self.wait_for(lambda: "11/11 doğrulandı" in engine.note.cget("text")
                       and engine.mode.instate(("readonly", "!disabled")))
         self.assertEqual(len(engine.session.adapter.receipts), 11)

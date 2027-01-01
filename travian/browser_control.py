@@ -143,9 +143,9 @@ class LocalBrowser:
                 or village.inner_text() != " / ".join(identity)):
             raise BrowserError("Yerel ekrandaki köy kimliği hedefle uyuşmuyor.")
 
-    def village_checkpoint(self, identity):
+    def village_checkpoint(self, identity, *, receipt=False, proof=None):
         """Yerel hesap için ekran, güvenlik ve köy kanıtını tek DOM okumasında alır."""
-        sample = self._read_dom("""security => {
+        sample = self._read_dom("""({security, readProof}) => {
             const villages = document.querySelectorAll("#village");
             const village = villages.length === 1 ? villages[0] : null;
             const box = village?.getBoundingClientRect();
@@ -158,20 +158,29 @@ class LocalBrowser:
                     && getComputedStyle(village).visibility === "visible",
                 identity: village?.getAttribute("data-identity") ?? null,
                 label: village?.innerText ?? null,
+                proof: readProof ? (() => {
+                    const nodes = document.querySelectorAll("#operation-proof");
+                    return nodes.length === 1 && nodes[0].getClientRects().length
+                        && getComputedStyle(nodes[0]).visibility === "visible" ? nodes[0].textContent : null;
+                })() : null,
             };
-        }""", SECURITY)
+        }""", dict(security=SECURITY, readProof=proof is not None))
         if sample["url"].startswith(ORIGIN) and sample["security"]:
             self.intervened = True
             raise BrowserSecurityStop("Güvenlik doğrulaması görüldü. Oturumu kullanıcı incelemeli.")
         if (self.intervened or self.page.context.pages != [self.page] or not sample["visible"]
                 or not self.browser.is_connected() or self.page.is_closed()
-                or self.url not in self.village_urls or sample["url"] != self.url or self.page.url != self.url):
+                or (self.url not in self.village_urls and not (receipt and self.url == self.receipt))
+                or sample["url"] != self.url or self.page.url != self.url):
             self.intervened = True
             raise UserIntervention("Yerel tarayıcı durumu doğrulanamadı. Oturumu kullanıcı incelemeli.")
-        if (sample["screen"] != Screen.VILLAGE or not sample["villageVisible"]
+        expected = Screen.RECEIPT if receipt and self.url == self.receipt else Screen.VILLAGE
+        if (sample["screen"] != expected or not sample["villageVisible"]
                 or sample["identity"] != json.dumps(identity, ensure_ascii=False)
                 or sample["label"] != " / ".join(identity)):
             raise BrowserError("Yerel ekrandaki köy kimliği hedefle uyuşmuyor.")
+        if proof is not None and sample["proof"] != proof:
+            raise BrowserError("Yerel işlem kanıtı eksik, eski veya çelişkili.")
 
     def navigate(self, screen):
         if screen not in (Screen.VILLAGE, Screen.FIELDS):

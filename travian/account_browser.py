@@ -1,10 +1,11 @@
-"""Yerel Chromium köy geçişi ve kimlik kanıtı. Yalnız GET sayfaları sunar."""
+"""Çevrimdışı Chromium köy seçimi ve tek kullanımlık sentetik işlem onayı."""
 from contextlib import contextmanager
 from html import escape
 import json
 from threading import RLock
+from uuid import uuid4
 
-from .browser_control import BrowserError, LocalBrowser
+from .browser_control import BrowserError, LocalBrowser, Screen
 from .collector import ORIGIN
 from .executor import NotWritten, SecurityStop
 
@@ -58,6 +59,8 @@ class BrowserSelector(MemorySelector):
         self.urls = {ORIGIN + f"koy.html?village={i}": key for i, key in enumerate(self.identities)}
         self.urls[ORIGIN + "koy.html"] = self.identities[0]
         self.control = self.driver = None
+        self._proof = self._render_proof = self._submit_url = None
+        self._accepted = self._armed = False
 
     def document(self, identity):
         encoded = escape(json.dumps(identity, ensure_ascii=False))
@@ -66,11 +69,25 @@ class BrowserSelector(MemorySelector):
                 f'<p id="village" data-identity="{encoded}">{escape(" / ".join(identity))}</p>')
 
     def serve(self, route):
-        identity = self.urls.get(route.request.url)
-        if route.request.method == "GET" and identity:
-            route.fulfill(content_type="text/html; charset=utf-8", body=self.document(identity))
+        req = route.request
+        identity = self.urls.get(req.url)
+        result = False
+        if req.method == "GET" and identity:
+            document = self.document(identity)
+        elif (self._submit_url and self._armed and not self._accepted and self.control and not self.control.intervened
+              and req.method == "POST" and req.url == self._submit_url == self.control.expected
+              and req.is_navigation_request() and req.frame == self.control.page.main_frame):
+            self._accepted = result = True
+            document = self.document(self.selected).replace(f'data-screen="{Screen.VILLAGE}"',
+                                                            f'data-screen="{Screen.RECEIPT}"', 1)
         else:
-            route.abort()
+            return route.abort()
+        if self._proof is not None and (result or identity == self.selected):
+            document += f'<pre id="operation-proof">{escape(self._render_proof())}</pre>'
+            if self._submit_url and not result:
+                document += (f'<form method="post" action="{escape(self._submit_url)}">'
+                             '<button id="operation-submit">Sentetik işlemi uygula</button></form>')
+        route.fulfill(content_type="text/html; charset=utf-8", body=document)
 
     def select(self, identity):
         with self._selection_lock:
@@ -88,8 +105,41 @@ class BrowserSelector(MemorySelector):
             if not self.control:
                 raise BrowserError("Yerel Chromium bağlantısı kapalı.")
             with self.control.interaction():
-                self.control.village_checkpoint(identity)
+                self.control.village_checkpoint(identity, receipt=True, proof=self._proof)
             super().verify(identity)
+
+    @contextmanager
+    def operation(self, identity, proof, render):
+        self.verify(identity)
+        self._proof, self._render_proof = proof, render
+        self._submit_url = ORIGIN + "islem/" + uuid4().hex
+        self._accepted = False
+
+        def arm():
+            self._armed = True
+
+        try:
+            with self.control.interaction():
+                self.control.switch_village(self.identities.index(identity), identity)
+                self.verify(identity)
+                self.control.submit(identity, "#operation-submit", self._submit_url, arm)
+                if not self._accepted:
+                    raise BrowserError("Yerel işlem formu onaylanmadı.")
+                self.verify(identity)
+            yield
+        finally:
+            self._proof = self._render_proof = self._submit_url = None
+            self._accepted = self._armed = False
+
+    def confirm_observation(self, identity, proof, render):
+        self.verify(identity)
+        self._proof, self._render_proof = proof, render
+        try:
+            with self.control.interaction():
+                self.control.switch_village(self.identities.index(identity), identity)
+                self.verify(identity)
+        finally:
+            self._proof = self._render_proof = None
 
     def reconnect(self):
         from playwright.sync_api import sync_playwright

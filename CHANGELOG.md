@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## v3.2.0 • 1 Ocak 2027
+
+- Ortak sentetik işlem sözleşmeleri yerel Chromium formu, tek kullanımlık onay ve yeni sonuç gözlemine bağlandı.
+- Robot Kontrol Merkezi ve çoklu köy zamanlayıcısı hedef, doğrulama ve sonuç bilgilerini gösterir. Doğrulanmış sentetik makbuzlar deneyim ve öğrenme akışına girer.
+
 ## v3.1.0 • 1 Ocak 2027
 
 - Görüntü Merkezi’ne kullanıcı onaylı yerel HTML gözlemi eklendi. Kaynak, etkin köy, gözlem zamanı ve eksik alanlar taslakta görünür.

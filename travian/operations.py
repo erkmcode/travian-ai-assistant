@@ -69,6 +69,22 @@ class OperationAdapter(Protocol):
     def close(self): ...
 
 
+def target_text(operation):
+    def visible(value):
+        if isinstance(value, tuple):
+            return " / ".join(map(visible, value))
+        return str(value)
+
+    target = visible(operation.target)
+    if operation.kind in (OperationKind.TRAIN, OperationKind.SETTLER_TRAIN):
+        expected = dict(operation.expected)
+        if "unit" in expected and "count" in expected:
+            target = f"{target} • {expected['unit']} × {expected['count']}"
+    elif operation.kind is OperationKind.HERO and "production" in dict(operation.expected):
+        target = f"Üretim • {dict(operation.expected)['production']} puan"
+    return f"{operation.identity[2]} • {target}" if target else operation.identity[2]
+
+
 @dataclass(frozen=True)
 class PlanStep:
     kind: OperationKind
