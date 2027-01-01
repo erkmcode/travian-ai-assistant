@@ -1,5 +1,9 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.4.1 • İlk saha uyumluluğu
+
+`v3.4.1-field-fixes` dalı `5743616` tabanından açıldı. Kayıtlı kaynak ekranında 61/61 referans öğesi eşleşti. Çoklu köy özetinde doğrulanmamış halk üzerinden askerî gücün hesaplanması kaldırıldı. Yerel Travian341 paketi ve masaüstü kısayolu doğrulandı. Tarihsel karelerde üç köy var. Güncel beş köy ve canlı oyun yakalaması açık kapsamda. [A–H saha kabulü](FIELD_REPORT_v341.md)
+
 ## v3.4.0 final • Robot sürekliliği ve Windows paketi
 
 `v3.4.0-final` dalı `4ab3723` temelinden açıldı. v3.3.0 kapsamında doğrulanan yeni köy çoklu köy sırasına alınıyor. Yeniden açılış, sentetik modeli kalıcı ve eşleşen makbuzlarla kuruyor. Belirsiz yazımlar yeni gönderimi engelliyor. İkinci köyün dinamik varışı Roma’da 92.876, Galya’da 104.357 sanal saniye ve her iki koşuda altın 0. [Final sürüm notları](RELEASE_NOTES_v340.md)

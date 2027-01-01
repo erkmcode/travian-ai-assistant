@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## v3.4.1 • 1 Ocak 2027
+
+- Çoklu köy özeti, halkı doğrulanmamış gözlemde okunan asker adedini gösterir. Askerî güç ve buna bağlı rol önerisi doğrulanmış halk kanıtı ister.
+- Kayıtlı gerçek kaynak ve merkez ekranları hedefli saha kabulünde kullanıldı. Windows paketi `dist/Travian341` hedefinde doğrulandı. [Saha raporu](FIELD_REPORT_v341.md)
+
 ## v3.4.0 • 1 Ocak 2027
 
 - Tek klasörlü Windows x64 paketi `dist/Travian340` hedefinde hazırlandı. Standart 3× sentetik ikinci köy planı ve dinamik varış karşılaştırması çalıştırıldı.

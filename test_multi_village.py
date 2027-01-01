@@ -85,6 +85,12 @@ class AccountTests(TestCase):
         self.assertEqual(report["rows"][0]["coordinates"],(4,-5))
         self.assertEqual(report["army"]["Falanks"],(10,1,1))
         self.assertEqual(report["stock"][0],(None,0,1))
+        self.assertIsNone(report["rows"][0]["military"])
+        self.assertNotIn("Savunma köyü", report["rows"][0]["role_options"])
+        state.fields["tribe"] = Fact("Galya", now, "Onay")
+        self.assertEqual(mv.overview([state],now)["rows"][0]["military"], mv.troop_power({"gauls-1":10}))
+        state.conflicts["tribe"] = Fact("Roma", now, "Onay")
+        self.assertIsNone(mv.overview([state],now)["rows"][0]["military"])
 
     def test_prepaid_forest_and_independent_village(self):
         from unittest.mock import patch

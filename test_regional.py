@@ -150,6 +150,10 @@ class RealScreenTests(unittest.TestCase):
         self.assertFalse(analyze(self.frame.ocr).issues)
 
     def test_approval(self):
+        from datetime import timedelta
+        from travian import approved, multi_village
+        from travian.storage import screen_profiles
+
         f = self.frame
         changes = {k:(v,f.observed) for k,v in f.analysis[0].items()}
         with TemporaryDirectory() as tmp:
@@ -159,6 +163,9 @@ class RealScreenTests(unittest.TestCase):
                 screen_records(db,other,changes,frame=replace(f,identity=other),source_confirmed=True)
             with self.assertRaises(ValueError):
                 screen_records(db,self.identity,{k:v for k,v in changes.items() if k!="stock0"},frame=f,source_confirmed=True)
+            with self.assertRaisesRegex(ValueError, "gözlem zamanı"):
+                screen_records(db,self.identity,{k:(v,None) for k,(v,_) in changes.items()},
+                               frame=replace(f,observed=None),source_confirmed=True)
             self.assertFalse(screen_records(db,self.identity))
             screen_records(db,self.identity,changes,frame=f,source_confirmed=True)
             state = village_state(db,self.identity)
@@ -166,6 +173,18 @@ class RealScreenTests(unittest.TestCase):
             self.assertEqual(state.fields["animals"].value,self.ref["Hayvan"])
             self.assertNotIn("job",state.fields)
             self.assertNotIn("budget",state.fields)
+            row, = multi_village.overview([state],f.observed)["rows"]
+            self.assertEqual(row["coordinates"],tuple(self.ref["Oyuncu ve köy"]["coord0"]))
+            self.assertEqual(tuple(map(int,row["stock"])),tuple(map(int,self.ref["Stok"].values())))
+            self.assertEqual(tuple(map(int,row["rates"])),tuple(map(int,self.ref["Saatlik üretim"].values())))
+            self.assertEqual(row["army"]["Falanks"],int(self.ref["Asker"]["Falanks"]))
+            self.assertIsNone(row["military"])
+            self.assertEqual(len(state.fields["villages"].value),3)
+            self.assertEqual(screen_profiles(db),[self.identity])
+            with self.assertRaisesRegex(ValueError,"süresi dolmuş"):
+                multi_village.overview([state],f.observed+timedelta(days=1))
+            with self.assertRaisesRegex(ValueError,"Eksik"):
+                approved.village(state,f.observed,economic=True)
 
     def test_gui(self):
         import tkinter as tk

@@ -88,9 +88,10 @@ def overview(states,now):
         jobs = read("construction_rows")
         job = read("job")
         tribe=read("tribe")
-        supported=TROOP_KEYS.get(tribe,TROOP_KEYS["Galya"] if tribe is None else {})
-        armies = {name:int(count) for name in supported if (count:=read(name)) is not None}
-        military = troop_power({supported[k]:n for k,n in armies.items()}) if armies else None
+        supported = TROOP_KEYS.get(tribe, {})
+        labels = dict.fromkeys(name for group in TROOP_KEYS.values() for name in group) if tribe is None else supported
+        armies = {name:int(count) for name in labels if (count:=read(name)) is not None}
+        military = troop_power({supported[k]:n for k,n in armies.items()}) if supported and armies else None
         coordinates = {tuple(point) for name,point in (read("villages") or [])
                        if name==state.identity[2] and point is not None}
         stock = tuple(read(f"stock{i}") for i in range(4))
