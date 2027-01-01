@@ -80,18 +80,69 @@ class RobotTab:
         self.thread = self.robot = self.approval = None
         self.messages = Queue()
         self.quit = Event()
-        panel.label(page,"Yerel simülasyon • Canlı oyun bağlantısı ve oyun işlemleri kapalı",11,ui.WARNING).pack(anchor="w")
-        top = panel.frame(page)
+        safety = panel.label(page, "Yerel simülasyon • Canlı oyun bağlantısı kapalı", 10, ui.WARNING)
+        safety.pack(fill="x", padx=8, pady=(0, 4))
+        ui.wrap_label(safety, page, 16)
+        cards = panel.frame(page)
+        cards.pack(fill="x", padx=4)
+        self.metrics = {}
+        for column, (key, title) in enumerate((("state", "Robot durumu"), ("villages", "Aktif köyler"),
+                ("completed", "Tamamlanan"), ("success", "İşlem motoru başarısı"), ("learning", "Öğrenme"))):
+            cards.columnconfigure(column, weight=1, uniform="robot")
+            box = panel.frame(cards, ui.BG)
+            box.grid(row=0, column=column, sticky="nsew", padx=4)
+            label = panel.label(box, title, 9, ui.MUTED)
+            label.pack(fill="x", padx=8, pady=(5, 0))
+            ui.wrap_label(label, box, 16)
+            value = panel.label(box, "—", 11, ui.FG, True)
+            value.pack(fill="x", padx=8, pady=(0, 6))
+            ui.wrap_label(value, box, 16)
+            self.metrics[key] = value
+        controls = panel.frame(page)
+        controls.pack(fill="x", padx=6, pady=(7, 3))
+        self.emergency_button = panel.button(controls, "Acil durdur",
+            lambda: self.command("Acil durdur"), style="Danger.TButton")
+        self.emergency_button.pack(side="right", padx=2, anchor="n")
+        row = ui.ActionRow(controls)
+        row.pack(side="left", fill="x", expand=True)
+        self.buttons = {}
+        for name in ("Başlat", "Duraklat", "Devam et", "Durdur"):
+            self.buttons[name] = panel.button(row, name, lambda n=name: self.command(n), name == "Başlat")
+        self.note = panel.label(page, "Durdu • Yeni oturumu Başlat ile açın.")
+        self.note.pack(fill="x", padx=8, pady=(0, 5))
+        ui.wrap_label(self.note, page, 16)
+        self.tabs = ttk.Notebook(page)
+        self.tabs.pack(fill="both", expand=True, padx=6)
+        self.sections = {}
+        for key, title in (("robot", "Robot"), ("result", "Oturum sonucu"), ("observation", "Gözlem"),
+                           ("automatic", "İşlem motoru"), ("villages", "Çoklu köy"),
+                           ("experience", "Deneyim ve öğrenme")):
+            view = ui.Viewport(self.tabs, fit_width=True)
+            self.tabs.add(view, text=title)
+            self.sections[key] = view
+        tab_font = ui.font.Font(root=page, font=("Segoe UI", 9, "bold"))
+        captions = tuple(self.tabs.tab(view, "text") for view in self.sections.values())
+        compact = ("Robot", "Sonuç", "Gözlem", "İşlem", "Köyler", "Deneyim")
+        def fit_tabs(event):
+            names = captions if sum(tab_font.measure(name)+20 for name in captions) <= event.width else compact
+            for view, name in zip(self.sections.values(), names, strict=True):
+                if self.tabs.tab(view, "text") != name:
+                    self.tabs.tab(view, text=name)
+        self.tabs.bind("<Configure>", fit_tabs, add="+")
+        settings = self.sections["robot"].content
+        output = self.sections["result"].content
+        panel.label(settings, "Yerel oturum ayarları", 13, ui.FG, True).pack(anchor="w", pady=(6, 2))
+        top = ui.ActionRow(settings)
         top.pack(fill="x")
+        panel.label(top, "Çalışma modu", color=ui.MUTED)
         self.mode = ttk.Combobox(top,values=[m.value for m in Mode],state="readonly",width=24)
         self.mode.current(0)
-        self.mode.pack(side="left")
+        panel.label(top, "Strateji", color=ui.MUTED)
         self.profile = ttk.Combobox(top,values=TITLES,state="readonly",width=24)
         self.profile.current(0)
-        self.profile.pack(side="left")
         self.web = tk.BooleanVar(page)
-        ttk.Checkbutton(top,text="Yerel Chromium (Playwright)",variable=self.web).pack(side="left")
-        top = panel.frame(page)
+        ttk.Checkbutton(top,text="Yerel Chromium (Playwright)",variable=self.web)
+        top = panel.frame(settings)
         top.pack(fill="x")
         for label,attr,value in (("Hedef no:seviye","target",""),("Altın bakiyesi","balance","0")):
             panel.label(top,label).pack(side="left",padx=3)
@@ -99,7 +150,7 @@ class RobotTab:
             box.insert(0,value)
             box.pack(side="left")
             setattr(self,attr,box)
-        tribe_row=panel.frame(page)
+        tribe_row=panel.frame(settings)
         tribe_row.pack(fill="x")
         panel.label(tribe_row,"Sentetik halk").pack(side="left")
         self.tribe=ttk.Combobox(tribe_row,values=("Galya","Roma"),state="readonly",width=7)
@@ -110,65 +161,98 @@ class RobotTab:
         self.use_screen = tk.BooleanVar(page)
         self.dynamic = tk.BooleanVar(page)
         self.economic = tk.BooleanVar(page)
-        ttk.Checkbutton(page,text="Ekonomik Strateji hedefini kullan",
+        ttk.Checkbutton(settings,text="Ekonomik Strateji hedefini kullan",
                         variable=self.economic).pack(anchor="w")
-        ttk.Checkbutton(page,text="Dinamik Strateji hedefi ve ağırlıkları • Robotun süre ve altın sınırları",
+        ttk.Checkbutton(settings,text="Dinamik Strateji hedefini ve ağırlıklarını kullan",
                         variable=self.dynamic).pack(anchor="w")
-        ttk.Checkbutton(page,text="Onaylı ekranın yerel kopyası • Ekonomik Strateji girdilerini ve gözlenen bakiyeyi kullan",
+        ttk.Checkbutton(settings,text="Onaylı ekran kopyasını ve gözlenen bakiyeyi kullan",
                         variable=self.use_screen).pack(anchor="w")
         self.flags = {}
-        row = panel.frame(page)
+        row = panel.frame(settings)
         row.pack(fill="x")
         for k,title in (("buildings","Bina"),("fields","Alan"),("main","Merkez"),("storage","Depo"),
                         ("bonuses","Bonus"),("use_gold","Altın kullan"),("training","Sentetik birlik eğitimi")):
             if k=="bonuses":
-                row = panel.frame(page)
+                row = panel.frame(settings)
                 row.pack(fill="x")
             self.flags[k] = tk.BooleanVar(page,getattr(Permissions(),k))
             ttk.Checkbutton(row,text=title,variable=self.flags[k]).pack(side="left",padx=3)
-        options = panel.frame(page)
+        options = panel.frame(settings)
         options.pack(fill="x")
         self.entries = {}
         for i,(k,title,value) in enumerate((("max_level","En yüksek seviye","20"),
                 ("daily_limit","İşlem / gün","100"),("daily_gold","Altın / gün","0"),
                 ("reserve","Rezerv (4 sayı)","0 0 0 0"),("excluded","Yasak tür / konum",""),
                 ("runtime","Süre (saat)","6"))):
-            panel.label(options,title).grid(row=i//2,column=i%2*2,sticky="w",padx=4)
+            panel.label(options,title).grid(row=i//2,column=i%2*2,sticky="w",padx=(4, 8),pady=2)
             entry = ttk.Combobox(options, values=(6,24,72,168),width=15) if k=="runtime" else ttk.Entry(options,width=15)
             entry.insert(0,value)
-            entry.grid(row=i//2,column=i%2*2+1,sticky="ew")
+            entry.grid(row=i//2,column=i%2*2+1,sticky="ew",padx=(0, 12),pady=2)
             options.columnconfigure(i%2*2+1,weight=1)
             self.entries[k] = entry
-        panel.label(page,"Ayarlar yeni oturumda uygulanır. Yasakları virgülle ayırın. Boş hedef ekonomi aramasını açar.").pack(anchor="w")
-        for group in (("Başlat","Duraklat","Devam et","Durdur","Acil durdur"),
-                      ("Planı yeniden hesapla","İşlemi onayla","İşlemi reddet")):
-            row = panel.frame(page)
-            row.pack(fill="x")
-            for name in group:
-                b = panel.button(row,name,lambda n=name:self.command(n),name=="Başlat")
-                if name=="Acil durdur":
-                    b.configure(bg=ui.ERROR, fg=ui.BG)
-                b.pack(side="left",padx=2,pady=1)
-        self.note = panel.label(page,"Durdu • Yeni oturumu Başlat ile açın.")
-        self.note.configure(wraplength=680,justify="left")
-        self.note.pack(anchor="w")
-        self.observation = ObservationControls(panel,page)
-        self.automatic = AutomaticControls(panel,page)
-        self.account_automation = AccountAutomationControls(panel,page)
-        self.experience = ExperienceControls(panel,page)
-        self.progress = ttk.Progressbar(page)
+        help_text = panel.label(settings, "Yasakları virgülle ayırın. Boş hedef ekonomi aramasını açar.", color=ui.MUTED)
+        help_text.pack(fill="x", pady=4)
+        ui.wrap_label(help_text, settings)
+        row = ui.ActionRow(settings)
+        row.pack(fill="x")
+        for name in ("Planı yeniden hesapla", "İşlemi onayla", "İşlemi reddet"):
+            self.buttons[name] = panel.button(row, name, lambda n=name: self.command(n))
+        self.observation = ObservationControls(panel, self.sections["observation"].content)
+        self.automatic = AutomaticControls(panel, self.sections["automatic"].content)
+        villages = self.sections["villages"].content
+        self.account_automation = AccountAutomationControls(panel, villages)
+        links = ui.ActionRow(villages)
+        links.pack(fill="x")
+        panel.button(links, "Çoklu köy simülasyonu", lambda: panel.show(17))
+        panel.button(links, "Yerel hesap robotunu çalıştır", panel.run_account_robot)
+        self.experience = ExperienceControls(panel, self.sections["experience"].content)
+        panel.label(output, "Yerel oturum sonucu", 13, bold=True).pack(anchor="w", pady=(8, 4))
+        self.progress = ttk.Progressbar(output)
         self.progress.pack(fill="x", pady=4)
-        self.totals = panel.label(page, "İşlem geçmişi • Oturum bekleniyor", 10, ui.GREEN, True)
-        self.totals.configure(wraplength=790, justify="left")
+        self.totals = panel.label(output, "İşlem geçmişi • Oturum bekleniyor", 10, ui.ACCENT, True)
         self.totals.pack(fill="x")
-        self.history = ui.result_table(page, ("Başlangıç", "Bitiş", "Tamamlanan işlem", "Altın"), 4)
-        self.text = tk.Text(page,width=54,height=9,bg=ui.BG,fg=ui.FG,wrap="word",state="disabled")
-        scroll = ttk.Scrollbar(page,command=self.text.yview)
+        ui.wrap_label(self.totals, output)
+        self.history = ui.result_table(output, ("Başlangıç", "Bitiş", "Tamamlanan işlem", "Altın"), 4)
+        self.text = tk.Text(output,width=54,height=9,bg=ui.BG,fg=ui.FG,wrap="word",state="disabled", padx=10, pady=8)
+        scroll = ttk.Scrollbar(output,command=self.text.yview)
         self.text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right",fill="y")
         self.text.pack(fill="both",expand=True)
+        self.local_summary = "Hazır", 0, "Bekliyor"
+        self.last_state = "Hazır"
+        self.reported_states = ("Hazır",)*3
+        self.update_summary()
         self.timer = page.after(100,self.poll)
         page.bind("<Destroy>", lambda event: self.cancel_poll(), add="+")
+
+    def wheel(self, event):
+        for view in self.sections.values():
+            view.wheel(event)
+
+    def update_summary(self):
+        state, completed, learning = self.local_summary
+        automatic_state, verified, attempts = self.automatic.summary
+        account_state, account_completed = self.account_automation.summary
+        _, villages = self.account_automation.view
+        local_running = bool(self.thread and self.thread.is_alive())
+        engine_running = bool(self.automatic.thread and self.automatic.thread.is_alive())
+        account_running = bool(self.account_automation.thread and self.account_automation.thread.is_alive())
+        states = ((local_running, state), (engine_running, automatic_state), (account_running, account_state))
+        active = dict.fromkeys(name for running, name in states if running)
+        reported = state, automatic_state, account_state
+        for old, current in zip(self.reported_states, reported, strict=True):
+            if current != old:
+                self.last_state = current
+        self.reported_states = reported
+        status = " · ".join(active) if active else self.last_state
+        count = int(local_running) + int(engine_running) + (
+            sum(row[2] in ("Hazır", "Çalışıyor", "Onay bekleniyor", "Kaynak bekleniyor")
+                for row in villages) if account_running else 0)
+        values = (status, str(count), str(completed+verified+account_completed),
+                  f"%{verified/attempts*100:.0f}" if attempts else "—", learning)
+        for label, value in zip(self.metrics.values(), values, strict=True):
+            if label.cget("text") != value:
+                label.configure(text=value)
 
     def cancel_poll(self):
         if self.timer:
@@ -209,6 +293,9 @@ class RobotTab:
             self.observation.command("stop")
             self.automatic.command("stop", emergency=name=="Acil durdur")
             self.account_automation.command("stop", emergency=name=="Acil durdur")
+            if name == "Acil durdur":
+                self.note.configure(text="Acil durdurma isteği gönderildi.", fg=ui.ERROR)
+                self.last_state = "Durdurma istendi"
         if self.panel.account.session_command(name):
             return
         if name=="Başlat" and self.panel.account.task:
@@ -269,6 +356,8 @@ class RobotTab:
                 self.messages = Queue()
                 self.commands = Queue()
                 self.approval = None
+                self.local_summary = "Başlatılıyor", 0, "Bekliyor"
+                self.note.configure(fg=ui.FG)
                 self.thread = Thread(target=self.worker,daemon=True)
                 self.thread.start()
             except (ValueError,KeyError) as exc:
@@ -356,7 +445,8 @@ class RobotTab:
                           f"\nBaşlangıç {g.e.village.stock} • Brüt üretim {tuple(map(int,g.state.made))}"
                           f"\nKP {g.e.cp} → {int(g.state.cp)} • Eğitim {sum(g.trained.values())} • Öneri {describe(r.action)}")
                 token = r.action.action_id if r.state==State.WAITING_FOR_APPROVAL else None
-                self.messages.put((summary(r),token,(g.time,r.policy.runtime,totals,rows)))
+                self.messages.put((summary(r),token,(g.time,r.policy.runtime,totals,rows,
+                    (r.state.value, len(r.completed), r.learning_state if profile else "Sabit strateji"))))
                 if r.state in (State.ERROR,State.EMERGENCY_STOP,State.STOPPED,State.COMPLETED):
                     break
             if self.quit.is_set() and r.state not in (State.ERROR,State.EMERGENCY_STOP,State.STOPPED):
@@ -377,7 +467,7 @@ class RobotTab:
         while not self.messages.empty():
             text,self.approval,stats = self.messages.get_nowait()
             if stats:
-                elapsed,limit,totals,rows = stats
+                elapsed,limit,totals,rows,self.local_summary = stats
                 self.progress.configure(maximum=limit,value=elapsed)
                 self.totals.configure(text=totals)
                 ui.fill_table(self.history, rows)
@@ -387,6 +477,7 @@ class RobotTab:
             self.text.delete("1.0","end")
             self.text.insert("end",text)
             self.text.configure(state="disabled")
+        self.update_summary()
         self.timer = self.page.after(100,self.poll)
 
     def close(self):

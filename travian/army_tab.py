@@ -167,7 +167,7 @@ class ArmyTab:
         ttk.Entry(choices,textvariable=self.targets,width=18).pack(side="left")
         for var in (self.doctrine,self.targets):
             var.trace_add("write",lambda *_:self.reset())
-        panel.label(frame, "Mevcut birlikler • Kaynak evdeki adede aittir. Temel süre ve bina bilgisi tahminidir.", 10, ui.GREEN, True).pack(anchor="w")
+        panel.label(frame, "Mevcut birlikler • Kaynak evdeki adede aittir. Temel süre ve bina bilgisi tahminidir.", 10, ui.ACCENT, True).pack(anchor="w")
         self.forces = ui.result_table(frame, ("Tür","Evde","Kaynak","Dışarıda","Destek","Temel bedel","Temel süre","Saldırı","Piyade sav.","Süvari sav.","Tahıl/sa"), 4)
         self.training = ui.result_table(frame, ("Plan","Birlik","Adet","Bina konumu","Başlangıç","Bitiş","Maliyet"), 4)
         scroll=ttk.Scrollbar(frame)

@@ -5,7 +5,7 @@ from tkinter import ttk
 from .schema import RES
 from .spatial import boxes, numeric, icon_roles
 from .symbols import Symbol, classify
-from .ui import ActionRow, wrap_label
+from .ui import BG, FG, SUCCESS, WARNING, ActionRow, wrap_label
 
 CHOICES = [(f"{role} • {res}", ("field",i) if prefix=="field" else prefix+str(i))
            for role,prefix in (("Alan","field"),("Stok","stock"),("Saatlik","net_hourly"))
@@ -36,7 +36,7 @@ class Preview:
         help_text = panel.label(options,"Özgün boyut için kapatın. Simgeyi sürükleyerek seçin.")
         wrap_label(help_text, parent, 130)
         help_text.pack(fill="x",padx=6)
-        self.canvas = tk.Canvas(parent, width=420, height=220, bg="#101b2b", highlightthickness=0)
+        self.canvas = tk.Canvas(parent, width=420, height=220, bg=BG, highlightthickness=0)
         vs = ttk.Scrollbar(parent,command=self.canvas.yview)
         hs = ttk.Scrollbar(parent,command=self.canvas.xview,orient="horizontal")
         self.canvas.configure(yscrollcommand=vs.set,xscrollcommand=hs.set)
@@ -117,7 +117,7 @@ class Preview:
     def drag(self,e):
         if self.origin:
             self.canvas.delete("drag")
-            self.canvas.create_rectangle(*(n/self.factor for n in (*self.origin,*self.point(e))),outline="#ffbd3a",width=2,tags="drag")
+            self.canvas.create_rectangle(*(n/self.factor for n in (*self.origin,*self.point(e))),outline=WARNING,width=2,tags="drag")
 
     def finish(self,e):
         self.canvas.delete("drag")
@@ -210,17 +210,17 @@ class Preview:
         self.canvas.delete("box")
         for b in self.numbers:
             key = self.marks.get(b)
-            color = "#ffbf38" if b==self.selected else "#00dd8a" if key else "#439bff"
+            color = WARNING if b==self.selected else SUCCESS if key else FG
             self.canvas.create_rectangle(b.x-2,b.y-2,b.x+b.w+2,b.y+b.h+2,outline=color,width=2,tags="box")
             if key:
                 title = next(label for label,k in CHOICES if k==key)
-                self.canvas.create_text(b.x,b.y-3,text=title,anchor="sw",fill="#ffffff",tags="box")
+                self.canvas.create_text(b.x,b.y-3,text=title,anchor="sw",fill=FG,tags="box")
         if (self.data.get("regions") or {}).get("center"):
             left,top,scale=self.data["regions"]["anchor"]
             for p,spot in enumerate(self.data["regions"]["fields"],19):
                 x=left+(spot["x"]-1394)*scale
                 y=top+(spot["y"]-379)*scale
-                color="#ffbf38" if p==self.building_position else "white"
+                color=WARNING if p==self.building_position else FG
                 self.canvas.create_text(x,y-22*scale,text=f"#{p}",fill=color,tags="box",font=("Arial",10,"bold"))
             self.canvas.scale("box",0,0,1/self.factor,1/self.factor)
             self.status.configure(text="Simge öğretmek için rozete tıklayın")

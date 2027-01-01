@@ -198,7 +198,7 @@ class ExperienceTests(TestCase):
             control.open()
             root.update()
             actions = {child.cget("text"): child for frame in control.window.winfo_children()
-                       for child in frame.winfo_children() if isinstance(child, (tk.Button, ttk.Menubutton))}
+                       for child in frame.winfo_children() if isinstance(child, (ttk.Button, ttk.Menubutton))}
             for label in ("Ara", "Önceki", "Sonraki", "Kayıtlı makbuzla uzlaştır",
                           "Karar analizi", "Alternatifleri simüle et", "Adaptif öğrenme"):
                 with self.subTest(label=label):

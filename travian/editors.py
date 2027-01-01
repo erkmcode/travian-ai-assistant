@@ -111,7 +111,7 @@ class Editor(ttk.Button):
         if key=="alanlar":
             note.configure(text="1–18 konumlarını sırayla girin. Bu tablo tür başına seviyelerin önüne geçer.")
         for i,title in enumerate(fields):
-            ttk.Label(grid,text="En erken (sa:dk:sn)" if title=="teslim" else title.capitalize() if title!="TP" else title,foreground=ui.GREEN).grid(row=0,column=i,padx=6,pady=6)
+            ttk.Label(grid,text="En erken (sa:dk:sn)" if title=="teslim" else title.capitalize() if title!="TP" else title,foreground=ui.ACCENT).grid(row=0,column=i,padx=6,pady=6)
         def add(raw=None):
             if key in SINGLE and rows:
                 return

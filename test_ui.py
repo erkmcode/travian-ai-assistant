@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from unittest.mock import patch
 from travian import ui
@@ -81,7 +82,7 @@ class InterfaceTests(unittest.TestCase):
                         window = screen.window
                         window.attributes("-alpha", 0)
                         screen.show_note("Eksik veya eski alanları güncelleyin. " * 20)
-                        buttons = {w["text"]: w for w in descendants(window) if isinstance(w, tk.Button)}
+                        buttons = {w["text"]: w for w in descendants(window) if isinstance(w, ttk.Button)}
                         for size in ("800x540", "1240x760", "800x540"):
                             with self.subTest(size=size):
                                 window.geometry(size)
@@ -152,14 +153,21 @@ class InterfaceTests(unittest.TestCase):
                         self.assertLess(panel.active.canvas.yview()[1], 1)
                         for button, (_, ids) in zip(panel.tabs, GROUPS):
                             button.invoke()
-                            self.assertEqual(button["bg"], ui.GREEN)
+                            self.assertEqual(button["style"], "Selected.Nav.TButton")
+                            self.assertEqual(sum(tab["style"] == "Selected.Nav.TButton" for tab in panel.tabs), 1)
                             for i in ids:
                                 panel.show(i)
                                 root.update()
                                 page = panel.pages[i]
                                 self.assertTrue(page.winfo_ismapped())
-                                self.assertGreaterEqual(page.winfo_height(), page.winfo_reqheight())
-                                self.assertGreaterEqual(page.winfo_width(), page.winfo_reqwidth())
+                                if i == 11:
+                                    emergency = panel.robot.emergency_button
+                                    self.assertTrue(emergency.winfo_viewable())
+                                    self.assertLessEqual(emergency.winfo_rooty()+emergency.winfo_height(),
+                                                         root.winfo_rooty()+root.winfo_height())
+                                else:
+                                    self.assertGreaterEqual(page.winfo_height(), page.winfo_reqheight())
+                                    self.assertGreaterEqual(page.winfo_width(), page.winfo_reqwidth())
                         root.geometry("1280x800")
                         root.update()
                         self.assertGreater(panel.active.winfo_width(), 900)

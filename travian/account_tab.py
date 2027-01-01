@@ -119,7 +119,7 @@ class AccountTab:
                              self.examples[1].village.identity:mv.Role("Savunma köyü")}
         bar = panel.frame(overview)
         bar.pack(fill="x",padx=10,pady=(14,0))
-        panel.label(bar,"Hesap özeti",16,ui.GREEN,True).pack(side="left")
+        panel.label(bar,"Hesap özeti",16,ui.ACCENT,True).pack(side="left")
         self.accounts = ttk.Combobox(bar,state="readonly",width=28)
         self.accounts.pack(side="left",padx=8)
         self.accounts.bind("<<ComboboxSelected>>",self.select)
@@ -133,7 +133,7 @@ class AccountTab:
         self.table = ttk.Treeview(holder,columns=columns,show="headings",height=4)
         ui.scroll_table(self.table)
         self.table.tag_configure("Sentetik",foreground=ui.WARNING)
-        self.table.tag_configure("Gerçek",foreground=ui.GREEN)
+        self.table.tag_configure("Gerçek",foreground=ui.ACCENT)
         for key in columns:
             self.table.heading(key,text=key)
         self.table.bind("<<TreeviewSelect>>",self.table_select)
@@ -231,7 +231,7 @@ class AccountTab:
         scroll = ttk.Scrollbar(strategy,command=self.output.yview)
         self.output.configure(yscrollcommand=scroll.set)
         self.output.tag_configure("uyarı",foreground=ui.WARNING)
-        self.output.tag_configure("tahmin",foreground=ui.GREEN)
+        self.output.tag_configure("tahmin",foreground=ui.ACCENT)
         scroll.pack(side="right",fill="y")
         self.output.pack(fill="both",expand=True)
 

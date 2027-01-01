@@ -1,14 +1,15 @@
 """Ortak Tk görünümü ve kaydırılabilir çalışma alanı."""
 from pathlib import Path
+import os
 import tkinter as tk
 from tkinter import ttk, font
 
-PREFERENCE = Path.home() / ".travian_ai_theme"
+PREFERENCE = Path(os.environ.get("TRAVIAN_THEME_FILE", Path.home() / ".travian_ai_theme"))
 
 
 def theme_name():
     try:
-        if PREFERENCE.read_text(encoding="utf8").strip() == "Açık":
+        if PREFERENCE.read_text(encoding="utf-8-sig").strip() == "Açık":
             return "Açık"
     except (OSError, UnicodeError):
         pass
@@ -16,47 +17,148 @@ def theme_name():
 
 
 THEME = theme_name()
-BG, CARD, INPUT = "#0F172A", "#1E293B", "#334155"
-FG, MUTED, GREEN = "#F8FAFC", "#CBD5E1", "#2DD4BF"
-SUCCESS, WARNING, ERROR = "#22C55E", "#F59E0B", "#FF8585"
+BG, CARD, INPUT, BORDER = "#101010", "#202020", "#383838", "#333333"
+FG, MUTED, HOVER, DISABLED = "#F5F5F5", "#A0A0A0", "#494949", "#777777"
+SUCCESS, WARNING, ERROR = "#87D8A0", "#FFD176", "#FF9999"
+DANGER, DANGER_HOVER = "#922D35", "#AD3640"
 if THEME == "Açık":
-    BG, CARD, INPUT = "#EFF4F9", "#FFFFFF", "#E2E8F0"
-    FG, MUTED, GREEN = "#0F172A", "#334155", "#0F766E"
-    SUCCESS, WARNING, ERROR = "#15803D", "#92400E", "#B91C1C"
+    BG, CARD, INPUT, BORDER = "#F3F3F3", "#FFFFFF", "#EAEAEA", "#D5D5D5"
+    FG, MUTED, HOVER, DISABLED = "#181818", "#595959", "#DBDBDB", "#757575"
+    SUCCESS, WARNING, ERROR = "#17633A", "#805200", "#A5212B"
+ON_DANGER = "#FFFFFF"
+ACCENT = FG
+
+
+ICON_PATHS = {
+    "overview": (((2,2),(13,2),(13,13),(2,13),(2,2)), ((7,2),(7,13)), ((7,7),(13,7))),
+    "village": (((1,7),(7,2),(14,7)), ((3,6),(3,13),(12,13),(12,6)), ((6,13),(6,9),(9,9),(9,13))),
+    "strategy": (((2,12),(6,8),(8,10),(13,4)), ((9,4),(13,4),(13,8)), ((2,3),(2,13),(13,13))),
+    "army": (((7,1),(13,4),(12,10),(7,14),(2,10),(1,4),(7,1)), ((7,4),(7,10)), ((4,7),(10,7))),
+    "robot": (((2,5),(13,5),(13,13),(2,13),(2,5)), ((7,5),(7,2)), ((5,2),(9,2)), ((5,8),(5,9)), ((10,8),(10,9))),
+    "vision": (((1,7),(4,4),(7,3),(10,4),(14,7),(10,10),(7,11),(4,10),(1,7)), ((6,6),(9,6),(9,8),(6,8),(6,6))),
+    "knowledge": (((7,4),(4,2),(1,2),(1,12),(4,12),(7,14),(10,12),(14,12),(14,2),(10,2),(7,4),(7,14)),),
+    "settings": (((2,4),(13,4)), ((2,8),(13,8)), ((2,12),(13,12)), ((5,2),(5,6)), ((10,6),(10,10)), ((7,10),(7,14))),
+    "play": (((4,2),(12,7),(4,13),(4,2)),),
+    "pause": (((5,3),(5,12)), ((10,3),(10,12))),
+    "stop": (((3,3),(12,3),(12,12),(3,12),(3,3)),),
+    "emergency": (((5,1),(10,1),(14,5),(14,10),(10,14),(5,14),(1,10),(1,5),(5,1)), ((7,4),(7,8)), ((7,11),(8,11))),
+    "save": (((2,2),(10,2),(13,5),(13,13),(2,13),(2,2)), ((5,2),(5,6),(10,6),(10,2)), ((5,13),(5,9),(10,9),(10,13))),
+    "capture": (((1,5),(4,5),(5,3),(10,3),(11,5),(14,5),(14,13),(1,13),(1,5)), ((6,7),(9,7),(10,9),(9,11),(6,11),(5,9),(6,7))),
+    "confirm": (((2,8),(6,12),(13,4)),),
+}
+ACTION_ICONS = {
+    "Başlat": "play", "Başlat / Devam": "play", "Devam et": "play", "Köyü sürdür": "play",
+    "Duraklat": "pause", "Köyü duraklat": "pause", "Durdur": "stop", "Hesabı durdur": "stop",
+    "Acil durdur": "emergency", "Kaydet": "save", "Hesapla ve kaydet": "save",
+    "Rolü kaydet": "save", "Ekran Yakala": "capture", "İşlemi onayla": "confirm",
+}
+
+
+def icon(widget, name, color=FG):
+    root = widget._root()
+    size = max(16, round(16*widget.winfo_fpixels("1i")/96))
+    key = name, color, size
+    if key not in root._icons:
+        image = tk.PhotoImage(master=root, width=size+1, height=size+1)
+        for path in ICON_PATHS[name]:
+            for (x, y), (end_x, end_y) in zip(path, path[1:]):
+                steps = max(abs(end_x-x), abs(end_y-y))*2
+                for step in range(steps+1):
+                    px = round((x+(end_x-x)*step/steps)*size/16)
+                    py = round((y+(end_y-y)*step/steps)*size/16)
+                    image.put(color, to=(px, py, px+2, py+2))
+        root._icons[key] = image
+    return root._icons[key]
+
+
+def button_surface(root, fill, border):
+    # Merkezde geniş bir karo kullanmak Tk'nin çizim sırasında çok sayıda
+    # küçük resim kopyalamasını önler.
+    image = tk.PhotoImage(master=root, width=70, height=30)
+    for y in range(30):
+        row = min(y, 29-y)
+        inset = (5, 3, 2, 1, 1, 0)[min(row, 5)]
+        image.put(border, to=(inset, y, 70-inset, y+1))
+        if row:
+            inner = max(inset+1, (5, 3, 2, 1, 1, 0)[min(row-1, 5)])
+            image.put(fill, to=(inner, y, 70-inner, y+1))
+    return image
 
 
 def configure(root):
     root.configure(bg=BG)
     root.option_add("*Font", "{Segoe UI} 10")
-    for key, value in dict(background=INPUT, foreground=FG,
-                           selectBackground=GREEN, selectForeground=BG).items():
-        root.option_add("*Listbox." + key, value)
+    for widget in ("Listbox", "Text", "Menu", "Entry"):
+        for key, value in dict(background=INPUT, foreground=FG, insertBackground=FG,
+                               selectBackground=ACCENT, selectForeground=BG,
+                               activeBackground=ACCENT, activeForeground=BG).items():
+            root.option_add(f"*{widget}.{key}", value)
     style = ttk.Style(root)
     style.theme_use("clam")
     style.configure(".", font=("Segoe UI", 10), background=CARD, foreground=FG,
-                    fieldbackground=INPUT, bordercolor=CARD, lightcolor=CARD,
-                    darkcolor=CARD, arrowcolor=GREEN, insertcolor=FG,
-                    selectbackground=GREEN, selectforeground=BG)
+                    fieldbackground=INPUT, bordercolor=BORDER, lightcolor=BORDER,
+                    darkcolor=BORDER, arrowcolor=FG, insertcolor=FG,
+                    selectbackground=ACCENT, selectforeground=BG)
     for key in ("TCombobox", "TEntry"):
         style.configure(key, padding=4)
         style.map(key, fieldbackground=[("readonly", INPUT), ("disabled", CARD)],
                   foreground=[("disabled", MUTED), ("readonly", FG)],
                   background=[("active", INPUT), ("readonly", INPUT)])
-    for key in ("TButton", "TCheckbutton", "TRadiobutton", "Treeview.Heading"):
-        style.map(key, background=[("active", INPUT)], foreground=[("active", FG)])
-    style.configure("TButton", padding=(10, max(3, 8 - round((root.winfo_fpixels("1i")-96)/10))), background=INPUT)
-    style.configure("TNotebook.Tab", padding=(12, 8), background=INPUT, font=("Segoe UI",10,"bold"))
-    style.configure("Horizontal.TProgressbar", troughcolor=INPUT, background=GREEN, borderwidth=0)
+    for key in ("TCheckbutton", "TRadiobutton", "Treeview.Heading", "TMenubutton"):
+        style.map(key, background=[("active", HOVER)], foreground=[("disabled", MUTED), ("active", FG)])
+    for key in ("TCheckbutton", "TRadiobutton"):
+        style.configure(key, indicatorbackground=INPUT, indicatorforeground=FG)
+        style.map(key, indicatorbackground=[("selected", ACCENT)], indicatorforeground=[("selected", BG)])
+    for orientation in ("Vertical", "Horizontal"):
+        style.configure(f"{orientation}.TScrollbar", background=INPUT, troughcolor=BG, bordercolor=BORDER,
+                        lightcolor=INPUT, darkcolor=INPUT, arrowcolor=MUTED, gripcount=0)
+        style.map(f"{orientation}.TScrollbar", background=[("active", HOVER)])
+    interpreter = root._root()
+    interpreter._icons = getattr(interpreter, "_icons", {})
+    surfaces = getattr(interpreter, "_button_surfaces", {})
+    interpreter._button_surfaces = surfaces
+    button_font = font.Font(root=root, font=("Segoe UI", 10))
+    padding = max(5, (36-button_font.metrics("linespace"))//2)
+    for name, normal, hover, ink, border in (
+            ("TButton", INPUT, HOVER, FG, BORDER),
+            ("Primary.TButton", ACCENT, MUTED, BG, ACCENT),
+            ("Danger.TButton", DANGER, DANGER_HOVER, ON_DANGER, DANGER),
+            ("Nav.TButton", BG, INPUT, MUTED, BG),
+            ("Selected.Nav.TButton", INPUT, HOVER, FG, MUTED)):
+        element = name+".Surface"
+        if name not in surfaces:
+            images = surfaces[name] = tuple(button_surface(interpreter, fill, edge) for fill, edge in (
+                (normal, border), (INPUT, BORDER), (hover, ink), (hover, border)))
+            style.element_create(element, "image", images[0], ("disabled", images[1]),
+                                 ("pressed", images[2]), ("active", images[3]),
+                                 border=6, padding=0, width=14, height=14, sticky="nsew")
+        style.layout(name, [(element, {"sticky": "nsew", "children": [
+            ("Button.focus", {"sticky": "nsew", "children": [
+                ("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "nsew"})]})
+            ]})
+        ]})])
+        style.configure(name, padding=(10, padding), foreground=ink, background=normal, relief="flat",
+                        bordercolor=border, lightcolor=normal, darkcolor=normal,
+                        focuscolor=FG if ink != BG else BG,
+                        anchor="w" if "Nav" in name else "center")
+        style.map(name, foreground=[("disabled", MUTED), ("!disabled", ink)])
+        style.map(name, background=[("disabled", INPUT), ("pressed", hover), ("active", hover)],
+                  lightcolor=[("active", hover)], darkcolor=[("active", hover)],
+                  bordercolor=[("focus", FG), ("disabled", BORDER)])
+    style.configure("Compact.TButton", padding=(7, 4))
+    style.configure("Compact.Primary.TButton", padding=(7, 4))
+    style.configure("TNotebook.Tab", padding=(8, 6), background=INPUT, lightcolor=INPUT, darkcolor=INPUT,
+                    font=("Segoe UI", 9, "bold"))
+    style.configure("Horizontal.TProgressbar", troughcolor=INPUT, background=ACCENT, borderwidth=0)
     style.configure("Treeview", borderwidth=0)
-    style.map("TEntry", bordercolor=[("focus", GREEN)])
+    style.map("TEntry", bordercolor=[("focus", ACCENT)])
     style.configure("TNotebook", borderwidth=0)
     for key in ("Treeview", "TNotebook.Tab"):
-        style.map(key, background=[("selected", GREEN), ("active", INPUT)],
-                  foreground=[("selected", BG), ("active", FG)])
-    style.configure("Treeview", rowheight=max(32,font.Font(root=root,font=("Segoe UI",11)).metrics("linespace")+10), background=CARD, fieldbackground=CARD,
-                    font=("Segoe UI", 11))
-    style.configure("Treeview.Heading", background=INPUT, padding=6,
-                    font=("Segoe UI", 11, "bold"))
+        style.map(key, background=[("selected", ACCENT), ("active", HOVER)],
+                  foreground=[("disabled", MUTED), ("selected", BG), ("active", FG)])
+    style.configure("Treeview", rowheight=font.Font(root=root,font=("Segoe UI", 10)).metrics("linespace")+9,
+                    background=CARD, fieldbackground=CARD, font=("Segoe UI", 10))
+    style.configure("Treeview.Heading", background=INPUT, padding=6, font=("Segoe UI", 10, "bold"))
 
 
 def scroll_table(table):
@@ -81,21 +183,16 @@ def fit_columns(table):
         for i,value in enumerate(table.item(row,"values")):
             widths[i] = max(widths[i],body.measure(str(value))+24)
     for key,width in zip(table["columns"],widths):
-        table.column(key,width=width,minwidth=width)
-
-
-def button_padding(widget, size):
-    probe = tk.Button(widget, text="Ölçü", font=("Segoe UI", size), bd=0,
-                      highlightthickness=1, pady=0)
-    padding = max(0, (40 - probe.winfo_reqheight()) // 2)
-    probe.destroy()
-    return padding
+        table.column(key,width=width,minwidth=width,stretch=True)
 
 
 def wrap_label(label, container, inset=0):
     label.configure(wraplength=100, justify="left")
-    container.bind("<Configure>", lambda e: label.configure(
-        wraplength=max(100, e.width-inset)), add="+")
+    def resize(event):
+        width = max(100, event.width-inset)
+        if int(label.cget("wraplength")) != width:
+            label.configure(wraplength=width)
+    container.bind("<Configure>", resize, add="+")
 
 
 class ActionRow(tk.Frame):
@@ -114,9 +211,12 @@ class ActionRow(tk.Frame):
             width = widget.winfo_reqwidth() + 4
             if x and x + width > available:
                 x, y = 0, y + height
-            widget.place(x=x+2, y=y+height//2, anchor="w")
+            placement = widget.place_info()
+            if placement.get("x") != str(x+2) or placement.get("y") != str(y+height//2):
+                widget.place(x=x+2, y=y+height//2, anchor="w")
             x += width
-        self.configure(height=y+height)
+        if int(self.cget("height")) != y+height:
+            self.configure(height=y+height)
 
 
 class Viewport(tk.Frame):

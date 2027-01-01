@@ -3,6 +3,7 @@ from queue import Empty, Queue
 from threading import Thread
 from tkinter import ttk
 
+from . import ui
 from .action_example import example_session
 from .experience_recording import SessionExperiences
 from .operations import WorkMode
@@ -15,21 +16,21 @@ class AutomaticControls:
     def __init__(self, panel, page):
         self.panel = panel
         self.session = self.thread = None
+        self.summary = ("Hazır", 0, 0)
         self.commands, self.messages = Queue(), Queue()
-        row = panel.frame(page)
+        row = ui.ActionRow(page)
         row.pack(fill="x")
-        panel.label(row, "Otomatik işlem • Sentetik kabul senaryosu").pack(side="left", padx=3)
+        panel.label(row, "Sentetik otomatik işlem", 13, bold=True)
         self.mode = ttk.Combobox(row, values=[mode.value for mode in self.MODES], width=29, state="readonly")
         self.mode.current(0)
-        self.mode.pack(side="left")
-        row = panel.frame(page)
+        row = ui.ActionRow(page)
         row.pack(fill="x")
         for label, command in (("Başlat / Devam", "start"), ("Duraklat", "pause"),
                                ("İşlemi onayla", "approve"), ("Durdur", "stop")):
-            panel.button(row, label, lambda command=command: self.command(command), False).pack(side="left", padx=2)
+            panel.button(row, label, lambda command=command: self.command(command), command == "start")
         self.note = panel.label(page, "Otomatik işlem • Hazır")
-        self.note.configure(wraplength=720, justify="left")
-        self.note.pack(anchor="w")
+        self.note.pack(fill="x", padx=6, pady=6)
+        ui.wrap_label(self.note, page, 12)
 
     def command(self, command, *, emergency=False):
         if command == "stop":
@@ -42,6 +43,7 @@ class AutomaticControls:
             self.commands.put((command, target.operation.action_id if target else None))
         elif command == "start":
             self.session = example_session(mode=WorkMode(self.mode.get()))
+            self.summary = ("Başlatılıyor", 0, 0)
             self.commands, self.messages = Queue(), Queue()
             self.mode.configure(state="disabled")
             self.thread = Thread(target=self.worker, daemon=True)
@@ -76,6 +78,7 @@ class AutomaticControls:
                     session.experiences.cancel(session.pending.operation.action_id)
             except Exception:
                 session.stop()
+                self.summary = ("Hata", len(session.verified), len(session.history))
                 self.messages.put("Otomatik işlem • Günlük veya yerel oturum hatası. İşlem geçmişini inceleyin.")
                 break
             upcoming = session.pending if session.state in ("Onay bekleniyor", "Öneri hazır") else session.next_candidate()
@@ -89,6 +92,7 @@ class AutomaticControls:
                 if session.history[-1].status != "Tamamlandı":
                     line += "\n" + session.history[-1].detail
             self.messages.put(line)
+            self.summary = (session.state, len(session.verified), len(session.history))
             if session.state not in ("Hazır", "Çalışıyor", "Onay bekleniyor", "Duraklatıldı"):
                 break
 
@@ -101,5 +105,5 @@ class AutomaticControls:
                 break
         if new is not None and self.note.cget("text") != new:
             self.note.configure(text=new)
-        if self.thread and not self.thread.is_alive() and self.mode.cget("state") == "disabled":
+        if self.thread and not self.thread.is_alive() and self.mode.instate(("disabled",)):
             self.mode.configure(state="readonly")

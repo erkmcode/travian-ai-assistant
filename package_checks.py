@@ -38,9 +38,9 @@ class PackageChecks(unittest.TestCase):
                     yield child.cget("text")
                 yield from labels(child)
 
-        self.assertEqual(__version__, "3.0.0")
-        self.assertIn("v3.0.0", self.root.title())
-        self.assertEqual(sum("v3.0.0" in value for value in labels(self.root)), 2)
+        self.assertEqual(__version__, "3.0.1")
+        self.assertIn("v3.0.1", self.root.title())
+        self.assertEqual(sum("v3.0.1" in value for value in labels(self.root)), 2)
 
     def test_main_menus(self):
         for button, (_, pages) in zip(self.panel.tabs, GROUPS, strict=True):
@@ -132,7 +132,10 @@ class PackageChecks(unittest.TestCase):
 
 
 def run(report):
+    from test_acceptance301 import GuiAcceptance
+
     with report.open("w", encoding="utf-8") as stream:
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(PackageChecks)
+        suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(case)
+                                   for case in (PackageChecks, GuiAcceptance))
         result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
     return int(not result.wasSuccessful())

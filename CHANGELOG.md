@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## v3.0.1 • 1 Ocak 2027
+
+- Sekiz ana ekrana ortak açık/koyu tema, Segoe UI, ikonlu gezinme ve durumlara duyarlı kontroller uygulandı.
+- Robot Kontrol Merkezi altı sekmeye ayrıldı. Özet ve acil durdurma sekmelerin üstünde sabit kaldı.
+- Deneyim geçmişine seçili öğrenme profili, okunabilir durumlar, ilerleme ve aday ağırlıkları için açık etkinleştirme onayı eklendi.
+- Geçici SQLite ile sekiz GUI kabul akışı ve iki temalı yerleşim denetimi eklendi. Windows x64 hedefi `dist/Travian301` oldu.
+
 ## v3.0.0 • 1 Ocak 2027
 
 - Yerel gözlem, karar, yazım güvenliği, çoklu köy, deneyim analizi ve kontrollü öğrenme aynı sürümde birleştirildi.

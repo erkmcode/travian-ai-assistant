@@ -241,7 +241,7 @@ class SettlementTab:
         self.limit.pack(side="left")
         self.progress = ttk.Progressbar(controls,length=110)
         self.progress.pack(side="left",padx=5)
-        self.note = panel.label(page,"",color=ui.GREEN)
+        self.note = panel.label(page,"",color=ui.ACCENT)
         self.note.configure(wraplength=870,justify="left")
         self.note.pack(fill="x",pady=6)
         panel.label(page,"Düzenlenebilir yerel kopya • Kaynak sırası odun, tuğla, demir, tahıl • Süre • saat:dakika:saniye").pack(anchor="w")
@@ -276,7 +276,7 @@ class SettlementTab:
                 self.inputs[k] = widget
         results = panel.frame(book)
         book.add(results, text="Gelişim planı")
-        self.headline = panel.label(results, "", 11, ui.GREEN, True)
+        self.headline = panel.label(results, "", 11, ui.ACCENT, True)
         self.headline.configure(justify="left", wraplength=850)
         self.headline.pack(fill="x", padx=8)
         self.steps = ui.result_table(results, ("Adım","İşlem","Hedef","Başlangıç","Bitiş","Süre","Bekleme","Gerekçe ve maliyet"), 6)
@@ -300,7 +300,7 @@ class SettlementTab:
         for title in ("Ayrıntılar","Girdi rehberi"):
             frame = panel.frame(book)
             book.add(frame,text=title)
-            area = tk.Text(frame,width=88,height=19,bg=ui.BG,fg=ui.FG,insertbackground=ui.GREEN,wrap="word")
+            area = tk.Text(frame,width=88,height=19,bg=ui.BG,fg=ui.FG,insertbackground=ui.ACCENT,wrap="word")
             scroll = ttk.Scrollbar(frame,command=area.yview)
             area.configure(yscrollcommand=scroll.set)
             scroll.pack(side="right",fill="y")

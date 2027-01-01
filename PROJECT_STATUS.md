@@ -1,5 +1,13 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.0.1 • Arayüz ve Windows kabulü
+
+`v3.0.1-interface` dalı `2a3ce87` tabanından açıldı. Merkezi açık/koyu tasarım, ikonlu sol menü, ortak kontroller, altı robot sekmesi ve sabit acil durdurma uygulandı. Deneyim geçmişi öğrenme profilini ve sınama durumunu gösteriyor. Etkinleştirme ayrı kullanıcı onayı gerektiriyor.
+
+İki temada 18 yerleşim koşulu ve 70 pencere görüntüsü denetlendi. Kaynak ve paket GUI kabulü 11/11 sentetik makbuzu, 5 köyde 17 işlemi, ayrı süreçte DB kalıcılığını ve yazım öncesi acil durdurmayı doğruladı. `dist/Travian301` paketinde iki temada 20/20’şer test tamamlandı. Yalıtılmış normal EXE açılışı ve kapanışı geçti. [v3.0.1 sürüm notları](RELEASE_NOTES_v301.md)
+
+Çevrimdışı Chromium dâhil tam regresyon 633/633 geçti. SQLite bütünlük sonuçları `ok`, yabancı anahtar ihlali 0. Kullanıcı DB’leri ile eski EXE’lerin dosya özetleri eşleşti. Masaüstündeki `Travian AI Asistan v3.0.1.lnk` kısayolunun yeni paketi hedeflediği doğrulandı.
+
 ## v3.0.0 • Nihai entegrasyon ve Windows paketi
 
 `v3.0.0-final-integration` dalı kabul edilen `8ae1d93` temelinden açıldı. Yerel gözlem, karar, işlem, çoklu köy, deneyim DB’si, analiz ve öğrenme senaryoları doğrulandı. Robot Kontrol Merkezi’nin %150 ölçeklemede kesilen öğrenme menüsü görünür hâle getirildi. Başlatma, duraklatma, sürdürme ve durdurma durumları yalıtılmış bir Tk oturumunda izlendi.

@@ -7,6 +7,7 @@ from time import monotonic
 import tkinter as tk
 from tkinter import ttk
 
+from . import ui
 from .frames import Scan
 from .observation import Monitor, Origin
 from .observation_sources import DOMReader, OCRReader, SimulatorReader, open_dom
@@ -22,25 +23,23 @@ class ObservationControls:
         self.manual = Event()
         self.commands, self.messages = Queue(), Queue()
         self.view = ("Durdu", None, 60, "")
-        box = panel.frame(page)
+        box = ui.ActionRow(page)
         box.pack(fill="x")
-        panel.label(box, "Yerel gözlem").pack(side="left", padx=3)
+        panel.label(box, "Yerel gözlem", 13, bold=True)
         self.origin = ttk.Combobox(box, values=[o.value for o in Origin if o is not Origin.APPROVED],
                                   state="readonly", width=20)
         self.origin.current(0)
-        self.origin.pack(side="left", padx=3)
         self.seconds = tk.StringVar(page, "30")
         self.interval = ttk.Spinbox(box, from_=1, to=3600, textvariable=self.seconds, width=5)
-        self.interval.pack(side="left")
-        panel.label(box, "sn").pack(side="left", padx=3)
-        box = panel.frame(page)
+        panel.label(box, "sn")
+        box = ui.ActionRow(page)
         box.pack(fill="x")
         for label, command in (("Başlat / Devam", "start"), ("Duraklat", "pause"),
                                ("Durdur", "stop"), ("Şimdi oku", "read")):
-            panel.button(box, label, lambda command=command: self.command(command), False).pack(side="left", padx=2)
+            panel.button(box, label, lambda command=command: self.command(command), command == "start")
         self.note = panel.label(page, "")
-        self.note.configure(wraplength=700, justify="left")
-        self.note.pack(anchor="w")
+        self.note.pack(fill="x", padx=6, pady=6)
+        ui.wrap_label(self.note, page, 12)
 
     def command(self, command):
         if command == "stop":
@@ -141,6 +140,6 @@ class ObservationControls:
             line += f" • {error}"
         if self.note.cget("text") != line:
             self.note.configure(text=line)
-        if self.thread and not self.thread.is_alive() and self.origin.cget("state") == "disabled":
+        if self.thread and not self.thread.is_alive() and self.origin.instate(("disabled",)):
             self.origin.configure(state="readonly")
             self.interval.configure(state="normal")

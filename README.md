@@ -1,10 +1,10 @@
 # Travian AI Assistant
 
-## Kaynak sürümü v3.0.0
+## Kaynak sürümü v3.0.1
 
-Robot Kontrol Merkezi son gözlemi, plan gerekçesini, işlem sonucunu, makbuz analizini ve öğrenme sürümünü aynı oturum özetinde gösterir. Yerel robot, yeterli yeni doğrulanmış deneyim biriktiğinde kontrollü sınamayı çalıştırır. **Deneyim geçmişi → Adaptif öğrenme** menüsünde 24, 72 ve 168 saatlik sonuçları ve geri dönüş gerekçesini inceleyin. Etkin ağırlıklar köy ve izin profiline bağlıdır. [v3.0.0 sürüm notları](RELEASE_NOTES_v300.md)
+Robot Kontrol Merkezi’nde durum kartları, temel kontroller ve acil durdurma sabit üst bölümde bulunur. Robot ayarları, oturum sonucu, gözlem, işlem motoru, çoklu köy ve deneyim ayrı sekmelerde açılır. **Deneyim ve öğrenme → Deneyim geçmişini aç → Adaptif öğrenme** yoluyla kontrollü sınamayı çalıştırın ve 24, 72 ve 168 saatlik sonuçları inceleyin. Doğrulanmış aday ağırlıkları etkinleştirmek için ayrı onay gerekir. [v3.0.1 sürüm notları](RELEASE_NOTES_v301.md)
 
-Windows x64 paketini `dist/Travian300/Travian300.exe` ile açın. EXE ve `_internal` klasörünü birlikte taşıyın. `BASLAT.bat --exe` v3.0.0 paketini oluşturur. Normal açılış uygulamanın yerel verilerini `%LOCALAPPDATA%/TravianBeta` altında tutar.
+Windows x64 paketini `dist/Travian301/Travian301.exe` ile açın. EXE ve `_internal` klasörünü birlikte taşıyın. `BASLAT.bat --exe` v3.0.1 paketini oluşturur. Normal açılış uygulamanın yerel verilerini `%LOCALAPPDATA%/TravianBeta` altında tutar.
 
 ## v2.7.0 adaptif öğrenme
 

@@ -75,7 +75,7 @@ class DashboardTests(unittest.TestCase):
                     panel.show(i)
                 panel.go.invoke()
                 end = time.monotonic()+15
-                while panel.go["state"] == "disabled" and time.monotonic() < end:
+                while panel.go.instate(("disabled",)) and time.monotonic() < end:
                     root.update()
                     time.sleep(.02)
                 self.assertIn("27:05:30", panel.metrics[1]["text"])

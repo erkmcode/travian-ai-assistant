@@ -17,6 +17,10 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--package-test":
         from package_checks import run
         raise SystemExit(run(Path(sys.argv[2])))
+    if len(sys.argv) == 4 and sys.argv[1] == "--package-check-reopen":
+        from test_acceptance301 import reopened_experiences
+        reopened_experiences(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
     root = tk.Tk()
     if "--ocr-test" in sys.argv:
         root.withdraw()

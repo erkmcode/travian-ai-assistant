@@ -1,6 +1,15 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v3.0.1 • Profesyonel arayüz ve yerel paket kabulü tamamlandı
+v3.0.0 tabanı üzerinde v3.0.1-interface dalı açıldı.
+Ortak açık/koyu tema, ikonlu menü, robot bölümleri, sabit acil durdurma ve öğrenme onayı uygulandı.
+Sekiz GUI kabul akışı, 18 yerleşim koşulu ve çevrimdışı Chromium dâhil 633/633 tam regresyon geçti.
+Travian301 paketi iki temada 20/20’şer testten geçti. Açılış, kapanış ve masaüstü kısayolu doğrulandı.
+İki SQLite veritabanı ile eski EXE’lerin SHA-256 değerleri eşleşti. SQLite bütünlük sonucu ok, yabancı anahtar ihlali 0.
+Sıradaki görev v3.0.1-interface sürüm dalının incelemesi.
+
+ÖNCEKİ AŞAMA
 v3.0.0 • Nihai entegrasyon ve paket kabulü tamamlandı
 8ae1d93 temelinde v3.0.0-final-integration dalı açıldı.
 A • AGENTS.md, PR #2 inceleme kayıtları, paket altyapısı ve korunan dosyaların başlangıç özetleri kontrol edildi.

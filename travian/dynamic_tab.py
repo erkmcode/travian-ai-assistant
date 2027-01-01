@@ -75,7 +75,7 @@ class DynamicTab:
         ttk.Checkbutton(row,text="Başka saray yok",variable=self.palace).pack(side="left")
         panel.label(page,"Ağırlıklar 0–100 • Özel hedef örneği “depo 9” • Kaynak sırası odun, tuğla, demir, tahıl").pack(anchor="w")
         panel.label(page,"Asker, görev ve kahraman için İkinci köy formunu düzenleyip kaynak olarak seçin. Süreler plan başlangıcına göredir.").pack(anchor="w")
-        self.note = panel.label(page,"",11,ui.GREEN,True)
+        self.note = panel.label(page,"",11,ui.ACCENT,True)
         self.note.configure(wraplength=850,justify="left")
         self.note.pack(fill="x",pady=6)
         self.steps = ui.result_table(page, ui.OPTION_COLUMNS)
@@ -127,7 +127,7 @@ class DynamicTab:
 
     def show(self,message,body="",error=False):
         ui.fill_table(self.steps, [])
-        self.note.configure(text=message,fg=ui.WARNING if error else ui.GREEN)
+        self.note.configure(text=message,fg=ui.WARNING if error else ui.ACCENT)
         self.output.configure(state="normal")
         self.output.delete("1.0","end")
         self.output.insert("1.0",body)

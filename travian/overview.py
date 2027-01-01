@@ -119,7 +119,7 @@ class Resources:
             grid.columnconfigure(i, weight=1, uniform="stock")
             box = panel.frame(grid, ui.BG)
             box.grid(row=0, column=i, sticky="nsew", padx=4)
-            panel.label(box, name, 11, ui.GREEN, True).pack(fill="x", padx=10, pady=(7,2))
+            panel.label(box, name, 11, ui.ACCENT, True).pack(fill="x", padx=10, pady=(7,2))
             value = panel.label(box, "", 10)
             value.configure(justify="left", wraplength=205)
             value.pack(fill="x", padx=10)
@@ -178,7 +178,7 @@ class VillageCards:
             grid.columnconfigure(i, weight=1, uniform="queue")
             box.grid(row=0, column=i,
                      sticky="nsew", padx=4, pady=4)
-            panel.label(box, name, 11, ui.GREEN, True).pack(anchor="w", padx=12, pady=(8, 2))
+            panel.label(box, name, 11, ui.ACCENT, True).pack(anchor="w", padx=12, pady=(8, 2))
             value = panel.label(box, "—", 11)
             value.configure(justify="left", wraplength=380)
             value.pack(fill="x", padx=12, pady=(0, 10))

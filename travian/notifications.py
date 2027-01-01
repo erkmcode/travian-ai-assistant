@@ -2,6 +2,7 @@
 import json
 import re
 import tkinter as tk
+from tkinter import ttk
 from . import ui
 from datetime import datetime
 from http.client import HTTPSConnection
@@ -81,7 +82,7 @@ class Notifications:
             self.close()
 
         for title, action in (("Gönderimi etkinleştir", enable), ("Kapat ve anahtarı unut", disable)):
-            tk.Button(win, text=title, command=action, bg=ui.GREEN, fg=ui.BG, relief="flat", bd=0, pady=ui.button_padding(win, 10)).pack(side="left", padx=16, pady=14)
+            ttk.Button(win, text=title, command=action, style="Primary.TButton").pack(side="left", padx=16, pady=14)
 
     def _dismiss(self):
         self.window.destroy()

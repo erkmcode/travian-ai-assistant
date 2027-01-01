@@ -21,7 +21,7 @@ from threading import Thread, Event
 from queue import Queue, Empty
 
 from . import __version__, ui
-from .ui import BG, CARD, INPUT, FG, MUTED, GREEN, ActionRow, Viewport, wrap_label
+from .ui import BG, CARD, INPUT, FG, MUTED, ACCENT, ActionRow, Viewport, wrap_label
 from .overview import VillageCards, form_summary, Resources
 
 GROUPS = (
@@ -39,6 +39,7 @@ PAGES = ("Genel durum", "Köy ve profil", "Hammaddeler", "Seviyeler",
          "Travian Bilgi Bankası", "Ekonomik Strateji", "Askeri Strateji",
          "Robot Kontrol Merkezi", "Görüntü Merkezi", "Görünüm", "İkinci köy • Roma / Galya",
          "Dinamik Strateji", "Köy rolleri", "Hesap stratejisi")
+NAV_ICONS = ("overview", "village", "strategy", "army", "robot", "vision", "knowledge", "settings")
 
 
 class Panel:
@@ -60,31 +61,29 @@ class Panel:
         root.geometry(f"{min(1360,root.winfo_screenwidth()-40)}x{min(850,root.winfo_screenheight()-90)}")
         root.minsize(640, 400)
         ui.configure(root)
-        self.padding = ui.button_padding(root, 10)
         self.saved = villages(db)
         initial = form(next(iter(self.saved.values()), None))
         self.vars = {k: (tk.BooleanVar if type(x) is bool else tk.StringVar)(root, x)
                      for k, x in initial.items()}
         rail = Viewport(root, BG)
-        rail.configure(width=244)
+        rail.configure(width=max(212, ui.font.Font(root=root, font=("Segoe UI", 10)).measure(
+            "Travian Bilgi Bankası")+65))
         rail.grid_propagate(False)
         rail.pack(side="left", fill="y")
         nav = rail.content
         self.label(nav, "Travian AI", 17, FG, True).pack(anchor="w", padx=15, pady=(18, 0))
-        self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, GREEN).pack(anchor="w", padx=16, pady=(0, 16))
+        self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, ACCENT).pack(anchor="w", padx=16, pady=(0, 16))
         self.tabs = []
-        menu_padding = ui.button_padding(root, 12)
-        for title, ids in GROUPS:
-            btn = self.button(nav, title, lambda i=ids[0]: self.show(i))
-            btn.configure(anchor="w", justify="left", wraplength=180, padx=6,
-                          font=("Segoe UI", 12), pady=menu_padding)
-            btn.pack(fill="x", padx=6, pady=3)
+        for (title, ids), icon in zip(GROUPS, NAV_ICONS, strict=True):
+            btn = self.button(nav, title, lambda i=ids[0]: self.show(i), icon=icon,
+                              style="Nav.TButton")
+            btn.pack(fill="x", padx=8, pady=2)
             self.tabs.append(btn)
         self.button(nav, "Ekran Yakala", self.screen.show).pack(fill="x", padx=8, pady=(18, 4))
         self.go = self.button(nav, "Hesapla ve kaydet", self.run, True)
         self.go.pack(fill="x", padx=8, pady=3)
         self.button(nav, "Kaydet", self.save).pack(fill="x", padx=8, pady=3)
-        self.status = self.label(root, "", 10, GREEN)
+        self.status = self.label(root, "", 10, ACCENT)
         self.connection = self.label(root, "", 10, MUTED)
         for line in (self.status, self.connection):
             line.pack(side="bottom", fill="x", padx=12, pady=2)
@@ -92,10 +91,11 @@ class Panel:
         self.views, self.pages = [], []
         self.active = None
         for i, name in enumerate(PAGES):
-            view = Viewport(root)
-            view.grid_propagate(False)
+            view = self.frame(root) if i == 11 else Viewport(root)
             self.views.append(view)
-            area = view.content
+            if isinstance(view, Viewport):
+                view.grid_propagate(False)
+            area = view.content if isinstance(view, Viewport) else view
             title, ids = next(group for group in GROUPS if i in group[1])
             self.label(area, title, 20, FG, True).pack(anchor="w", padx=16, pady=(10, 6))
             if len(ids) > 1:
@@ -106,13 +106,19 @@ class Panel:
             if i in (1,2,3,4,7):
                 if i == 1:
                     self.form_identity = tk.StringVar(root)
-                badge = self.label(area,"",11,GREEN,True)
+                badge = self.label(area,"",11,ACCENT,True)
                 badge.configure(textvariable=self.form_identity, wraplength=760, justify="left")
                 badge.pack(fill="x", padx=18)
             page = self.frame(area)
             page.pack(fill="both", expand=True, padx=8, pady=6)
             self.pages.append(page)
-        root.bind("<MouseWheel>", lambda e: (rail.wheel(e), self.active.wheel(e)), add="+")
+        def wheel(event):
+            rail.wheel(event)
+            if isinstance(self.active, Viewport):
+                self.active.wheel(event)
+            elif self.active is self.views[11]:
+                self.robot.wheel(event)
+        root.bind("<MouseWheel>", wheel, add="+")
         self.preferences()
         from .settlement_tab import SettlementTab
         self.settlement = SettlementTab(self,self.pages[14])
@@ -129,8 +135,6 @@ class Panel:
         self.dynamic = DynamicTab(self,self.pages[15])
         from .account_tab import AccountTab
         self.account = AccountTab(self,self.account_area,self.pages[16],self.pages[17])
-        self.button(self.pages[11],"Çoklu köy simülasyonu",lambda:self.show(17)).pack(anchor="w",before=self.robot.text)
-        self.button(self.pages[11],"Yerel hesap robotunu çalıştır",self.run_account_robot).pack(anchor="w",before=self.robot.text)
         for var in self.vars.values():
             var.trace_add("write", self.changed)
         self.show(0)
@@ -147,10 +151,16 @@ class Panel:
         return tk.Label(parent, text=text, bg=parent["bg"], fg=color, anchor="w",
                         font=("Segoe UI", size, "bold" if bold else "normal"))
 
-    def button(self, parent, title, fn, primary=False):
-        return tk.Button(parent, text=title, command=fn, bg=GREEN if primary else INPUT,
-                         fg=BG if primary else FG, relief="flat", padx=15, pady=self.padding, bd=0, highlightthickness=1, highlightbackground=parent["bg"], highlightcolor=FG, takefocus=True,
-                         activebackground=GREEN, activeforeground=BG, cursor="hand2")
+    def button(self, parent, title, fn, primary=False, *, icon=None, style=None):
+        style = style or ("Primary.TButton" if primary else "TButton")
+        name = icon or ui.ACTION_ICONS.get(title)
+        color = ui.ON_DANGER if style == "Danger.TButton" else BG if primary else FG
+        options = {"image": ui.icon(parent, name, color), "compound": "left"} if name else {}
+        return ttk.Button(parent, text=title, command=fn, style=style, cursor="hand2", **options)
+
+    def capture_button(self, parent, title, fn, primary=False):
+        return self.button(parent, title, fn, primary,
+                           style="Compact.Primary.TButton" if primary else "Compact.TButton")
 
     def show(self, i):
         if self.active:
@@ -158,7 +168,7 @@ class Panel:
         self.active = self.views[i]
         self.active.pack(fill="both", expand=True, padx=(0, 12), pady=12)
         for btn, (_, ids) in zip(self.tabs, GROUPS):
-            btn.configure(bg=GREEN if i in ids else INPUT, fg=BG if i in ids else FG)
+            btn.configure(style="Selected.Nav.TButton" if i in ids else "Nav.TButton")
         if i == 0:
             self.cards.refresh()
             self.account.refresh()
@@ -200,13 +210,13 @@ class Panel:
 
     def preferences(self):
         image = self.pages[12]
-        self.label(image, "Ekran yakalama ve onay", 16, GREEN, True).pack(anchor="w", padx=10)
+        self.label(image, "Ekran yakalama ve onay", 16, ACCENT, True).pack(anchor="w", padx=10)
         help_text = self.label(image, "Köyü açın ve pencereyi seçin. F8 ile yakalayın. Yalnızca onaylanan veriler kaydedilir.")
         wrap_label(help_text, self.views[12].canvas, 42)
         help_text.pack(fill="x", padx=10, pady=8)
         self.button(image, "Görüntü Merkezi’ni aç", self.screen.show, True).pack(anchor="w", padx=10)
         page = self.pages[13]
-        self.label(page, "Tema", 16, GREEN, True).pack(anchor="w", padx=10)
+        self.label(page, "Tema", 16, ACCENT, True).pack(anchor="w", padx=10)
         choice = ttk.Combobox(page, values=("Koyu", "Açık"), state="readonly")
         choice.set(ui.THEME)
         choice.pack(anchor="w", padx=10, pady=8)
@@ -254,12 +264,12 @@ class Panel:
                              state="readonly", width=width)
         else:
             w = tk.Entry(p, textvariable=self.vars[key], width=width, relief="flat",
-                         background=INPUT, fg=FG, insertbackground=GREEN)
+                         background=INPUT, fg=FG, insertbackground=ACCENT)
         w.grid(row=r, column=c, sticky="ew", padx=10, pady=5, ipady=4)
         return w
 
     def text(self, p, msg, r, c=0, span=1, title=False):
-        w = self.label(p, msg, 16 if title else 10, GREEN if title else MUTED, title)
+        w = self.label(p, msg, 16 if title else 10, ACCENT if title else MUTED, title)
         w.grid(row=r, column=c, columnspan=span, sticky="w", padx=10, pady=7)
         return w
 
@@ -268,7 +278,7 @@ class Panel:
         self.observed_page.pack_forget()
         (self.observed_page if observed else self.form_page).pack(fill="both",expand=True,before=self.account_area)
         for btn,selected in ((self.observed_button,observed),(self.form_button,not observed)):
-            btn.configure(bg=GREEN if selected else INPUT, fg=BG if selected else FG)
+            btn.configure(style="Primary.TButton" if selected else "TButton")
         if observed:
             self.cards.refresh()
             self.account.refresh()
@@ -298,7 +308,7 @@ class Panel:
         header.pack(fill="x", padx=16, pady=(8, 4))
         self.details = self.button(header, "24 saat ve alanlar", self.timeline)
         self.details.pack(side="right")
-        self.summary = self.label(header, "", 11, GREEN, True)
+        self.summary = self.label(header, "", 11, ACCENT, True)
         self.summary.pack(side="left")
         self.next_job = self.label(p, "", 10, FG, True)
         self.next_job.configure(wraplength=825, justify="left")
@@ -317,7 +327,7 @@ class Panel:
         self.cost = self.label(p, "", 10)
         self.cost.pack(fill="x", padx=18, pady=8)
         self.label(p, "Önerilen gelişim sırası   /   Hesaplama anından itibaren saat, dakika, saniye",
-                   10, GREEN, True).pack(fill="x", padx=18, pady=(0, 6))
+                   10, ACCENT, True).pack(fill="x", padx=18, pady=(0, 6))
         table = self.frame(p)
         table.pack(fill="both", expand=True, padx=16)
         self.tree = ttk.Treeview(table, columns=("a","b","c","d"), show="headings", height=5)
@@ -387,7 +397,7 @@ class Panel:
         self.check(buildings, "capital", "Başkent • alan 10 üstü", 9, 1)
         layout = self.frame(buildings)
         layout.grid(row=10, columnspan=6, sticky="ew")
-        self.layout_title = self.label(layout, "", 11, GREEN, True)
+        self.layout_title = self.label(layout, "", 11, ACCENT, True)
         self.layout_title.pack(anchor="w")
         self.layout = ui.result_table(layout, ("Konum", "Bölüm", "Tür", "Seviye", "Gözlem"), 8)
         self.text(queue, "Devam eden işler", 0, 0, 4, True)
@@ -411,7 +421,7 @@ class Panel:
         self.worker = None
         page = self.pages[6]
         self.label(page, "Sentetik HTML testi   •   Çevrimdışı Chromium   •   Oyun hesabına bağlanmaz",
-                   11, GREEN, True).pack(anchor="w", padx=16, pady=10)
+                   11, ACCENT, True).pack(anchor="w", padx=16, pady=10)
         bar = self.frame(page)
         bar.pack(fill="x", padx=12)
         self.controls = []
@@ -420,7 +430,7 @@ class Panel:
             btn = self.button(bar, title, lambda a=action: self.local_action(a))
             btn.pack(side="left", padx=4)
             self.controls.append(btn)
-        self.local_status = self.label(page, "Bağlantı kapalı", 10, GREEN)
+        self.local_status = self.label(page, "Bağlantı kapalı", 10, ACCENT)
         self.local_status.pack(anchor="w", padx=16, pady=6)
         self.local_time = self.label(page, "Son yerel okuma yok")
         self.local_time.pack(anchor="w", padx=16)
@@ -495,7 +505,7 @@ class Panel:
 
     def check(self, p, key, title, r, c):
         tk.Checkbutton(p, variable=self.vars[key], text=title, bg=CARD, fg=FG,
-                       selectcolor=INPUT, activebackground=CARD, activeforeground=GREEN
+                       selectcolor=INPUT, activebackground=CARD, activeforeground=ACCENT
                        ).grid(row=r, column=c, sticky="w", padx=8)
 
     def values(self):

@@ -25,7 +25,7 @@ from .vision_providers import Providers
 from .preview import Preview
 from .planning import calculate, priority, day_text, alternatives, clock
 
-from .ui import (CARD as BG, FG, GREEN, BG as DARK, WARNING, ActionRow, Viewport,
+from .ui import (CARD as BG, FG, ACCENT, BG as DARK, WARNING, ActionRow, Viewport,
                  wrap_label, scroll_table, fit_columns)
 
 
@@ -65,7 +65,7 @@ class Screen:
             entry.grid(row=0, column=2*i+1, sticky="ew")
             top.columnconfigure(2*i+1, weight=1)
             self.boxes.append(entry)
-        self.panel.button(top, "Köyü aç", self.load).grid(row=0, column=6, padx=6)
+        self.panel.capture_button(top, "Köyü aç", self.load).grid(row=0, column=6, padx=6)
         self.saved = ttk.Combobox(top, state="readonly", width=8)
         self.saved.grid(row=0, column=7, sticky="ew")
         top.columnconfigure(7, weight=2)
@@ -76,28 +76,28 @@ class Screen:
         self.source = ttk.Combobox(bar, state="readonly", width=8)
         self.source.grid(row=0, column=0, sticky="ew")
         bar.columnconfigure(0, weight=1)
-        self.panel.button(bar, "Pencereleri yenile", self.refresh).grid(row=0, column=1, padx=5)
+        self.panel.capture_button(bar, "Pencereleri yenile", self.refresh).grid(row=0, column=1, padx=5)
         self.keys = ttk.Combobox(bar, state="readonly", width=5,
                                  values=[f"F{i}" for i in range(5,12)])
         self.keys.set(self.key)
         self.keys.grid(row=0, column=2)
         self.keys.bind("<<ComboboxSelected>>", self.bind_key)
-        self.panel.button(bar, "Ekran Yakala", self.grab, True).grid(row=0, column=3, padx=5)
-        tk.Label(bar, textvariable=self.hot_status, bg=BG, fg=GREEN,
+        self.panel.capture_button(bar, "Ekran Yakala", self.grab, True).grid(row=0, column=3, padx=5)
+        tk.Label(bar, textvariable=self.hot_status, bg=BG, fg=ACCENT,
                  width=11, wraplength=100, justify="left").grid(row=0, column=4, sticky="w")
         self.refresh()
         self.bind_key()
-        info = tk.Label(w, textvariable=self.info, bg=BG, fg=GREEN, anchor="w")
+        info = tk.Label(w, textvariable=self.info, bg=BG, fg=ACCENT, anchor="w")
         wrap_label(info, w, 34)
         info.pack(fill="x", padx=14, pady=(3, 0))
         actions = ActionRow(w)
         actions.pack(side="bottom", fill="x", padx=12)
         for title, action in (("Onayla ve birleştir", self.commit), ("Taslağı sil", self.discard),
                               ("Bina düzelt", self.correct_site), ("Seçili metni ata", self.assign), ("Değeri düzenle", self.edit)):
-            self.panel.button(actions, title, action, action == self.commit).configure(padx=8)
+            self.panel.capture_button(actions, title, action, action == self.commit)
         self.note_frame = self.panel.frame(w)
         self.note = self.text(self.note_frame)
-        self.note.configure(height=1, pady=2, fg=GREEN)
+        self.note.configure(height=1, pady=2, fg=ACCENT)
         self.tabs = ttk.Notebook(w)
         self.tabs.pack(fill="both", expand=True, padx=12, pady=6)
         view = self.panel.frame(self.tabs)
@@ -121,7 +121,7 @@ class Screen:
         self.reasons = self.text(matches)
         self.center()
         self.overrides = {}
-        self.panel.button(right,"OCR satırını düzelt",self.correct_line).pack(side="bottom")
+        self.panel.capture_button(right,"OCR satırını düzelt",self.correct_line).pack(side="bottom")
         self.raw = self.text(right, 25)
         self.raw.configure(exportselection=False)
         self.table = ttk.Treeview(view, show="headings", columns=list("abcde"), selectmode="browse")
@@ -131,7 +131,7 @@ class Screen:
             self.table.column(key, width=round(width*self.window.winfo_fpixels("1i")/96), minwidth=55)
         self.table.configure(height=7)
         scroll_table(self.table)
-        self.table.tag_configure("Yeni", foreground=GREEN)
+        self.table.tag_configure("Yeni", foreground=ACCENT)
         for tag in ("Eski", "Kontrol", "Eksik"):
             self.table.tag_configure(tag, foreground=WARNING)
         self.table.bind("<Double-1>", self.edit)
@@ -189,7 +189,7 @@ class Screen:
         for title,cmd in (("PNG / JPEG",self.open_image),("Test dizisi",self.select_files),
                           ("Sentetik",self.synthetic),("Tekrar oynat",self.replay),
                           ("Profili kaydet",self.save_symbols),("Profili sil",lambda:self.save_symbols(True))):
-            self.panel.button(bar,title,cmd).configure(padx=8)
+            self.panel.capture_button(bar,title,cmd)
         line = ActionRow(view)
         line.pack(fill="x", pady=(2, 0))
         self.panel.label(line,"Aralık (sn)")
@@ -197,13 +197,13 @@ class Screen:
         self.interval.set("10")
         for title,cmd in (("Başlat",self.start),("Duraklat",self.monitor.pause),
                           ("Devam et",lambda:self.monitor.resume(monotonic())),("Durdur",self.stop_analysis)):
-            self.panel.button(line,title,cmd)
+            self.panel.capture_button(line,title,cmd)
         content = Viewport(view, fit_width=True)
         content.grid_propagate(False)
         content.pack(fill="both", expand=True)
         self.window.bind("<MouseWheel>", content.wheel, add="+")
         body = content.content
-        for value, color in ((self.history, GREEN), (self.progress, GREEN), (self.metrics, FG)):
+        for value, color in ((self.history, ACCENT), (self.progress, ACCENT), (self.metrics, FG)):
             label = tk.Label(body, textvariable=value, bg=DARK, fg=color, anchor="w", padx=8, pady=4)
             wrap_label(label, body, 20)
             label.pack(fill="x")
@@ -220,12 +220,12 @@ class Screen:
         self.tabs.add(village,text="Köy Durumu")
         actions = ActionRow(village)
         actions.pack(fill="x")
-        self.panel.button(actions,"Planlara aktar",self.transfer)
-        self.panel.button(actions,"Roma profilini aktar",lambda:self.transfer("Roma"))
-        self.panel.button(actions,"İkinci köy • Roma / Galya",self.settlement)
-        self.panel.button(actions,"Durumu yenile",self.show_state)
-        self.panel.button(actions,"Şimdiki stoku tahmin et",lambda:self.show_state(True))
-        self.panel.button(actions,"Geçerlilik süreleri",self.settings)
+        self.panel.capture_button(actions,"Planlara aktar",self.transfer)
+        self.panel.capture_button(actions,"Roma profilini aktar",lambda:self.transfer("Roma"))
+        self.panel.capture_button(actions,"İkinci köy • Roma / Galya",self.settlement)
+        self.panel.capture_button(actions,"Durumu yenile",self.show_state)
+        self.panel.capture_button(actions,"Şimdiki stoku tahmin et",lambda:self.show_state(True))
+        self.panel.capture_button(actions,"Geçerlilik süreleri",self.settings)
         self.state_text = self.text(village)
         self.tabs.bind("<<NotebookTabChanged>>",lambda _:self.show_state() if
                        self.identity and self.tabs.select()==str(village) else None)
@@ -679,7 +679,7 @@ class Screen:
 
     def text(self, parent, width=70):
         area = tk.Text(parent, width=min(width,52), height=9, wrap="word", state="disabled", bg=DARK, fg=FG,
-                       selectbackground=GREEN, selectforeground=DARK, relief="flat", padx=8, pady=6, spacing3=3)
+                       selectbackground=ACCENT, selectforeground=DARK, relief="flat", padx=8, pady=6, spacing3=3)
         scroll = ttk.Scrollbar(parent, command=area.yview)
         area.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
