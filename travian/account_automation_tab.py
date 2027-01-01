@@ -13,7 +13,7 @@ from .experience import Domain
 from .experience_recording import SessionExperiences
 from .learning_integration import IntegratedLearning
 from .operations import target_text
-from .storage import ExperienceStore
+from .storage import AccountRuns, ExperienceStore
 
 
 class AccountAutomationControls:
@@ -76,44 +76,68 @@ class AccountAutomationControls:
     def worker(self, count, chromium):
         scheduler = None
         try:
-            scheduler = self.scheduler = example_scheduler(count, chromium=chromium)
-            identities = tuple(scheduler.villages)
-            def strategy(identity):
-                role = scheduler.villages[identity].role
-                return role.name, role.goal
-
-            scheduler.attach_experiences(SessionExperiences(ExperienceStore(self.panel.db),
-                                                            profile=strategy, goal=""))
-            learning = IntegratedLearning(self.panel.db)
-            self.publish(scheduler, learning)
-            while not self.cancel.is_set():
+            runs = AccountRuns(self.panel.db)
+            with runs.own():
+                scheduler = self.scheduler = example_scheduler(count, chromium=chromium, settlement=True)
                 try:
-                    action, index = self.commands.get(timeout=.08)
-                except Empty:
-                    action, index = None, -1
-                if self.cancel.is_set():
-                    break
-                if action == "pause" and 0 <= index < count:
-                    scheduler.pause(identities[index])
-                elif action == "resume" and 0 <= index < count:
-                    scheduler.resume_village(identities[index])
-                elif action == "recover":
-                    scheduler.recover()
-                scheduler.step()
-                self.publish(scheduler, learning)
-                if scheduler.state == "Tamamlandı":
-                    break
-            if self.cancel.is_set():
-                scheduler.stop(emergency=self.emergency.is_set())
-                self.publish(scheduler, learning)
+                    self.run_account(scheduler, runs, count)
+                finally:
+                    scheduler.selector.close()
         except Exception as exc:
             if scheduler:
                 scheduler.stop(emergency=self.emergency.is_set())
             self.view = (f"Zamanlayıcı • {exc}", self.view[1])
             self.summary = ("Hata", len(scheduler.finished) if scheduler else 0)
-        finally:
-            if scheduler:
-                scheduler.selector.close()
+
+    def run_account(self, scheduler, runs, count):
+        def strategy(identity):
+            role = scheduler.villages[identity].role
+            return role.name, role.goal
+
+        session, paused = runs.session(f"yerel-hesap-v1/{count}")
+        scheduler.restore_experiences(SessionExperiences(ExperienceStore(self.panel.db),
+                                                         session=session, profile=strategy, goal=""))
+        for identity in paused:
+            if identity in scheduler.villages:
+                scheduler.pause(identity)
+        learning = IntegratedLearning(self.panel.db)
+        self.publish(scheduler, learning)
+        reconnected = False
+        while not self.cancel.is_set():
+            try:
+                action, index = self.commands.get(timeout=.08)
+            except Empty:
+                action, index = None, -1
+            if self.cancel.is_set():
+                break
+            identities = tuple(scheduler.villages)
+            if action == "pause" and 0 <= index < len(identities):
+                scheduler.pause(identities[index])
+            elif action == "resume" and 0 <= index < len(identities):
+                scheduler.resume_village(identities[index])
+            elif action == "recover":
+                reconnected = not scheduler.recover()
+            if action in ("pause", "resume"):
+                runs.pause(session, [v.identity for v in scheduler.villages.values() if v.paused])
+            if not action and scheduler.recovery:
+                control = getattr(scheduler.selector, "control", None)
+                if (not reconnected and scheduler.recovery[1] is None and control
+                        and not control.browser.is_connected()):
+                    reconnected = True
+                    scheduler.recover()
+                    self.publish(scheduler, learning)
+                continue
+            if not action and scheduler.state == "Bekliyor":
+                continue
+            scheduler.step()
+            if not scheduler.recovery:
+                reconnected = False
+            self.publish(scheduler, learning)
+            if scheduler.state == "Tamamlandı" or scheduler.adapter.stopped or scheduler.restart_guard:
+                break
+        if self.cancel.is_set():
+            scheduler.stop(emergency=self.emergency.is_set())
+            self.publish(scheduler, learning)
 
     def publish(self, scheduler, learning):
         rows = []
@@ -148,4 +172,9 @@ class AccountAutomationControls:
         if view != self.rendered:
             self.note.configure(text=view[0])
             ui.fill_table(self.table, view[1])
+            names = tuple(row[0] for row in view[1])
+            if names and tuple(self.village.cget("values")) != names:
+                prior = self.village.current()
+                self.village.configure(values=names)
+                self.village.current(max(prior, 0))
             self.rendered = view

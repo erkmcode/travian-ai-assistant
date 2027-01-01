@@ -1,5 +1,9 @@
 # Travian AI Assistant
 
+## v3.4.0 final
+
+Windows x64 için `dist/Travian340/Travian340.exe` dosyasını `_internal` klasörüyle birlikte kullanın. **Robot Kontrol Merkezi → Çoklu Köy → Başlat**, seçilen sentetik hesabı açar. Aynı hesap yeniden açıldığında doğrulanmış işlemler ve duraklatılan köyler kurtarılır. **Hesabı doğrula** komutu bağlantı ve makbuz incelemesini başlatır. [Final paket ve çalışma sınırları](RELEASE_NOTES_v340.md)
+
 ## Kaynak sürümü v3.2.0
 
 Robot Kontrol Merkezi’nin **İşlem Motoru** sekmesinde **Yerel Chromium** seçeneğini açın. **Çoklu Köy** sekmesindeki **Yerel Chromium işlemleri** seçeneği sentetik hesap zamanlayıcısında aynı doğrulama akışını kullanır. İşlem hedefi, sonuç ve doğrulanmış sayım ekranda görünür. [İşlem kapsamı, makbuz ve ortam sınırları](RELEASE_NOTES_v320.md)

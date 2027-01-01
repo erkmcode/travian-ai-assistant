@@ -1,8 +1,8 @@
 import json
 import sqlite3
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
-from threading import RLock
+from threading import Lock, RLock
 from uuid import uuid4
 
 
@@ -12,6 +12,7 @@ class MemoryDatabase:
         self.uri = f"file:panel_{uuid4().hex}?mode=memory&cache=shared"
         self.owner = sqlite3.connect(self.uri,uri=True)
         self.experience_lock = RLock()
+        self.account_lock = Lock()
 
     def close(self):
         if self.owner is not None:
@@ -166,6 +167,52 @@ class AutomaticJournal:
                        (self.session, entry.candidate.operation.action_id,
                         datetime.now(timezone.utc).isoformat(), entry.status, _json(entry.candidate),
                         _json(dict(before=before, receipt=receipt, detail=entry.detail))))
+
+
+class AccountRuns:
+    """Sentetik hesap oturumu ve duraklatılan köylerin kalıcı kaydı."""
+
+    def __init__(self, path):
+        self.path = path
+
+    @contextmanager
+    def own(self):
+        message = "Bu veritabanında başka bir sentetik hesap oturumu çalışıyor."
+        if isinstance(self.path, MemoryDatabase):
+            if not self.path.account_lock.acquire(blocking=False):
+                raise ValueError(message)
+            try:
+                yield
+            finally:
+                self.path.account_lock.release()
+            return
+        import os
+        lock_path = Path(self.path).resolve().with_suffix(".account.lock")
+        with lock_path.open("a+b") as stream:
+            stream.seek(0)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise ValueError(message) from exc
+            yield
+
+    def session(self, scenario):
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS synthetic_account_runs(
+                scenario TEXT PRIMARY KEY, session TEXT NOT NULL UNIQUE, paused TEXT NOT NULL)""")
+            db.execute("INSERT OR IGNORE INTO synthetic_account_runs VALUES(?,?,?)", (scenario, uuid4().hex, "[]"))
+            session, paused = db.execute("SELECT session,paused FROM synthetic_account_runs WHERE scenario=?",
+                                         (scenario,)).fetchone()
+        return session, tuple(map(tuple, json.loads(paused)))
+
+    def pause(self, session, identities):
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("UPDATE synthetic_account_runs SET paused=? WHERE session=?", (_json(identities), session))
 
 
 class ExperienceStore:

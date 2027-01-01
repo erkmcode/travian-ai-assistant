@@ -44,7 +44,7 @@ def strategy_plan(model, policy):
     return candidates
 
 
-def example_scheduler(count, *, chromium=False):
+def example_scheduler(count, *, chromium=False, settlement=False):
     if count not in SIZES:
         raise ValueError("Sentetik köy sayısı 1, 2, 5 veya 10 olmalı.")
     villages, queues, policies = {}, [], {}
@@ -86,10 +86,44 @@ def example_scheduler(count, *, chromium=False):
         first.candidates.append(Candidate(transfer, shipment.reason, 500, (reward.action_id,)))
     account = dict(kp=sum(v["kp"] for v in villages.values()), hero_owner=first.identity,
                    shared_at=0, claimed=())
+    follow_up = add_settlement(villages[first.identity], first, account) if settlement else None
     selector = (BrowserSelector if chromium else MemorySelector)(villages)
     options = dict(village_policies=policies, account=account)
     adapter = BrowserOperationAdapter if chromium else LocalOperationAdapter
     if chromium:
         options["selector"] = selector
     adapter = adapter(villages, (c.operation for v in queues for c in v.candidates), **options)
-    return AccountScheduler(adapter, selector, queues)
+    return AccountScheduler(adapter, selector, queues, plan_new_village=follow_up)
+
+
+def add_settlement(origin, first, account):
+    """Mevcut sentetik yerleşim senaryosunu hesap planına ekler."""
+    from .action_example import HOME, example_candidates, example_villages
+
+    fixture = example_villages()[HOME]
+    candidates = {c.operation.kind: c for c in example_candidates()}
+    founding = candidates[OperationKind.FOUND_VILLAGE]
+    _, coordinates = founding.operation.target
+    identity = (*first.identity[:2], "Yeni köy")
+    target = fixture["settlement_targets"][coordinates]
+    target["identity"] = identity
+    target["village"].update(sites={1: fixture["sites"][1]}, capital=False,
+                             tribe=fixture["tribe"], speed=fixture["speed"])
+    origin["settlement_targets"] = {coordinates: target}
+    origin["slot"] = fixture["slot"]
+    settler = target["settler"]
+    origin["troops"][settler] = dict(founding.operation.requires)["settlers"][1]
+    position = next(pos for pos in range(19, 39) if pos not in origin["sites"])
+    origin["sites"][position] = fixture["sites"][23]
+    account["kp"] = max(account["kp"], target["kp"])
+    op = replace(founding.operation, identity=first.identity, target=(identity, coordinates),
+                 reserve=first.policy.reserve)
+    first.candidates.append(replace(founding, operation=op,
+                                    dependencies=tuple(c.operation.action_id for c in first.candidates)))
+
+    def follow_up(identity, after, policy):
+        field = candidates[OperationKind.FIELD_UPGRADE]
+        operation = replace(field.operation, identity=identity, reserve=policy.reserve)
+        return [replace(field, operation=operation, dependencies=(op.action_id,))]
+
+    return follow_up

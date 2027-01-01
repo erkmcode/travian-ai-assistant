@@ -31,6 +31,13 @@ class MemorySelector:
         if self.selected != identity:
             raise BrowserError("Etkin köy kimliği uyuşmuyor.")
 
+    def enroll(self, identity):
+        with self._selection_lock:
+            if (len(identity) != 3 or identity[0] != "Sentetik" or identity in self.identities
+                    or any(key[:2] != identity[:2] for key in self.identities)):
+                raise BrowserError("Yeni köy yerel sentetik hesapla uyuşmuyor.")
+            self.identities += (identity,)
+
     def reconnect(self):
         self.close()
 
@@ -61,6 +68,14 @@ class BrowserSelector(MemorySelector):
         self.control = self.driver = None
         self._proof = self._render_proof = self._submit_url = None
         self._accepted = self._armed = False
+
+    def enroll(self, identity):
+        with self._selection_lock:
+            super().enroll(identity)
+            url = ORIGIN + f"koy.html?village={len(self.identities)-1}"
+            self.urls[url] = identity
+            if self.control:
+                self.control.village_urls += (url,)
 
     def document(self, identity):
         encoded = escape(json.dumps(identity, ensure_ascii=False))

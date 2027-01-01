@@ -1,5 +1,6 @@
 __pycache__/
 *.sqlite3*
+*.account.lock
 .venv/
 .env
 local*.json

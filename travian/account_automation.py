@@ -2,6 +2,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import json
 from threading import Lock
 
 from .automatic_actions import History, LocalOperationAdapter
@@ -10,6 +11,7 @@ from .engine import number
 from .executor import NotWritten, Rejected, SecurityStop
 from .experience import Domain, Outcome, RecordingError, WriteGuardError
 from .multi_village import Role
+from .operations import OperationKind
 from .simulator import Permissions
 
 
@@ -28,7 +30,7 @@ class VillageQueue:
 
 
 class AccountScheduler:
-    def __init__(self, adapter, selector, villages, *, max_age=30):
+    def __init__(self, adapter, selector, villages, *, max_age=30, plan_new_village=None):
         villages = tuple(villages)
         self.villages = {v.identity: v for v in villages}
         plans = [c for v in villages for c in v.candidates]
@@ -42,6 +44,7 @@ class AccountScheduler:
                 or len(ids) != len(plans) or any(set(c.dependencies) - ids for c in plans)):
             raise ValueError("Sentetik hesap, köy politikaları veya işlem bağımlılıkları geçersiz.")
         self.adapter, self.selector, self.max_age = adapter, selector, max_age
+        self.plan_new_village = plan_new_village
         self.turns = deque(self.villages)
         self.finished = {}
         self.history = []
@@ -62,12 +65,62 @@ class AccountScheduler:
             if not v.candidates:
                 v.state = "Tamamlandı"
 
+    def restore_experiences(self, experiences):
+        """Yeni süreçte yalnız doğrulanmış işlemlerden sentetik modeli kurar."""
+        if self.experiences is not None or self.history or self.adapter.receipts:
+            raise ValueError("Kalıcı kurtarma yeni bir yerel zamanlayıcı gerektirir.")
+        account = next(iter(self.villages))[:2]
+        store = experiences.store
+        rows = store.account_guards(experiences.session, account)
+        try:
+            checked = [(json.loads(row["proof"]), row) for row in rows if row["proof"]]
+            for evidence, row in sorted(checked, key=lambda pair: pair[0]["finished"]["version"]):
+                identity = row["server"], row["player"], row["village"]
+                choices = self.villages[identity].candidates
+                op = next(c.operation for c in choices if c.operation.action_id == row["action_id"])
+                receipt = self.adapter.restore_verified(op, evidence["started"]["clock"],
+                    lambda receipt: store.matches_account_receipt(row, op, receipt))
+                self._enroll(op, receipt.finished)
+        except (ValueError, KeyError, TypeError, StopIteration) as exc:
+            self.restart_guard = f"Kalıcı hesap durumu doğrulanamadı. Yeniden gönderim engellendi. {exc}"
+        self.attach_experiences(experiences)
+        if not self.restart_guard:
+            identity = next(iter(self.villages))
+            self.account = self.adapter.observe(identity).account
+
+    def _enroll(self, operation, after):
+        if operation.kind is not OperationKind.FOUND_VILLAGE:
+            return
+        identity, coordinates = operation.target
+        if identity in self.villages:
+            return
+        if (identity[:2] != operation.identity[:2] or identity not in after.clocks
+                or after.villages.get(identity, {}).get("coordinates") != coordinates):
+            raise ValueError("Yeni köyün makbuzu ve hesap kaydı uyuşmuyor.")
+        policy = self.adapter.village_policies.get(identity, self.adapter.policy)
+        choices = list(self.plan_new_village(identity, after, policy)) if self.plan_new_village else []
+        known = self.finished.keys() | {operation.action_id} | {
+            c.operation.action_id for village in self.villages.values() for c in village.candidates}
+        offered = {c.operation.action_id for c in choices}
+        if (policy.use_gold or any(c.operation.identity != identity or c.operation.gold
+                                   or set(c.dependencies) - (known | offered) for c in choices)):
+            raise ValueError("Yeni köyün planı veya işlem politikası geçersiz.")
+        self.adapter.register_quotes(c.operation for c in choices)
+        self.selector.enroll(identity)
+        self.villages[identity] = VillageQueue(identity, Role("Ekonomi köyü"), policy, choices,
+                                               state="Hazır" if choices else "Tamamlandı",
+                                               latest=self.adapter.observe(identity))
+        self.turns.append(identity)
+
     def attach_experiences(self, experiences):
         """Aynı yerel oturum yeniden bağlanırsa izin verilmiş işlemleri tekrar göndermez."""
         with self.lock:
             if self.experiences is not None or self.history:
                 raise ValueError("Deneyim bağlantısı hesap başlamadan kurulmalı.")
             self.experiences = experiences
+            if self.restart_guard:
+                self.state, self.reason = "İnceleme bekliyor", self.restart_guard
+                return
             account = next(iter(self.villages))[:2]
             receipts = []
             for row in experiences.store.account_guards(experiences.session, account):
@@ -147,6 +200,7 @@ class AccountScheduler:
         return max((self.finished[key] for key in candidate.dependencies), default=0)
 
     def _complete(self, v, choice, before, receipt, after):
+        self._enroll(choice.operation, after)
         entry = History(choice, "Tamamlandı", "Yerel köy, durum ve makbuz doğrulandı.", before, receipt)
         if self.experiences:
             self.experiences.finish(entry)

@@ -60,6 +60,17 @@ def main():
                                    strategy=("Saldırı odaklı gelişim",None))
             if roman_robot.run()!=State.COMPLETED or not local.trained:
                 raise ValueError("Roma yerel eğitim doğrulaması başarısız.")
+            from travian.account_example import example_scheduler
+            account = example_scheduler(2, chromium=True, settlement=True)
+            try:
+                count = sum(len(village.candidates) for village in account.villages.values()) + 1
+                for _ in range(count + 1):
+                    account.step()
+                if account.state != "Tamamlandı" or len(account.finished) != count or len(account.villages) != 3:
+                    raise ValueError(f"Paket Chromium hesap işlemleri • {account.state} • "
+                                     f"{len(account.finished)}/{count} • {account.reason}")
+            finally:
+                account.selector.close()
             panel.screen.show()
             panel.screen.window.withdraw()
             root.update_idletasks()

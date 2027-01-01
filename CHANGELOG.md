@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## v3.4.0 • 1 Ocak 2027
+
+- Tek klasörlü Windows x64 paketi `dist/Travian340` hedefinde hazırlandı. Standart 3× sentetik ikinci köy planı ve dinamik varış karşılaştırması çalıştırıldı.
+
+## v3.3.0 • 1 Ocak 2027
+
+- Çoklu köy zamanlayıcısı doğrulanmış yeni köyü çalışan hesaba ekliyor. Kalıcı oturum, doğrulanmış makbuzları ve duraklatılan köyleri yeniden açıyor. Yazım öncesi Chromium kopmasında sınırlı yeniden bağlantı denemesi yapılıyor.
+
 ## v3.2.0 • 1 Ocak 2027
 
 - Ortak sentetik işlem sözleşmeleri yerel Chromium formu, tek kullanımlık onay ve yeni sonuç gözlemine bağlandı.

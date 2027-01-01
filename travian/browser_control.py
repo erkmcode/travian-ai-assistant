@@ -100,11 +100,13 @@ class LocalBrowser:
             if isinstance(exc, TimeoutError) or monotonic() >= deadline:
                 self._dom_read_invalid = self.intervened = True
                 raise BrowserError("Yerel DOM doğrulaması zaman aşımına uğradı. Yeniden bağlantı gerekli.") from exc
-            prefix = f"Page.wait_for_function: Error: {token}"
             line = exc.message.split("\n", 1)[0]
-            if line.startswith(prefix):
+            # Dondurulmuş çağrılarda Playwright API adını boş bırakabilir.
+            # Yanıtı API etiketine değil yalnız bu okumaya ait belirtece bağla.
+            label, marker, payload = line.partition(f"Error: {token}")
+            if marker and (not label or label.endswith(": ")):
                 try:
-                    return json.loads(line[len(prefix):])
+                    return json.loads(payload)
                 except json.JSONDecodeError:
                     pass
             self._dom_read_invalid = self.intervened = True

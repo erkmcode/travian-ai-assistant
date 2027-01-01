@@ -1,6 +1,15 @@
 TRAVIAN AI ASİSTAN — 1 Ocak 2027
 
 GÜNCEL DURUM
+v3.4.0 • Final kaynak ve Windows paket kabulü tamamlandı
+4ab3723 temelinde v3.4.0-final dalı açıldı. v3.3.0 kapsamında yeni köy, kesinti sonrası sürdürme ve kalıcı makbuzla güvenli yeniden başlatma doğrulandı.
+v3.4.0 ikinci köy senaryosunda Roma 92.876, Galya 104.357 sanal saniyede vardı. Altın 0. Tam regresyon 653/653, dondurulmuş Playwright düzeltmesi sonrası hedefli kabul 13/13 geçti.
+Travian340.exe ve _internal oluşturuldu. Normal açılış, kapanış, yerel robot ve 10/10 paket Chromium makbuzu geçti. Masaüstü v3.4.0 kısayolu doğrulandı.
+İki kullanıcı DB’si ve 26 eski EXE SHA-256 başlangıç özetleriyle eşleşti. SQLite bütünlüğü ok, yabancı anahtar ihlali 0.
+Açık kapsam • Yetkili canlı oyun bağlantısı ve üretim DOM yapıları.
+Sıradaki görev • Final dalının incelemesi.
+
+ÖNCEKİ AŞAMA
 v3.2.0 • Yerel tarayıcı işlem entegrasyonu ve kaynak sürüm kabulü tamamlandı
 A/B • 920f34a tabanında v3.2.0-browser-actions dalı açıldı. 11 ortak sentetik işlem sözleşmesi çevrimdışı Chromium formuna bağlandı.
 C–F • Ön koşul ve kimlik denetimi, tek kullanımlık tarayıcı onayı, yazım sonu gözlemi ve makbuz doğrulaması mevcut sentetik işlem motoruna bağlandı.

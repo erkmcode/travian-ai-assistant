@@ -179,7 +179,9 @@ class GuiAcceptance(unittest.TestCase):
         self.wait_for(lambda: "Duraklatıldı" in account.table.item(account.table.get_children()[0], "values"))
         self.click(button(area, "Köyü sürdür"))
         self.wait_for(lambda: "Tamamlandı" in account.note.cget("text"))
-        self.assertEqual(len(account.scheduler.finished), 17)
+        self.assertEqual(len(account.scheduler.finished), 19)
+        self.assertEqual(len(account.table.get_children()), 6)
+        self.assertIn("Yeni köy", account.village.cget("values"))
         self.assertTrue(all(row[2] == "Tamamlandı" for row in account.view[1]))
 
     def test_05_experience_restart(self):

@@ -383,6 +383,34 @@ class LocalOperationAdapter(MockExecutor):
         with self._start_lock:
             yield
 
+    def register_quotes(self, quotes):
+        quotes = tuple(quotes)
+        pending = {op.action_id: deepcopy(op) for op in quotes}
+        with self._start_lock:
+            if (len(pending) != len(quotes) or pending.keys() & self._quotes.keys()
+                    or any(op.identity not in self._villages or op.gold for op in quotes)):
+                raise ValueError("Yeni köyün işlem teklifleri geçersiz veya yineleniyor.")
+            self._quotes.update(pending)
+
+    def restore_verified(self, operation, earliest, matches):
+        """Kalıcı makbuzu modelde yeniden kurar. Tarayıcıya işlem göndermez."""
+        before = self.observe(operation.identity)
+        receipt = self.prepare(operation, before, earliest=earliest)
+        if not matches(receipt):
+            raise ValueError("Kalıcı makbuz yeniden kurulan modelle uyuşmuyor.")
+        committed, saved = deepcopy(receipt), deepcopy(receipt)
+        with self._start_lock:
+            if self.stopped or self.version != before.version or operation.action_id in self.receipts:
+                raise ValueError("Kurtarma sırasında model değişti.")
+            self._save_receipt(committed, saved)
+        return receipt
+
+    def _save_receipt(self, receipt, saved):
+        result = receipt.finished
+        self._villages, self._account, self._clocks = result.villages, result.account, result.clocks
+        self.clock, self.version = max(self.clock, result.clock), result.version
+        self.receipts[receipt.action_id] = saved
+
     def apply(self, operation, *, observed_version=None, valid_until=None, earliest=0, write_guard=nullcontext):
         rejection = None
         try:
@@ -397,9 +425,7 @@ class LocalOperationAdapter(MockExecutor):
         except Rejected as exc:
             rejection = exc
         else:
-            villages = deepcopy(receipt.finished.villages)
-            account, clocks = deepcopy(receipt.finished.account), deepcopy(receipt.finished.clocks)
-            saved = deepcopy(receipt)
+            committed, saved = deepcopy(receipt), deepcopy(receipt)
         with self._commit_start(), ExitStack() as browser:
             try:
                 check_security(self._villages)
@@ -422,10 +448,7 @@ class LocalOperationAdapter(MockExecutor):
                         raise NotWritten("Yerel işlem durumu uygulamadan önce değişti.")
                     if valid_until is not None and datetime.now(timezone.utc) >= valid_until:
                         raise NotWritten("İşlem yazılmadan önce gözlem eskidi.")
-                    self._villages = villages
-                    self._account, self._clocks = account, clocks
-                    self.clock, self.version = max(self.clock, receipt.finished.clock), receipt.finished.version
-                    self.receipts[operation.action_id] = saved
+                    self._save_receipt(committed, saved)
                 finally:
                     self._stop_lock.release()
             except SecurityStop:

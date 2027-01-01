@@ -1,5 +1,11 @@
 # Travian AI Asistan — teknik durum raporu
 
+## v3.4.0 final • Robot sürekliliği ve Windows paketi
+
+`v3.4.0-final` dalı `4ab3723` temelinden açıldı. v3.3.0 kapsamında doğrulanan yeni köy çoklu köy sırasına alınıyor. Yeniden açılış, sentetik modeli kalıcı ve eşleşen makbuzlarla kuruyor. Belirsiz yazımlar yeni gönderimi engelliyor. İkinci köyün dinamik varışı Roma’da 92.876, Galya’da 104.357 sanal saniye ve her iki koşuda altın 0. [Final sürüm notları](RELEASE_NOTES_v340.md)
+
+Tam regresyon 653/653, hedefli süreklilik 26/26 ve paketli Playwright düzeltmesinden sonra hedefli güvenlik kabulü 13/13 geçti. `dist/Travian340` paketi normal açılış ve kapanışı, temel robot işlevlerini ve üç köyde 10/10 Chromium makbuzunu doğruladı. İki kullanıcı DB’si ve 26 eski EXE başlangıç SHA-256 özetleriyle eşleşti. SQLite bütünlüğü `ok`, yabancı anahtar ihlali 0.
+
 ## v3.2.0 • Yerel Chromium işlem entegrasyonu
 
 `v3.2.0-browser-actions` dalı `920f34a` temelinden açıldı. Ortak işlem motoru ve çoklu köy zamanlayıcısı, tek kullanımlık yerel Chromium formu ve yeni tarayıcı sonuç gözlemi kullanabiliyor. Doğrulanmış sonuçlar mevcut deneyim ve öğrenme akışına sentetik kökenle giriyor. Canlı Travian erişimi ve farklı üretim DOM yapıları açık kapsamda. [v3.2.0 sürüm notları](RELEASE_NOTES_v320.md)
