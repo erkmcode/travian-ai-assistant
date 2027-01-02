@@ -465,6 +465,8 @@ def observed_villages(states,now,roles,*,expansion=False,priority=None):
     from .queue_observations import training
     from .settlement_tab import observed as settlement_observed
 
+    if not states:
+        raise ValueError("Bu hesap için onaylı köy gözlemi yok.")
     summary=mv.overview(states,now)
     if summary["warning"]:
         raise ValueError(summary["warning"])
@@ -476,9 +478,12 @@ def observed_villages(states,now,roles,*,expansion=False,priority=None):
     models=[]
     for state in states:
         keys=("population","soldiers","hero","premium","expiry","oases","local_cp")
-        data=approved.require(state,keys,now)
-        basis=approved.basis(state,"Ordu")
-        v=approved.village(basis,now,army=True)
+        try:
+            data=approved.require(state,keys,now)
+            basis=approved.basis(state,"Ordu")
+            v=approved.village(basis,now,army=True)
+        except ValueError as exc:
+            raise ValueError(f"{state.identity[2]} • {exc}") from exc
         v=replace(v,oases=tuple(tuple(x) for x in data["oases"]))
         queues=training(state,now,anchor)
         records={k:f.value for k,f in state.fields.items() if k.startswith("force.")}

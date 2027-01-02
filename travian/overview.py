@@ -72,6 +72,10 @@ def total(values):
 
 
 def current(state, now):
+    from .live_strategy import live_fields, live_state
+
+    if live_state(state):
+        return live_fields(state, now)
     excluded = state.stale(now) | set(state.conflicts)
     return {k:f.value for k,f in state.fields.items() if k not in excluded and f.status=="Onaylı"}
 
@@ -190,6 +194,7 @@ class VillageCards:
     def choose(self, event):
         self.identity = self.ids[self.choice.current()]
         self.refresh()
+        self.panel.use_live_profile(self.identity, select=True)
 
     def refresh(self):
         self.values[1].configure(text=self.panel.robot.note["text"])

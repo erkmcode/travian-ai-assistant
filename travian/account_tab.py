@@ -327,6 +327,7 @@ class AccountTab:
             if self.account and identity in self.panel.cards.ids:
                 self.panel.cards.identity = identity
                 self.panel.cards.refresh()
+                self.panel.use_live_profile(identity, select=True)
             self.load_role()
 
     def load_role(self,event=None):
@@ -622,6 +623,7 @@ class AccountTab:
     def plan_account(self, *, robot=False):
         if self.task is not None:
             return
+        plan_keys = tuple(self.keys)
         try:
             goal=self.account_goal.get()
             settings={}
@@ -638,12 +640,20 @@ class AccountTab:
             roles={k:self.get_role(k) for k in self.keys}
             weights=tuple(map(int,self.weights.get().split())) if goal==dy.CUSTOM else None
             if self.account:
-                states=account_villages(self.panel.db,self.account)
-                models,cp=account_plan.observed_villages(states,datetime.now(timezone.utc),roles,
+                all_states=account_villages(self.panel.db,self.account)
+                plan_keys = tuple(state.identity for state in all_states)
+                states=all_states
+                if self.single_village.get():
+                    if i < 0 or self.transfers:
+                        raise ValueError("Tek köy için bir köy seçin ve transferleri temizleyin.")
+                    states = [state for state in states if state.identity == self.keys[i]]
+                now = datetime.now(timezone.utc)
+                models,cp=account_plan.observed_villages(states,now,roles,
                                                         expansion=goal==dy.EXPAND,priority=priority)
-                check=tuple((s.identity,s.version,frozenset(s.stale(datetime.now(timezone.utc)))) for s in states)
+                check=tuple((s.identity,s.version,frozenset(s.stale(now))) for s in all_states)
                 source=source_class(states[0])
-                daily=mv.overview(states,datetime.now(timezone.utc))["account_daily"]
+                observed_summary=mv.overview(states,now)
+                daily=observed_summary["account_daily"]
             else:
                 from .army import Force
                 from .simulator import sample_economy, supported_training
@@ -674,6 +684,8 @@ class AccountTab:
             if self.use_rewards.get():
                 models=self.attach_rewards(models,self.keys[i] if i>=0 else None)
             gold=int(self.gold.get())
+            if self.account and gold > observed_summary["balance"]:
+                raise ValueError("Hesap planı bütçesi doğrulanmış altın bakiyesini aşıyor.")
             reserve=tuple(map(int,self.panel.economic.inputs["Rezerv"].get().split()))
             from .engine import vector
             vector(list(reserve))
@@ -694,6 +706,11 @@ class AccountTab:
             self.poll_account(check,source)
         except (ValueError,TypeError,KeyError,IndexError,sqlite3.Error) as exc:
             self.write(f"Hesap planı sınırlı • {exc}")
+            if self.account:
+                names = [key[2] for key in plan_keys] or [" / ".join(self.account[:2])]
+                for name in names:
+                    self.integrated.insert("", "end", values=("—", name, "Plan engeli", "—", "—", "—", str(exc)))
+            self.session_label.configure(text=f"Hesap planı engellendi • {exc}")
 
     def poll_account(self,check,source):
         status,elapsed,end,count,gold,goal,history,note=self.session.snapshot()

@@ -72,7 +72,8 @@ class Panel:
         rail.pack(side="left", fill="y")
         nav = rail.content
         self.label(nav, "Travian AI", 17, FG, True).pack(anchor="w", padx=15, pady=(18, 0))
-        self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, ACCENT).pack(anchor="w", padx=16, pady=(0, 16))
+        self.connection_badge = self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, ACCENT)
+        self.connection_badge.pack(anchor="w", padx=16, pady=(0, 16))
         self.tabs = []
         for (title, ids), icon in zip(GROUPS, NAV_ICONS, strict=True):
             btn = self.button(nav, title, lambda i=ids[0]: self.show(i), icon=icon,
@@ -181,6 +182,11 @@ class Panel:
             self.dynamic.refresh()
         elif i in (16,17):
             self.account.refresh()
+        if i in (1, 2, 3, 4) and self.observed_page.winfo_manager():
+            self.cards.refresh()
+            self.show_managed_village()
+        if i == 11:
+            self.robot.refresh_context()
 
     def run_account_robot(self):
         self.show(17)
@@ -282,8 +288,90 @@ class Panel:
         if observed:
             self.cards.refresh()
             self.account.refresh()
-            if self.active == self.views[15]:
-                self.dynamic.refresh()
+            self.use_live_profile(self.cards.identity, select=True)
+        else:
+            from .approved import SCREEN
+            from .dynamic_tab import APPROVED, OBSERVED_SIM, DEMO as DYNAMIC_DEMO
+
+            for form_frame, view, _ in self.management_views:
+                view.pack_forget()
+                if not form_frame.winfo_manager():
+                    form_frame.pack(fill="both", expand=True, padx=18, pady=12)
+            if self.building.vars["village"].get() == SCREEN:
+                self.building.vars["village"].set("Açık form")
+            if self.economic.inputs["Köy"].get() == SCREEN:
+                self.economic.inputs["Köy"].set("Açık form")
+            if self.dynamic.source.get() in (APPROVED, OBSERVED_SIM):
+                self.dynamic.source.set(DYNAMIC_DEMO)
+                if self.active == self.views[15]:
+                    self.dynamic.refresh()
+        self.robot.refresh_context()
+
+    def use_live_profile(self, identity, *, select=False):
+        if identity is None:
+            return
+        from .approved import SCREEN
+        from .storage import village_state
+        state = village_state(self.db, identity)
+        if not state.fields:
+            return
+        if select and self.account.task is None:
+            from .village_state import source_class
+            account = (*identity[:2], source_class(state))
+            if account in self.account.account_ids and self.account.account != account:
+                self.account.account = account
+                self.account.refresh()
+        self.show_managed_village()
+        if select or self.building.vars["village"].get() == SCREEN and self.building.screen_identity != identity:
+            self.building.screen_identity = identity
+            if self.building.vars["village"].get() != SCREEN:
+                self.building.vars["village"].set(SCREEN)
+            if self.economic.inputs["Köy"].get() != SCREEN:
+                self.economic.inputs["Köy"].set(SCREEN)
+            if self.army.vars["Köy"].get() != SCREEN:
+                self.army.vars["Köy"].set(SCREEN)
+            self.building.reset()
+            self.army.reset()
+        if select:
+            from .dynamic_tab import APPROVED, OBSERVED_SIM
+            if self.dynamic.source.get() != OBSERVED_SIM:
+                self.dynamic.source.set(APPROVED)
+        if self.active == self.views[15]:
+            self.dynamic.refresh()
+        elif self.active == self.views[10] and self.army.vars["Köy"].get() == SCREEN:
+            self.army.show_live(state)
+        self.robot.refresh_context()
+
+    def show_managed_village(self):
+        from .overview import current
+        from .village_state import source_class
+
+        if not self.observed_page.winfo_manager():
+            return
+        state = self.cards.state
+        data = current(state, datetime.now().astimezone()) if state else {}
+        label = f"{source_class(state)} • " + " / ".join(state.identity) if state else "Onaylı köy seçin."
+        def resources(prefix):
+            return " / ".join(str(data.get(f"{prefix}{i}", "—")) for i in range(4))
+        queue = data.get("construction_rows")
+        lines = (
+            f"Halk: {data.get('tribe','—')}   Hız: {data.get('speed','—')}   Nüfus: {data.get('population','—')}",
+            f"Stok: {resources('stock')}\nNet / saat: {resources('net_hourly')}\nDepo / ambar: {data.get('capacity','—')} / {data.get('granary','—')}",
+            "\n".join([f"Alan {i} • {kind} • {level}" for i, (kind,level,*_) in enumerate(data.get("plots",()),1)]
+                     + [f"Konum {item['position']} • {item['kind']} • {item['level'] if item['level'] is not None else '—'}"
+                        for key,item in data.items() if key.startswith("site.") and item["kind"] != "boş"]) or "Konum verisi eksik.",
+            ("Kuyruk doğrulanmadı." if queue is None else "İnşaat kuyruğu boş." if not queue else
+             "\n".join(f"{kind} → {level} • {clock(seconds)}" for kind,level,seconds in queue))
+            + f"\nKültür puanı: {data.get('cp','—')}   Günlük: {data.get('cp_daily','—')}",
+        )
+        for (form_frame, view, output), content in zip(self.management_views, lines, strict=True):
+            form_frame.pack_forget()
+            if not view.winfo_manager():
+                view.pack(fill="both", expand=True, padx=18, pady=12)
+            output.configure(state="normal")
+            output.delete("1.0", "end")
+            output.insert("1.0", label + "\n\n" + content)
+            output.configure(state="disabled")
 
     def overview(self):
         p = self.pages[0]
@@ -299,6 +387,7 @@ class Panel:
         self.form_button = self.button(row,"Form planı",lambda:self.switch_source(False))
         self.form_button.pack(side="left",padx=4)
         self.button(row,"İkinci köy • Roma / Galya",lambda:self.show(14)).pack(side="left",padx=4)
+        self.button(row, "Canlı veri", lambda: self.robot.automatic.live.show()).pack(side="left", padx=4)
         p = self.form_page
         self.profile = self.label(p, "", 11, FG, True)
         self.profile.configure(justify="left", wraplength=820)
@@ -340,6 +429,16 @@ class Panel:
 
     def forms(self):
         village, res, buildings, queue = [self.frame(p) for p in self.pages[1:5]]
+        self.management_views = []
+        for page, form_frame in zip(self.pages[1:5], (village, res, buildings, queue), strict=True):
+            view = self.frame(page)
+            actions = self.frame(view)
+            actions.pack(fill="x")
+            self.button(actions, "Genel Bakış • Köy seç", lambda: self.show(0)).pack(side="left")
+            self.button(actions, "Yerel forma dön", lambda: self.switch_source(False)).pack(side="left")
+            output = tk.Text(view, height=12, wrap="word", state="disabled", bg=INPUT, fg=FG)
+            output.pack(fill="both", expand=True)
+            self.management_views.append((form_frame, view, output))
         for f in (village, res, buildings, queue):
             f.pack(fill="both", expand=True, padx=18, pady=12)
         account = self.frame(self.pages[5])
@@ -550,10 +649,13 @@ class Panel:
         pending = "   •   Kaydedilmedi" if self.dirty else ""
         self.form_identity.set("Yerel form   /   " + self.vars["mode"].get() + "   •   " +
                                self.vars["name"].get() + pending)
-        self.connection.configure(text=f"{mode}   •   Çevrimdışı   •   Son yerel güncelleme {stamp}{pending}")
+        self.connection.configure(text=f"Yerel form: {mode}   •   Son yerel güncelleme {stamp}{pending}")
         for widget in self.account_fields:
             state = "readonly" if isinstance(widget, ttk.Combobox) else "normal"
             widget.configure(state=state if mode == MANUAL else "disabled")
+
+    def show_live_connection(self, status):
+        self.connection_badge.configure(text=f"v{__version__}   /   {status}")
 
     def confirm(self):
         return not self.dirty or messagebox.askyesno("Kaydedilmemiş değişiklikler", "Değişiklikler kaybolacak. Devam edilsin mi?")

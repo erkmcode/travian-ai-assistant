@@ -17,6 +17,7 @@ from .experience_tab import ExperienceControls
 from .catalog import KNOW
 from .dashboard import clock
 from .army_tab import TITLES
+from .operations import target_text
 
 
 def describe(a):
@@ -80,9 +81,12 @@ class RobotTab:
         self.thread = self.robot = self.approval = None
         self.messages = Queue()
         self.quit = Event()
-        safety = panel.label(page, "Yerel simülasyon • Canlı oyun bağlantısı kapalı", 10, ui.WARNING)
-        safety.pack(fill="x", padx=8, pady=(0, 4))
-        ui.wrap_label(safety, page, 16)
+        self.live_status = panel.label(page, "Canlı robot durdu • Edge oturumu kapalı", 10, ui.MUTED)
+        self.live_status.pack(fill="x", padx=8, pady=(0, 4))
+        ui.wrap_label(self.live_status, page, 16)
+        self.context = panel.label(page, "", 10, ui.MUTED)
+        self.context.pack(fill="x", padx=8, pady=(0, 4))
+        ui.wrap_label(self.context, page, 16)
         cards = panel.frame(page)
         cards.pack(fill="x", padx=4)
         self.metrics = {}
@@ -108,6 +112,7 @@ class RobotTab:
         self.buttons = {}
         for name in ("Başlat", "Duraklat", "Devam et", "Durdur"):
             self.buttons[name] = panel.button(row, name, lambda n=name: self.command(n), name == "Başlat")
+        panel.button(row, "Canlı robot", lambda: self.automatic.live.show())
         self.note = panel.label(page, "Durdu • Yeni oturumu Başlat ile açın.")
         self.note.pack(fill="x", padx=8, pady=(0, 5))
         ui.wrap_label(self.note, page, 16)
@@ -229,6 +234,36 @@ class RobotTab:
         for view in self.sections.values():
             view.wheel(event)
 
+    def refresh_context(self):
+        from datetime import datetime, timezone
+        from .storage import LiveWriteJournal
+        from .village_state import source_class
+        from sqlite3 import Error
+
+        live = self.automatic.live
+        selected = self.panel.cards.state if self.panel.observed_page.winfo_manager() else None
+        origin = source_class(selected) if selected else "Yerel form"
+        village = " / ".join(selected.identity) if selected else self.panel.values()["name"]
+        quote = live.quote
+        plan = "Yerel simülasyon"
+        if live.ready:
+            plan = "Teklif yok" if quote is None else (
+                target_text(quote.operation) if datetime.now(timezone.utc) < quote.expires else "Teklif eskidi")
+        mode = "Canlı robot" if live.robot_policy else "Salt okuma" if live.auto else "Bekliyor"
+        detail = f"Canlı hesap: {live.profile.label} • {mode} • {plan}"
+        if selected and selected.identity[:2] != live.profile.account:
+            detail += " • Seçili köy canlı hesapla eşleşmiyor"
+        try:
+            journal = LiveWriteJournal(self.panel.db)
+            if journal.pending(live.profile.account):
+                detail += " • Belirsiz makbuz gönderimi engelliyor"
+            counts = journal.verified_sources(live.profile.account)
+            if counts:
+                detail += "\nAyrı canlı makbuzlar: " + ", ".join(f"{source}: {count}" for source,count in counts)
+        except Error:
+            detail += " • Yerel makbuz kaydı okunamadı"
+        self.context.configure(text=f"{origin} • {village}\n{detail}")
+
     def update_summary(self):
         state, completed, learning = self.local_summary
         automatic_state, verified, attempts = self.automatic.summary
@@ -290,6 +325,9 @@ class RobotTab:
 
     def command(self,name):
         if name in ("Durdur","Acil durdur"):
+            live = self.automatic.live
+            if name == "Durdur" and live.robot_policy is not None:
+                live.toggle_robot()
             self.observation.command("stop")
             self.automatic.command("stop", emergency=name=="Acil durdur")
             self.account_automation.command("stop", emergency=name=="Acil durdur")
@@ -483,6 +521,7 @@ class RobotTab:
     def close(self):
         self.observation.command("stop")
         self.automatic.command("stop")
+        self.automatic.live.close()
         self.account_automation.command("stop")
         self.experience.close()
         self.quit.set()

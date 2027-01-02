@@ -278,6 +278,7 @@ class GameDraft:
     digest: str
     fields: dict
     missing: tuple
+    live: bool = False
 
     def __post_init__(self):
         from .observation import _freeze
@@ -285,6 +286,8 @@ class GameDraft:
 
     @property
     def source(self):
+        if self.live and self.domain == "Gerçek":
+            return "Yetkili canlı gözlem"
         return "Kayıtlı HTML" if self.domain == "Gerçek" else "HTML Sentetik"
 
     def check_against(self, state, now):

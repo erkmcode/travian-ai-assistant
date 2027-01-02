@@ -12,6 +12,8 @@ import sqlite3
 from .storage import village_state, record_army, invalidate_army
 from .provider import DEMO
 from .village_state import troop_counts, source_class
+from .vision import TROOP_KEYS
+from .live_strategy import live_fields, live_state, phalanx
 
 TARGETS=("Asker sayısı","Saldırı gücü","Piyade savunması","Süvari savunması",
          "Dengeli savunma","Taşıma","Mobil savunma","Günlük adet")
@@ -199,6 +201,7 @@ class ArmyTab:
         self.after_id=self.panel.root.after(delay,invoke)
 
     def reset(self):
+        self.live_training = None
         self.gen+=1
         self.close()
         if self.active:
@@ -220,12 +223,47 @@ class ArmyTab:
             self.vars["queue"].set("")
             self.vars["study"].set("")
         self.note.configure(text="Ekonomik Strateji girdilerini doğrulayın. Örnek köy sentetiktir.")
+        if self.vars["Köy"].get() == "Onaylı ekran" and self.panel.building.screen_identity:
+            state = village_state(self.panel.db, self.panel.building.screen_identity)
+            if live_state(state):
+                self.show_live(state)
+
+    def show_live(self, state):
+        fields = live_fields(state, datetime.now(timezone.utc))
+        unit_keys = {name: code for group in TROOP_KEYS.values() for name, code in group.items()}
+        unit_keys.update({name: name.removeprefix("troop.") for name in fields if name.startswith("troop.")})
+        rows = []
+        for name, code in unit_keys.items():
+            if name in fields:
+                u = unit(code)
+                rows.append((u["tr"], fields[name], "Yetkili canlı gözlem", "—", "—", "—", "—",
+                             u["attack"], u["inf"], u["cav"], u["upkeep"]))
+        ui.fill_table(self.forces, rows)
+        self.note.configure(text=f"{state.identity[2]} • {len(rows)} gözlenen birlik türü • Canlı eğitim yalnız Falanks; "
+                                 "karma birlik ve çok adımlı eğitim yerel simülasyondadır.")
 
     def run(self, *, basic=False, mixed=False):
         self.reset()
         gen=self.gen
         v={k:x.get() for k,x in self.vars.items()}
         try:
+            if v["Köy"] == "Onaylı ekran" and not v["counts"].strip():
+                state = village_state(self.panel.db, self.panel.building.screen_identity)
+                if live_state(state):
+                    reserve = numbers(v["Rezerv"])
+                    count = int(v["Eşik"])
+                    if count < 1:
+                        raise ValueError("Eğitim adedi pozitif olmalı.")
+                    if v["Birlik"] == "Falanks":
+                        operation = phalanx(state.identity, live_fields(state, datetime.now(timezone.utc)), count, reserve)
+                        self.live_training = replace(operation, observation_version=state.version) if operation else None
+                    if self.live_training:
+                        op = self.live_training
+                        ui.fill_table(self.training, [("Canlı teklif", "Falanks", count, op.target[0], "—", "—", str(op.cost))])
+                        self.note.configure(text="Falanks önerisi hazır. Canlı fiyat ve kuyruk Robot Kontrol’de doğrulanır.")
+                    else:
+                        self.note.configure(text="Eğitim için Kışla, Falanks, yeterli stok ve serbest tahıl kanıtını kontrol edin.")
+                    return
             e=self.panel.economic.scenario(v["sites"],army=True)
             observed=self.panel.economic.observed_basis
             tribe=v["Halk"]
@@ -338,6 +376,10 @@ class ArmyTab:
                 output=(f"Yerel senaryo • Manuel girdiler • Stok anı {e.village.observed.isoformat()}\n" if observed else "")+describe(report)
                 record_army(self.panel.db,report,basis=basis)
                 self.active=e.village.identity
+                if observed and report["rows"] and report["rows"][0]["orders"]:
+                    from .operations import from_order
+                    order = report["rows"][0]["orders"][0]
+                    self.live_training = from_order(order, reserve=e.goal.reserve, requires={})
                 rows = []
                 for f in report["army"].forces:
                     u = unit(f.unit)

@@ -14,6 +14,7 @@ from .simulator import crop_needed, training_data
 from .validation import check_level
 
 HOURS = (6, 24, 72, 168)
+OBSERVED_HOURS = (24, 48, 72)
 FACTORS = ("Üretim", "Kapasite", "Yerleşim", "Savunma", "Saldırı", "Kültür", "Ödül")
 BALANCED, GROWTH, EXPAND, DEFENSE, OFFENSE, CULTURE, CUSTOM = (
     "Dengeli gelişim", "Maksimum ekonomik büyüme", "En hızlı yeni köy kuruluşu",
@@ -189,8 +190,8 @@ class Strategy:
     def __init__(self,d,goal,hours,weights):
         self.d, self.goal = d,goal
         self.weights = priorities(goal,weights)
-        if hours not in HOURS:
-            raise ValueError("Süre 6, 24, 72 veya 168 saat olmalı.")
+        if hours not in (*HOURS, *OBSERVED_HOURS):
+            raise ValueError("Süre 6, 24, 48, 72 veya 168 saat olmalı.")
         self.end = hours*3600
         self.free = number(d["serbest tahıl"],True)
         self.warnings = {TIMING_NOTE if goal==EXPAND else "İnşaat ve eğitim süreleri tahminidir. Sunucu yuvarlaması doğrulanmadı."}

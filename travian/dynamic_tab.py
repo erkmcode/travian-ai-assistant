@@ -7,9 +7,12 @@ from tkinter import ttk
 from . import dynamic, ui
 from .settlement_tab import example, observed
 from .storage import village_state
+from .live_strategy import live_fields, live_state, recommend
+from .dashboard import clock
 from .village_state import lifetime, source_class, require_source
 
 DEMO, APPROVED, FORM = "Sentetik örnek", "Onaylı köy", "İkinci köy formu"
+OBSERVED_SIM = "Onaylı köy simülasyonu"
 
 
 def demo():
@@ -33,10 +36,29 @@ def verified(state,now):
     return d
 
 
+def simulate_observed(state, now, goal, hours, weights, *, target=None):
+    from .schema import FIELDS
+
+    if hours not in dynamic.OBSERVED_HOURS:
+        raise ValueError("Onaylı köy simülasyonu için 24, 48 veya 72 saat seçin.")
+    if source_class(state) != "Gerçek":
+        raise ValueError("Bu kip için onaylı gerçek köy gözlemi gerekli.")
+    observed_inputs = state.require(("capital", "plots", *FIELDS, "free", "gold"), now)
+    if type(observed_inputs["capital"]) is not bool:
+        raise ValueError("Başkent durumu doğrulanmalı.")
+    data = verified(state, now)
+    if len(data.get("alanlar", ())) != 18:
+        raise ValueError("18 alanın konumu, seviyesi ve tür dağılımı doğrulanmalı.")
+    data["bütçe"] = 0
+    data["özel hedef"] = target
+    return dynamic.simulate(data, goal, hours, weights)
+
+
 class DynamicTab:
     def __init__(self,panel,page):
         self.panel, self.page = panel,page
         self.key = self.result = self.timer = self.origin = None
+        self.live_operation = None
         self.saved = dict(dynamic.WEIGHTS)
         row = panel.frame(page)
         row.pack(fill="x")
@@ -46,9 +68,9 @@ class DynamicTab:
             box.current(0)
             box.pack(side="left")
             return box
-        self.source = combo("Kaynak",(DEMO,APPROVED,FORM),17)
+        self.source = combo("Kaynak",(DEMO,APPROVED,OBSERVED_SIM,FORM),24)
         self.goal = combo("Hedef",tuple(dynamic.WEIGHTS),28)
-        self.hours = combo("Saat",dynamic.HOURS,5)
+        self.hours = combo("Saat",tuple(sorted(set(dynamic.HOURS) | set(dynamic.OBSERVED_HOURS))),5)
         self.hours.set("24")
         panel.label(row,"Altın bütçesi").pack(side="left",padx=4)
         self.budget = tk.StringVar(page,"0")
@@ -133,10 +155,30 @@ class DynamicTab:
         self.output.insert("1.0",body)
         self.output.configure(state="disabled")
 
+    def show_live(self, state, now, goal, weights):
+        fields = live_fields(state, now)
+        rows = recommend(state.identity, fields, goal, weights, target=self.custom_target(), hours=int(self.hours.get()))
+        headline = rows[0].option.title if rows else "Bu ufukta doğrulanabilir yükseltme yok"
+        self.show(f"Canlı gözlem • Tek adım • {state.identity[2]} • {headline}",
+                  "Öneriler güncel stok, üretim ve konum verisine dayanır. Süre ve maliyet katalog tahminidir. "
+                  "Kuyruk, serbest tahıl ve fiyat işlem öncesinde oyunda doğrulanır.")
+        ui.fill_table(self.steps, [(state.identity[2], row.option.title, "—", "—", clock(row.option.wait),
+                                  clock(row.option.duration), str(row.option.cost), 0,
+                                  row.status + " • " + row.option.benefit) for row in rows[:24]])
+        self.key = self.result = None
+        from dataclasses import replace
+        action = next((row.option.action for row in rows if row.ready and row.option.score > 0), None)
+        self.live_operation = replace(action, observation_version=state.version) if action else None
+        expiry = min((lifetime(key, state.fields[key].value, state.limits)
+                      - (now-state.fields[key].observed).total_seconds() for key in fields), default=None)
+        if expiry is not None:
+            self.timer = self.page.after(max(1, int(expiry * 1000) + 1), self.refresh)
+
     def refresh(self,*_):
         self.cancel()
         if self.panel.active!=self.panel.views[15]:
             return
+        self.live_operation = None
         try:
             source = self.source.get()
             goal,weights = self.settings()
@@ -150,6 +192,21 @@ class DynamicTab:
                 if not self.panel.cards.identity:
                     raise ValueError("Genel Bakış üzerinden onaylı köyü seçin.")
                 state = village_state(self.panel.db,self.panel.cards.identity)
+                if source == OBSERVED_SIM:
+                    hours = int(self.hours.get())
+                    r = simulate_observed(state, now, goal, hours, weights, target=self.custom_target())
+                    self.show(f"Çevrimdışı gözlem kopyası • {state.identity[2]} • {hours} saat • 0 altın bütçesi",
+                              "Alan yatırımları tür bazında tahmindir. Bu tablo, konumlu canlı işlem listesi değildir.\n\n"
+                              + dynamic.describe(r))
+                    ui.fill_table(self.steps, [ui.option_row(i,at,o) for i,(at,o,*_) in enumerate(r["decisions"],1)])
+                    self.key, self.result = None, r
+                    expiry = min(lifetime(k,f.value,state.limits)-(now-f.observed).total_seconds()
+                                 for k,f in state.fields.items())
+                    self.timer = self.page.after(max(1,int(expiry*1000)+1),self.refresh)
+                    return
+                if live_state(state):
+                    self.show_live(state, now, goal, weights)
+                    return
                 d = verified(state,now)
             if source==FORM and "_gözlem" in d:
                 identity,version = d["_gözlem"]

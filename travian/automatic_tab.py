@@ -7,6 +7,7 @@ from tkinter import ttk
 from . import ui
 from .action_example import example_session
 from .experience_recording import SessionExperiences
+from .live_tab import LiveControls
 from .operations import WorkMode, target_text
 from .storage import AutomaticJournal, ExperienceStore
 
@@ -19,6 +20,7 @@ class AutomaticControls:
         self.session = self.thread = None
         self.summary = ("Hazır", 0, 0)
         self.commands, self.messages = Queue(), Queue()
+        self.live = LiveControls(panel)
         row = ui.ActionRow(page)
         row.pack(fill="x")
         panel.label(row, "Sentetik otomatik işlem", 13, bold=True)
@@ -26,6 +28,7 @@ class AutomaticControls:
         self.mode.current(0)
         self.chromium = BooleanVar(page)
         self.browser_option = ttk.Checkbutton(row, text="Yerel Chromium", variable=self.chromium)
+        panel.button(row, "Yetkili canlı hesap", self.live.show)
         row = ui.ActionRow(page)
         row.pack(fill="x")
         for label, command in (("Başlat / Devam", "start"), ("Duraklat", "pause"),
@@ -37,6 +40,8 @@ class AutomaticControls:
 
     def command(self, command, *, emergency=False):
         if command == "stop":
+            if emergency:
+                self.live.close()
             if self.thread and self.thread.is_alive():
                 self.session.stop(emergency=emergency)
                 self.commands.put(("stop", None))
