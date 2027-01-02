@@ -123,6 +123,22 @@ class EconomicTab:
         if refresh and self.armed:
             self.schedule(self.refresh,450)
 
+    def show_live(self, state):
+        from .dynamic import GROWTH
+        from .engine import vector
+        from .live_strategy import live_fields, recommend
+        now = datetime.now().astimezone()
+        fields = live_fields(state, now)
+        reserve = tuple(vector(list(map(int, self.inputs["Rezerv"].get().split()))))
+        rows = recommend(state.identity, fields, GROWTH, reserve=reserve, hours=int(self.inputs["Saat"].get()))
+        ui.fill_table(self.summary, [(self.inputs["Saat"].get()+" sa", r.option.title, "—", "—",
+                                      str(r.option.cost), "—", 0, "—") for r in rows[:4]])
+        self.text.delete("1.0", "end")
+        self.text.insert("end", "\n".join(f"{r.option.title} • {r.status} • {r.option.benefit}"
+                                          for r in rows[:8]))
+        self.note.configure(text=f"{state.identity[2]} • Canlı ekonomi önerileri • Katalog tahmini" if rows
+                            else "Güncel canlı verilerle uygun ekonomik yükseltme bulunamadı.")
+
     def schedule(self,callback,delay):
         if self.timer is not None:
             self.panel.root.after_cancel(self.timer)
@@ -206,6 +222,16 @@ class EconomicTab:
         return e
 
     def run(self, *, batch=False):
+        from .live_strategy import live_state
+        if self.inputs["Köy"].get() == approved.SCREEN:
+            try:
+                state = self.panel.building.observations()
+                if live_state(state):
+                    self.show_live(state)
+                    return
+            except (ValueError, TypeError, sqlite3.Error) as exc:
+                self.note.configure(text=f"Canlı ekonomi • {exc}")
+                return
         self.cancel()
         self.armed,self.batch=True,batch
         self.basis_version=None

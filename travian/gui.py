@@ -72,7 +72,8 @@ class Panel:
         rail.pack(side="left", fill="y")
         nav = rail.content
         self.label(nav, "Travian AI", 17, FG, True).pack(anchor="w", padx=15, pady=(18, 0))
-        self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, ACCENT).pack(anchor="w", padx=16, pady=(0, 16))
+        self.connection_badge = self.label(nav, f"v{__version__}   /   Çevrimdışı", 10, ACCENT)
+        self.connection_badge.pack(anchor="w", padx=16, pady=(0, 16))
         self.tabs = []
         for (title, ids), icon in zip(GROUPS, NAV_ICONS, strict=True):
             btn = self.button(nav, title, lambda i=ids[0]: self.show(i), icon=icon,
@@ -285,6 +286,29 @@ class Panel:
             if self.active == self.views[15]:
                 self.dynamic.refresh()
 
+    def use_live_profile(self, identity, *, select=False):
+        if identity is None:
+            return
+        from .approved import SCREEN
+        from .live_strategy import live_state
+        from .storage import village_state
+        state = village_state(self.db, identity)
+        if not live_state(state):
+            return
+        if select or self.building.vars["village"].get() == SCREEN and self.building.screen_identity != identity:
+            self.building.screen_identity = identity
+            if self.economic.inputs["Köy"].get() != SCREEN:
+                self.economic.inputs["Köy"].set(SCREEN)
+            self.building.reset()
+            self.army.reset()
+        if select:
+            from .dynamic_tab import APPROVED
+            self.dynamic.source.set(APPROVED)
+        if self.active == self.views[15]:
+            self.dynamic.refresh()
+        elif self.active == self.views[10] and self.army.vars["Köy"].get() == SCREEN:
+            self.army.show_live(state)
+
     def overview(self):
         p = self.pages[0]
         row = self.frame(p)
@@ -299,6 +323,7 @@ class Panel:
         self.form_button = self.button(row,"Form planı",lambda:self.switch_source(False))
         self.form_button.pack(side="left",padx=4)
         self.button(row,"İkinci köy • Roma / Galya",lambda:self.show(14)).pack(side="left",padx=4)
+        self.button(row, "Canlı veri", lambda: self.robot.automatic.live.show()).pack(side="left", padx=4)
         p = self.form_page
         self.profile = self.label(p, "", 11, FG, True)
         self.profile.configure(justify="left", wraplength=820)
@@ -550,10 +575,13 @@ class Panel:
         pending = "   •   Kaydedilmedi" if self.dirty else ""
         self.form_identity.set("Yerel form   /   " + self.vars["mode"].get() + "   •   " +
                                self.vars["name"].get() + pending)
-        self.connection.configure(text=f"{mode}   •   Çevrimdışı   •   Son yerel güncelleme {stamp}{pending}")
+        self.connection.configure(text=f"Yerel form: {mode}   •   Son yerel güncelleme {stamp}{pending}")
         for widget in self.account_fields:
             state = "readonly" if isinstance(widget, ttk.Combobox) else "normal"
             widget.configure(state=state if mode == MANUAL else "disabled")
+
+    def show_live_connection(self, status):
+        self.connection_badge.configure(text=f"v{__version__}   /   {status}")
 
     def confirm(self):
         return not self.dirty or messagebox.askyesno("Kaydedilmemiş değişiklikler", "Değişiklikler kaybolacak. Devam edilsin mi?")

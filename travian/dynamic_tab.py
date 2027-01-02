@@ -7,6 +7,8 @@ from tkinter import ttk
 from . import dynamic, ui
 from .settlement_tab import example, observed
 from .storage import village_state
+from .live_strategy import live_fields, live_state, recommend
+from .dashboard import clock
 from .village_state import lifetime, source_class, require_source
 
 DEMO, APPROVED, FORM = "Sentetik örnek", "Onaylı köy", "İkinci köy formu"
@@ -37,6 +39,7 @@ class DynamicTab:
     def __init__(self,panel,page):
         self.panel, self.page = panel,page
         self.key = self.result = self.timer = self.origin = None
+        self.live_operation = None
         self.saved = dict(dynamic.WEIGHTS)
         row = panel.frame(page)
         row.pack(fill="x")
@@ -133,10 +136,24 @@ class DynamicTab:
         self.output.insert("1.0",body)
         self.output.configure(state="disabled")
 
+    def show_live(self, state, now, goal, weights):
+        fields = live_fields(state, now)
+        rows = recommend(state.identity, fields, goal, weights, target=self.custom_target(), hours=int(self.hours.get()))
+        headline = rows[0].option.title if rows else "Bu ufukta doğrulanabilir yükseltme yok"
+        self.show(f"Canlı gözlem • {state.identity[2]} • {headline}",
+                  "Öneriler güncel stok, üretim ve konum verisine dayanır. Süre ve maliyet katalog tahminidir. "
+                  "Kuyruk, serbest tahıl ve fiyat işlem öncesinde oyunda doğrulanır.")
+        ui.fill_table(self.steps, [(state.identity[2], row.option.title, "—", "—", clock(row.option.wait),
+                                  clock(row.option.duration), str(row.option.cost), 0,
+                                  row.status + " • " + row.option.benefit) for row in rows[:24]])
+        self.key = self.result = None
+        self.live_operation = next((row.option.action for row in rows if row.ready and row.option.score > 0), None)
+
     def refresh(self,*_):
         self.cancel()
         if self.panel.active!=self.panel.views[15]:
             return
+        self.live_operation = None
         try:
             source = self.source.get()
             goal,weights = self.settings()
@@ -150,6 +167,9 @@ class DynamicTab:
                 if not self.panel.cards.identity:
                     raise ValueError("Genel Bakış üzerinden onaylı köyü seçin.")
                 state = village_state(self.panel.db,self.panel.cards.identity)
+                if live_state(state):
+                    self.show_live(state, now, goal, weights)
+                    return
                 d = verified(state,now)
             if source==FORM and "_gözlem" in d:
                 identity,version = d["_gözlem"]

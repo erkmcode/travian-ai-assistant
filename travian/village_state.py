@@ -53,7 +53,7 @@ def source_kind(source):
     source = source.removeprefix("Elle düzeltilen ")
     if source.endswith("Sentetik") or source in ("Dizi","Tekrar"):
         return "Sentetik"
-    if source in ("Gerçek","Pencere","Dosya","Kayıtlı HTML"):
+    if source in ("Gerçek","Pencere","Dosya","Kayıtlı HTML","Yetkili canlı gözlem"):
         return "Gerçek"
     if source in ("Manuel","Onay"):
         return "Manuel"

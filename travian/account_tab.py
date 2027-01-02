@@ -327,6 +327,7 @@ class AccountTab:
             if self.account and identity in self.panel.cards.ids:
                 self.panel.cards.identity = identity
                 self.panel.cards.refresh()
+                self.panel.use_live_profile(identity, select=True)
             self.load_role()
 
     def load_role(self,event=None):

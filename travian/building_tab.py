@@ -149,8 +149,9 @@ class BuildingTab:
         if name==approved.SCREEN:
             state = self.observations()
             server,player,village = state.identity
+            capital = state.fields.get("capital")
             return dict(mode=approved.SCREEN,server=server,player=player,name=village,
-                        capital=state.fields["capital"].value)
+                        capital=capital.value if capital else None)
         return self.panel.values() if name == "Açık form" else form(self.panel.saved[name])
 
     def reset(self, key=None):
@@ -179,7 +180,7 @@ class BuildingTab:
             if kind in FIELDS and "plots" in state.fields:
                 ids = [str(i) for i,row in enumerate(state.fields["plots"].value,1) if row[0]==kind]
             self.widgets["position"].configure(values=ids)
-            if ids and key=="kind":
+            if ids and (key == "kind" or self.vars["position"].get() not in ids):
                 self.vars["position"].set(ids[0])
             self.status.configure(text=" / ".join(state.identity)+" • Onaylı ekran • Konumlar "+", ".join(ids))
             return
@@ -197,6 +198,22 @@ class BuildingTab:
             kind = MODES[args["mode"]]
             if raw["mode"]==approved.SCREEN:
                 state = self.observations()
+                from .dynamic import CUSTOM
+                from .engine import vector
+                from .live_strategy import live_fields, live_state, recommend
+                if live_state(state) and kind in (Kind.BUILDING_LEVEL, Kind.RESOURCE_FIELD_LEVEL):
+                    target = (args["kind"], int(args["target"]))
+                    reserve = tuple(vector(list(map(int, args["reserve"].split()))))
+                    rows = recommend(state.identity, live_fields(state, now), CUSTOM, target=target, reserve=reserve)
+                    match = next((r for r in rows if r.option.action.target[0] == int(args["position"])), None)
+                    if not match:
+                        raise ValueError("Bu konum için güncel verilerle uygun sonraki yükseltme bulunamadı.")
+                    option = match.option
+                    self.table.insert("", "end", values=(option.title, clock(option.duration), 0,
+                                                            str(option.cost), clock(option.wait)))
+                    self.status.configure(text=f"{state.identity[2]} • Canlı gözlem • {match.status}")
+                    self.output.insert("end", "Bir sonraki seviye • " + option.benefit)
+                    return
                 fields = kind!=Kind.BUILDING_LEVEL or args["kind"] in BOOST
                 basis = approved.basis(state,"Bina",fields=fields)
                 village = approved.village(basis,now,fields=fields,single=False)

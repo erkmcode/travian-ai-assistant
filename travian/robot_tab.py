@@ -80,9 +80,9 @@ class RobotTab:
         self.thread = self.robot = self.approval = None
         self.messages = Queue()
         self.quit = Event()
-        safety = panel.label(page, "Yerel simülasyon • Canlı oyun bağlantısı kapalı", 10, ui.WARNING)
-        safety.pack(fill="x", padx=8, pady=(0, 4))
-        ui.wrap_label(safety, page, 16)
+        self.live_status = panel.label(page, "Canlı robot durdu • Edge oturumu kapalı", 10, ui.MUTED)
+        self.live_status.pack(fill="x", padx=8, pady=(0, 4))
+        ui.wrap_label(self.live_status, page, 16)
         cards = panel.frame(page)
         cards.pack(fill="x", padx=4)
         self.metrics = {}
@@ -108,6 +108,7 @@ class RobotTab:
         self.buttons = {}
         for name in ("Başlat", "Duraklat", "Devam et", "Durdur"):
             self.buttons[name] = panel.button(row, name, lambda n=name: self.command(n), name == "Başlat")
+        panel.button(row, "Canlı robot", lambda: self.automatic.live.show())
         self.note = panel.label(page, "Durdu • Yeni oturumu Başlat ile açın.")
         self.note.pack(fill="x", padx=8, pady=(0, 5))
         ui.wrap_label(self.note, page, 16)
@@ -290,6 +291,9 @@ class RobotTab:
 
     def command(self,name):
         if name in ("Durdur","Acil durdur"):
+            live = self.automatic.live
+            if name == "Durdur" and live.robot_policy is not None:
+                live.toggle_robot()
             self.observation.command("stop")
             self.automatic.command("stop", emergency=name=="Acil durdur")
             self.account_automation.command("stop", emergency=name=="Acil durdur")
@@ -483,6 +487,7 @@ class RobotTab:
     def close(self):
         self.observation.command("stop")
         self.automatic.command("stop")
+        self.automatic.live.close()
         self.account_automation.command("stop")
         self.experience.close()
         self.quit.set()

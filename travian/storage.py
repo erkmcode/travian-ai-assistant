@@ -215,6 +215,40 @@ class AccountRuns:
             db.execute("UPDATE synthetic_account_runs SET paused=? WHERE session=?", (_json(identities), session))
 
 
+class LiveWriteJournal:
+    """Canlı oyuna gönderim iznini yazımdan önce kalıcı olarak ayırır."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def reserve(self, operation):
+        from datetime import datetime, timezone
+        from .executor import NotWritten
+        account = _json(operation.identity[:2])
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS live_operation_attempts(
+                account TEXT, id TEXT, village TEXT NOT NULL, kind TEXT NOT NULL,
+                observed TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(account,id))""")
+            if db.execute("SELECT 1 FROM live_operation_attempts WHERE account=? AND state='Belirsiz'",
+                          (account,)).fetchone():
+                raise NotWritten("Önceki canlı işlem sonucu belirsiz. Hesapta yeniden gönderim engellendi.")
+            try:
+                db.execute("INSERT INTO live_operation_attempts VALUES(?,?,?,?,?,'Belirsiz')",
+                           (account, operation.action_id, operation.identity[2], operation.kind.value,
+                            datetime.now(timezone.utc).isoformat()))
+            except sqlite3.IntegrityError as exc:
+                raise NotWritten("Bu canlı işlem daha önce gönderim izni aldı.") from exc
+
+    def confirm(self, operation):
+        with closing(_connect(self.path, timeout=2)) as db, db:
+            changed = db.execute("""UPDATE live_operation_attempts SET state='Doğrulandı'
+                WHERE account=? AND id=? AND state='Belirsiz'""",
+                (_json(operation.identity[:2]),operation.action_id)).rowcount
+            if changed != 1:
+                raise ValueError("Canlı işlem kaydı doğrulanamadı.")
+
+
 class ExperienceStore:
     """Sürümlü deneyim kaydı. Sorgular açıkça tek veri alanına bağlanır."""
 
@@ -1030,26 +1064,37 @@ def confirm_profile(path, identity, capital, *, tribe="Galya"):
 
 def save_game_observation(path, draft, *, confirmed=False):
     """HTML taslağını yalnız açık onay ve işlem içi tekrar doğrulamayla yayımlar."""
+    state, = save_game_observations(path, (draft,), confirmed=confirmed)
+    return state
+
+
+def save_game_observations(path, drafts, *, confirmed=False):
+    """Bir taramadaki gözlemleri tek işlemde doğrular ve kaydeder."""
     from datetime import datetime, timezone
     from uuid import uuid4
     from .game_observation import GameDraft
     from .village_state import Fact
-    if not isinstance(draft, GameDraft) or confirmed is not True:
+    drafts = tuple(drafts)
+    if confirmed is not True or not all(isinstance(draft, GameDraft) for draft in drafts):
         raise ValueError("HTML gözlemini önce doğrulayın ve onaylayın.")
+    states = []
     with closing(_connect(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        state = _state(db, draft.identity)
-        draft.check_against(state, datetime.now(timezone.utc))
-        frame = uuid4().hex
-        facts = {key: Fact(value, draft.observed, draft.source, frame) for key, value in draft.fields.items()}
-        version = state.version
-        events = state.merge(draft.identity, facts)
-        if state.version != version:
-            meta = dict(id=frame, identity=draft.identity, source=draft.source, observed=draft.observed,
-                        digest=draft.digest, status="Onaylı", page="Kayıtlı HTML")
-            db.execute("INSERT INTO vision_frames VALUES(?,?,?,NULL)", (frame, _json(draft.identity), _json(meta)))
-            _persist_observation(db, state, facts, events)
-        return state
+        now = datetime.now(timezone.utc)
+        for draft in drafts:
+            state = _state(db, draft.identity)
+            draft.check_against(state, now)
+            frame = uuid4().hex
+            facts = {key: Fact(value, draft.observed, draft.source, frame) for key, value in draft.fields.items()}
+            version = state.version
+            events = state.merge(draft.identity, facts)
+            if state.version != version:
+                meta = dict(id=frame, identity=draft.identity, source=draft.source, observed=draft.observed,
+                            digest=draft.digest, status="Onaylı", page=draft.source)
+                db.execute("INSERT INTO vision_frames VALUES(?,?,?,NULL)", (frame, _json(draft.identity), _json(meta)))
+                _persist_observation(db, state, facts, events)
+            states.append(state)
+    return tuple(states)
 
 
 def _observe(db, identity, changes, frame, keep_text, overrides, *, profile=False, identity_confirmed=False, training_confirmation=None):

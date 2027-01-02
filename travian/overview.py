@@ -190,6 +190,7 @@ class VillageCards:
     def choose(self, event):
         self.identity = self.ids[self.choice.current()]
         self.refresh()
+        self.panel.use_live_profile(self.identity, select=True)
 
     def refresh(self):
         self.values[1].configure(text=self.panel.robot.note["text"])
